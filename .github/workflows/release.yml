@@ -2,7 +2,7 @@ name: Release
 
 # Runs on a `vX.Y.Z` tag push -- which `sbt release` (see RELEASE.md) creates and pushes itself as part of
 # its own `tagRelease`/`pushChanges` steps. This workflow does NOT publish to Maven Central: `sbt release`
-# already does that locally (publishSigned/sonaUpload/sonaRelease), and re-running those here would be a
+# already does that locally (publishSigned/sonaRelease), and re-running those here would be a
 # duplicate publish attempt against an already-released coordinate. This workflow only covers what `sbt
 # release` doesn't: building the fat jar, the demo REPL jar, the npm package and the Python wheel, attaching every release artifact to a
 # GitHub Release, publishing that version's docs snapshot under its own path on GitHub Pages, and publishing the npm package

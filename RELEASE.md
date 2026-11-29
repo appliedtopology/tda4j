@@ -47,7 +47,7 @@ Maven Central publishing and the GitHub-side release artifacts are deliberately 
 places, not both automated in CI, to avoid a duplicate-publish race:
 
 - **`sbt release`, run locally**, does the part that's dangerous to retry: version bump, test, tag,
-  `publishSigned`, `sonaUpload`, `sonaRelease`, next snapshot, push. This needs the Sonatype/PGP credentials
+  `publishSigned`, `sonaRelease`, next snapshot, push. This needs the Sonatype/PGP credentials
   on the machine running it.
 - **`release.yml`, triggered by the tag `sbt release` pushes**, does the part that's safe to retry: build the
   fat jar and sources/javadoc jars fresh, publish the tag's docs snapshot to GitHub Pages under its own
@@ -55,7 +55,7 @@ places, not both automated in CI, to avoid a duplicate-publish race:
   Maven Central.
 
 If Maven publishing is ever moved into CI instead (e.g. to avoid needing Sonatype credentials on a laptop),
-remove `publishSigned`/`sonaUpload`/`sonaRelease` from `release.sbt`'s `releaseProcess` first — running both
+remove `publishSigned`/`sonaRelease` from `release.sbt`'s `releaseProcess` first — running both
 the local sequence and a CI sequence against the same tag will make the second one fail against an
 already-released coordinate.
 
@@ -186,17 +186,38 @@ before `publishSigned` runs) as secrets at that point; the two Sonatype secrets 
 
 ### 3. Run the release
 
+Before it changes anything, the release checks the first two points below and stops with a message when one fails:
+
+- **Give sbt at least 2 GB of heap, 4 GB to be comfortable.** The release compiles and tests both platforms in sbt's own
+  JVM. A smaller heap does not fail cleanly: the compiler loses lookups ("no eligible member `BruteForce`", "value
+  `BufferedWriter` is not a member of `java.io`"), a different one on each run, before it runs out of memory. From a
+  terminal run `sbt shutdown` and then `sbt -J-Xmx4G release`. An IDE starts sbt with a heap of its own and ignores
+  `.jvmopts`: in IntelliJ raise it under Settings > Build Tools > sbt.
+- **Make the local tags agree with the remote's.** `pushChanges` runs `git push --tags`, which pushes every local tag,
+  so a local tag that differs from the remote's (a trial tag such as `v0.7.0-preview`, made again locally) is rejected
+  at the last step, after Central has the release. The check names the tags; `git tag -d <tag> && git fetch origin tag
+  <tag>` replaces each with the remote's.
+- Stop any other sbt on the checkout (an IDE's sbt shell, a build in the background): they share `target/`.
+
 With credentials exported locally, `sbt release` runs `release.sbt`'s `releaseProcess` interactively: it
 prompts for the release version and next snapshot version, runs `clean`+`test`, bumps `version.sbt`, commits,
 tags (`vX.Y.Z`), `publishSigned`s every module (jar, sources, scaladoc, POM) to Central's staging area, calls
-`sonaUpload` then `sonaRelease` to push the staged bundle live, bumps to the next `-SNAPSHOT`, commits, and
-pushes both commits and the tag.
+`sonaRelease` to upload the staged bundle and wait until Central has published it, bumps to the next `-SNAPSHOT`,
+commits, and pushes both commits and the tag. The Portal lists the deployment as
+`org.appliedtopology:tda4j-root:X.Y.Z`, after the root project that runs `sonaRelease`; the bundle is everything
+`publishSigned` staged in `target/sona-staging`, `tda4j_3` and `tda4j_sjs1_3`. sbt prints `PUBLISHING 1/n`, `2/n` and so
+on, once per status check, until the Portal says `PUBLISHED` (the `n` stays a letter: there is no total), which can take
+many minutes.
 
 Run this from a clean local checkout on `scala`, not from a CI job, so the interactive version prompts work
-normally — `release.yml` picks up automatically once the tag lands.
+normally — `release.yml` picks up automatically once the tag lands. To release through a pull request instead, run it
+on a branch of `scala`: `release.yml` starts at the tag push and stops at its check that the tagged commit is reachable
+from `scala`, publishing nothing. Merge the pull request with a merge commit (a squash or rebase makes new commits, and
+the tagged one never becomes reachable), then re-run that run from the Actions tab, or run "Release" by hand with the
+tag.
 
 **Do not run `sbt release` twice for the same version** — `sonaRelease` on an already-released coordinate
-will fail, and a duplicate tag push is rejected by git. If a step fails partway (e.g. `sonaUpload` rejected
+will fail, and a duplicate tag push is rejected by git. If a step fails partway (e.g. `sonaRelease` rejected
 for a validation reason), fix the underlying issue and re-run from the failed step rather than restarting the
 whole sequence, per `sbt-release`'s own resume support.
 
@@ -204,7 +225,8 @@ whole sequence, per `sbt-release`'s own resume support.
 
 The tag push from step 3 triggers `.github/workflows/release.yml`, which:
 
-1. Checks that the ref is an existing `vX.Y.Z` tag, before anything is built or published.
+1. Checks that the ref is an existing `vX.Y.Z` tag whose commit is reachable from `scala`, before anything is built or
+   published.
 2. Runs `sbt "set ThisBuild / version := \"X.Y.Z\" ; tda4j/assembly ; tda4j/publishLocal ; tda4j/packageSrc ;
    tda4jJS/npmPack ; ++3.8.4! ; tda4j/packageDoc ; tda4j/doc"`: the npm package, the fat jar, the library published to `~/.ivy2/local` (for the demo jar, below) and the sources jar
    with Scala 3.9.0, then the scaladoc jar and the docs site with 3.8.4 (scaladoc 3.9.0's JavaScript is broken), switched
