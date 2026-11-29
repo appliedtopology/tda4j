@@ -1,0 +1,525 @@
+<!DOCTYPE html><html data-githubContributorsUrl="https://api.github.com/repos/appliedtopology/tda4j" data-githubContributorsFilename="_docs/developers-guide/persistence-engines.md" data-pathToRoot="../" data-rawLocation="developers-guide/persistence-engines" data-dynamicSideMenu="false"><head><meta charset="utf-8"></meta><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></meta><title>Persistence engines: what to trust, and why</title><link rel="canonical" href="https://tda4j.appliedtopology.org/developers-guide/persistence-engines.html"></link>
+<link rel="shortcut icon" type="image/svg+xml" href="/images/header-icon.svg"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/images/header-icon-180.png"/>
+<link rel="icon" sizes="16x16" type="image/png" href="/images/favicon-16.png"/>
+<link rel="icon" sizes="32x32" type="image/png" href="/images/favicon-32.png"/>
+<link rel="icon" sizes="48x48" type="image/png" href="/images/favicon-48.png"/>
+<link rel="icon" sizes="64x64" type="image/png" href="/images/favicon-64.png"/>
+<link rel="icon" sizes="128x128" type="image/png" href="/images/header-icon-128.png"/>
+<link rel="icon" sizes="256x256" type="image/png" href="/images/header-icon-256.png"/>
+<link rel="manifest" href="/images/manifest.json"/>
+<link rel="shortcut icon" type="image/svg+xml" href="/images/header-icon-dark.svg" media="(prefers-color-scheme: dark)" />
+<link rel="apple-touch-icon" sizes="180x180" href="/images/header-icon-dark-180.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="16x16" type="image/png" href="/images/favicon-dark-16.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="32x32" type="image/png" href="/images/favicon-dark-32.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="48x48" type="image/png" href="/images/favicon-dark-48.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="64x64" type="image/png" href="/images/favicon-dark-64.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="128x128" type="image/png" href="/images/header-icon-dark-128.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="256x256" type="image/png" href="/images/header-icon-dark-256.png" media="(prefers-color-scheme: dark)" />
+<link rel="manifest" href="/images/manifest-dark.json" media="(prefers-color-scheme: dark)" />
+<style>
+  /* Match the large-ring horizontal lockup while retaining the header's live project name. */
+  #header .logo-container .project-logo { max-width: 73.6px; margin-right: 7.2px; }
+  #header .logo-container .project-logo img { display: block; width: 73.6px; height: 44.8px; }
+  #header .logo-container .project-name { margin-right: 0; font: 700 22.4px/1.1 'JetBrains Mono', monospace; color: #1a729b; }
+  #header .logo-container .wordmark-accent { margin: 0; color: #d6a20a; }
+  :root.theme-dark #header .logo-container .project-name { color: #81bde0; }
+  :root.theme-dark #header .logo-container .wordmark-accent { color: #f0c647; }
+</style>
+</link><script type="text/javascript" src="../scripts/theme.js"></script><script type="text/javascript" src="../scripts/searchData.js" defer="true"></script><script type="text/javascript" src="../scripts/scastieConfiguration.js" defer="true"></script><link rel="stylesheet" href="../styles/theme/bundle.css"></link><link rel="stylesheet" href="../styles/theme/components/bundle.css"></link><link rel="stylesheet" href="../styles/theme/components/button/bundle.css"></link><link rel="stylesheet" href="../styles/theme/layout/bundle.css"></link><link rel="stylesheet" href="../styles/nord-light.css"></link><link rel="stylesheet" href="../styles/dotty-icons.css"></link><link rel="stylesheet" href="../styles/filter-bar.css"></link><link rel="stylesheet" href="../styles/code-snippets.css"></link><link rel="stylesheet" href="../styles/searchbar.css"></link><link rel="stylesheet" href="../styles/social-links.css"></link><link rel="stylesheet" href="../styles/versions-dropdown.css"></link><link rel="stylesheet" href="../styles/content-contributors.css"></link><link rel="stylesheet" href="../styles/fontawesome.css"></link><script type="text/javascript" src="../hljs/highlight.pack.js" defer="true"></script><script type="text/javascript" src="../scripts/hljs-scala3.js" defer="true"></script><script type="text/javascript" src="../scripts/ux.js" defer="true"></script><script type="text/javascript" src="../scripts/common/component.js" defer="true"></script><script type="text/javascript" src="../scripts/common/utils.js" defer="true"></script><script type="text/javascript" src="../scripts/components/FilterBar.js" defer="true"></script><script type="text/javascript" src="../scripts/components/DocumentableList.js" defer="true"></script><script type="text/javascript" src="../scripts/components/Input.js" defer="true"></script><script type="text/javascript" src="../scripts/components/FilterGroup.js" defer="true"></script><script type="text/javascript" src="../scripts/components/Filter.js" defer="true"></script><script type="text/javascript" src="../scripts/scaladoc-scalajs.js" defer="true"></script><script type="text/javascript" src="../scripts/contributors.js" defer="true"></script><script type="text/javascript" src="https://code.jquery.com/jquery-3.5.1.min.js" defer="true"></script><script type="text/javascript" src="https://d3js.org/d3.v6.min.js" defer="true"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/graphlib-dot@0.6.2/dist/graphlib-dot.min.js" defer="true"></script><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/dagre-d3/0.6.1/dagre-d3.min.js" defer="true"></script><script type="text/javascript" src="https://scastie.scala-lang.org/embedded.js" defer="true"></script><script type="text/javascript" src="../scripts/data.js" defer="true"></script><link rel="stylesheet" href="../styles/staticsitestyles.css"></link><script>var pathToRoot = "../";</script><style>
+     :root {
+          /* text */
+          --text-primary: #205976;
+          --text-secondary: #866504;
+          --text-text-tertiary: #206f6f;
+          --text-text-inverted: #eef3f5;
+
+          /* background */
+          --background-default: #f8f7f4;
+          --background-subtle: var(--grey2);
+          --background-neutral: var(--grey3);
+     }
+     :root.theme-dark {
+
+          /* text */
+          --text-primary: #81bde0;
+          --text-secondary: #f0c647;
+          --text-text-tertiary: #75c7c7;
+          --text-text-inverted: #1a262b;
+
+          /* background */
+          --background-default: #161b1e;
+          --background-subtle: var(--grey2);
+          --background-neutral: var(--grey3);
+
+
+     }
+     :is(#content h1, h2, h3, h4, h5, h6, .h50, .h100, .h200, .h300, .h400, .h500, .h600, .h700) {
+          color: var(--text-secondary);
+     }
+     /* The large logo comes in a light and a dark version (brand/large-logo.svg, large-logo-dark.svg); the page holds both. */
+     .logo-dark { display: none; }
+     :root.theme-dark .logo-light { display: none; }
+     :root.theme-dark .logo-dark { display: inline; }
+</style>
+<style>
+     /* Language tabsets: <div class="tabset"><div class="tab" data-lang="Scala">...</div>...</div>; see WORKLOG-tutorial-tabs.md */
+     .tabset { margin: 1em 0; }
+     .tabset > .tab-bar { display: flex; gap: 0.25em; border-bottom: 1px solid var(--text-primary); }
+     .tabset > .tab-bar > button { background: none; border: 1px solid transparent; border-bottom: none; padding: 0.3em 0.9em; cursor: pointer; color: var(--text-primary); font: inherit; }
+     .tabset > .tab-bar > button[aria-selected="true"] { border-color: var(--text-primary); background: var(--background-subtle); font-weight: bold; }
+     .tabset.js-ready > .tab:not(.active) { display: none; }
+     .tabset > .tab > *:first-child { margin-top: 0.5em; }
+     div.mermaid { overflow-x: auto; margin: 1em 0; }
+</style>
+<script>
+     // Builds a tab bar for each .tabset from its .tab children's data-lang, and keeps every tabset on the page (and on later pages) on the same language.
+     document.addEventListener("DOMContentLoaded", function () {
+          var KEY = "tda4j-language";
+          var saved = null;
+          try { saved = localStorage.getItem(KEY); } catch (e) {}
+          var sets = Array.prototype.slice.call(document.querySelectorAll(".tabset"));
+          function show(lang) {
+               sets.forEach(function (set) {
+                    var tabs = Array.prototype.slice.call(set.children).filter(function (c) { return c.classList.contains("tab"); });
+                    var chosen = tabs.some(function (t) { return t.dataset.lang === lang; }) ? lang : tabs[0].dataset.lang;
+                    tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.lang === chosen); });
+                    set.querySelectorAll(".tab-bar > button").forEach(function (b) { b.setAttribute("aria-selected", b.textContent === chosen ? "true" : "false"); });
+               });
+          }
+          sets.forEach(function (set) {
+               var bar = document.createElement("div");
+               bar.className = "tab-bar";
+               bar.setAttribute("role", "tablist");
+               Array.prototype.slice.call(set.children).filter(function (c) { return c.classList.contains("tab"); }).forEach(function (t) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.setAttribute("role", "tab");
+                    b.textContent = t.dataset.lang;
+                    b.addEventListener("click", function () {
+                         try { localStorage.setItem(KEY, t.dataset.lang); } catch (e) {}
+                         show(t.dataset.lang);
+                    });
+                    bar.appendChild(b);
+               });
+               set.insertBefore(bar, set.firstChild);
+               set.classList.add("js-ready");
+          });
+          show(saved);
+     });
+</script>
+<script>
+     // Mermaid diagrams. Scaladoc renders a ```mermaid fence as <pre><code class="language-mermaid">, which mermaid does not
+     // pick up by itself. On a page that has one, load mermaid (pinned; only there, it is 2.5 MB) and draw each block in
+     // the site's light or dark theme, redrawing when the reader switches. If the script cannot load, the source stays.
+     document.addEventListener("DOMContentLoaded", function () {
+          var codes = Array.prototype.slice.call(document.querySelectorAll("pre > code.language-mermaid"));
+          if (!codes.length) return;
+          var script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js";
+          script.onload = function () {
+               var diagrams = codes.map(function (code) {
+                    var div = document.createElement("div");
+                    div.className = "mermaid";
+                    div.dataset.source = code.textContent;
+                    code.parentNode.replaceWith(div);
+                    return div;
+               });
+               var drawnDark = null;
+               function draw() {
+                    var dark = document.documentElement.classList.contains("theme-dark");
+                    if (dark === drawnDark) return;
+                    drawnDark = dark;
+                    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default" });
+                    diagrams.forEach(function (d) {
+                         d.removeAttribute("data-processed");
+                         d.textContent = d.dataset.source;
+                    });
+                    // Mermaid scales a diagram down to the column, which makes a wide one unreadable (its useMaxWidth setting
+                    // does not reach class diagrams). Shrink to fit only down to 70% of natural size; wider than that, keep
+                    // 70% and scroll sideways.
+                    mermaid.run({ nodes: diagrams }).then(function () {
+                         diagrams.forEach(function (d) {
+                              var svg = d.querySelector("svg");
+                              var box = svg && svg.viewBox && svg.viewBox.baseVal;
+                              if (!box || !box.width) return;
+                              var width = Math.max(Math.min(box.width, d.clientWidth), 0.7 * box.width);
+                              svg.style.maxWidth = "none";
+                              svg.setAttribute("width", width);
+                              svg.setAttribute("height", box.height * width / box.width);
+                         });
+                    });
+               }
+               draw();
+               new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+          };
+          document.head.appendChild(script);
+     });
+</script></head><body><div id=""><div id="header" class="body-small"><div class="header-container-left"><a href="../" class="logo-container"><span id="project-logo" class="project-logo"><img src="../project-logo/header-mark.svg"></img></span><span id="dark-project-logo" class="project-logo"><img src="../project-logo/header-mark_dark.svg"></img></span><span class="project-name h300">tda<span class="wordmark-accent">4</span>j</span></a><span onclick="dropdownHandler(event)" class="text-button with-arrow" id="dropdown-trigger"><a><div class="projectVersion">0.7.0</div></a></span><div id="version-dropdown" class="dropdown-menu"></div></div><div class="header-container-right"><button id="search-toggle" class="icon-button"></button><a href="https://appliedtopology.org" class="text-button">Applied Topology</a><a href="https://scastie.scala-lang.org/?inputs=%7B%22_isWorksheetMode%22%3A%20true%2C%20%22code%22%3A%20%22import%20scala.language.experimental.modularity%5Cnimport%20org.appliedtopology.tda4j.*%5Cnval%20d%20%3D%20Persistence%28Seq%28Seq%280.0%2C%200.0%29%2C%20Seq%281.0%2C%200.0%29%2C%20Seq%281.0%2C%201.0%29%2C%20Seq%280.0%2C%201.0%29%29%29%5Cnd.bars.map%28b%20%3D%3E%20%28b.dim%2C%20b.birth%2C%20b.death%29%29%5Cn%22%2C%20%22target%22%3A%20%7B%22scalaVersion%22%3A%20%223.9.0%22%2C%20%22tpe%22%3A%20%22Scala3%22%7D%2C%20%22libraries%22%3A%20%5B%5D%2C%20%22librariesFromList%22%3A%20%5B%5D%2C%20%22sbtConfigExtra%22%3A%20%22scalacOptions%20%2B%2B%3D%20Seq%28%5C%22-deprecation%5C%22%2C%20%5C%22-encoding%5C%22%2C%20%5C%22UTF-8%5C%22%2C%20%5C%22-feature%5C%22%2C%20%5C%22-unchecked%5C%22%2C%20%5C%22-source%3Afuture%5C%22%2C%20%5C%22-language%3Aexperimental.modularity%5C%22%2C%20%5C%22-language%3AimplicitConversions%5C%22%2C%20%5C%22-language%3AadhocExtensions%5C%22%29%5CnlibraryDependencies%20%2B%3D%20%5C%22org.appliedtopology%5C%22%20%25%25%20%5C%22tda4j%5C%22%20%25%20%5C%220.7.0%5C%22%5Cn%22%2C%20%22sbtPluginsConfigExtra%22%3A%20%22%22%2C%20%22isShowingInUserProfile%22%3A%20true%7D" class="text-button">Playground</a><span id="theme-toggle" class="icon-button"></span><span id="mobile-menu-toggle" class="icon-button hamburger"></span></div></div><div id="mobile-menu"><div class="mobile-menu-header body-small"><span class="mobile-menu-logo"><span id="project-logo" class="project-logo"><img src="../project-logo/header-mark.svg"></img></span><span id="dark-project-logo" class="project-logo"><img src="../project-logo/header-mark_dark.svg"></img></span><span class="project-name h300">tda4j</span></span><button id="mobile-menu-close" class="icon-button close"></button></div><div class="mobile-menu-container body-medium"><input id="mobile-scaladoc-searchbar-input" class="scaladoc-searchbar-input" type="search" placeholder="Find anything"></input><a href="https://appliedtopology.org" class="mobile-menu-item">Applied Topology</a><a href="https://scastie.scala-lang.org/?inputs=%7B%22_isWorksheetMode%22%3A%20true%2C%20%22code%22%3A%20%22import%20scala.language.experimental.modularity%5Cnimport%20org.appliedtopology.tda4j.*%5Cnval%20d%20%3D%20Persistence%28Seq%28Seq%280.0%2C%200.0%29%2C%20Seq%281.0%2C%200.0%29%2C%20Seq%281.0%2C%201.0%29%2C%20Seq%280.0%2C%201.0%29%29%29%5Cnd.bars.map%28b%20%3D%3E%20%28b.dim%2C%20b.birth%2C%20b.death%29%29%5Cn%22%2C%20%22target%22%3A%20%7B%22scalaVersion%22%3A%20%223.9.0%22%2C%20%22tpe%22%3A%20%22Scala3%22%7D%2C%20%22libraries%22%3A%20%5B%5D%2C%20%22librariesFromList%22%3A%20%5B%5D%2C%20%22sbtConfigExtra%22%3A%20%22scalacOptions%20%2B%2B%3D%20Seq%28%5C%22-deprecation%5C%22%2C%20%5C%22-encoding%5C%22%2C%20%5C%22UTF-8%5C%22%2C%20%5C%22-feature%5C%22%2C%20%5C%22-unchecked%5C%22%2C%20%5C%22-source%3Afuture%5C%22%2C%20%5C%22-language%3Aexperimental.modularity%5C%22%2C%20%5C%22-language%3AimplicitConversions%5C%22%2C%20%5C%22-language%3AadhocExtensions%5C%22%29%5CnlibraryDependencies%20%2B%3D%20%5C%22org.appliedtopology%5C%22%20%25%25%20%5C%22tda4j%5C%22%20%25%20%5C%220.7.0%5C%22%5Cn%22%2C%20%22sbtPluginsConfigExtra%22%3A%20%22%22%2C%20%22isShowingInUserProfile%22%3A%20true%7D" class="mobile-menu-item">Playground</a><span id="mobile-theme-toggle" class="mobile-menu-item mode"></span></div></div><span id="mobile-sidebar-toggle" class="floating-button"></span><div id="leftColumn" class="body-small"><div class="switcher-container"><a id="docs-nav-button" class="switcher h100 selected" href="../index.html">Docs</a><a id="api-nav-button" class="switcher h100 " href="../api/index.html">API</a></div><nav id="docs-nav" class="side-menu"><div class="ni n0"><span class="nh de"><button class="ar icon-button "></button><a href="../tutorials/index.html"><span>Tutorials for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="../tutorials/all-ways-to-call.html"><span>All the ways to call TDA4j</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/find-a-loop.html"><span>Finding a loop in noisy data</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/choosing-a-complex.html"><span>Choosing a complex</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/noise-and-outliers.html"><span>Noise and outliers</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/circular-and-toroidal-coordinates.html"><span>Circular and toroidal coordinates</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/comparing-barcodes.html"><span>Comparing barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/images.html"><span>Topology of an image</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/truchet-tiles.html"><span>Curves in a Truchet pattern</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/networks-and-relations.html"><span>Networks and relations</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/telling-spaces-apart.html"><span>Telling spaces apart</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/persistent-group-cohomology.html"><span>Persistent group cohomology</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/scaling-up.html"><span>Scaling up</span></a></span></div></div><div class="ni n0 expanded"><span class="nh h100 expanded cs de"><button class="ar icon-button expanded"></button><a href="index.html"><span>Developer&apos;s Guide for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="scala3-primer.html"><span>A Scala 3.7+ primer for this codebase</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="architecture.html"><span>Architecture: from algebra to persistence</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="public-api.html"><span>The public API: the verb, diagrams and labs</span></a></span></div><div class="ni n1 expanded"><span class="nh h100 selected de"><a href="#"><span>Persistence engines: what to trust, and why</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="alpha-complex.html"><span>Alpha complex: Bowyer-Watson, Helix and DQP</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="nerves.html"><span>Nerves and group homology</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="plotting.html"><span>Plotting internals</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="performance.html"><span>Measuring performance</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="facades.html"><span>Extending the facades</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="contracts.html"><span>Contracts</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="adding-engines-and-complexes.html"><span>Adding an engine or a complex</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="jvm-and-js.html"><span>JVM and Scala.js</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="testing.html"><span>Testing conventions</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="pr-workflow.html"><span>Pull request workflow</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="degeneracies.html"><span>Degeneracy behaviors that look like bugs but aren&apos;t</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="gotchas.html"><span>Hard-won invariants you must not break</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="class-diagrams.html"><span>Mapping the library: class diagrams</span></a></span></div></div><div class="ni n0"><span class="nh de"><button class="ar icon-button "></button><a href="../user-guide/index.html"><span>User Guide for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="../user-guide/installation.html"><span>Installation</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/quickstart.html"><span>Quickstart</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/cli.html"><span>Command-line tool: `tda4j`</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/matlab.html"><span>Calling from MATLAB or Java</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/javascript.html"><span>Using it from JavaScript</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/python.html"><span>Using it from Python</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/coming-from-other-libraries.html"><span>Coming from JavaPlex, Ripser or GUDHI</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/troubleshooting.html"><span>Troubleshooting</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/glossary.html"><span>Glossary</span></a></span></div><div class="ni n1"><span class="nh de"><button class="ar icon-button "></button><a href="../user-guide/user-guide/topological-spaces/index.html"><span>Complexes</span></a></span><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/vietoris-rips.html"><span>Vietoris-Rips complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/cech-complexes.html"><span>Čech complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/alpha-complexes.html"><span>Alpha complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/sparse-vietoris-rips.html"><span>Sparse Rips complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/witness-complexes.html"><span>Witness complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/dowker-complexes.html"><span>Dowker complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/cubical-complexes.html"><span>Cubical complexes and images</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/simplicial-sets.html"><span>Simplicial sets</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/topological-spaces/series-graphs-functions.html"><span>Time series, graphs and functions</span></a></span></div></div><div class="ni n1"><span class="nh de"><button class="ar icon-button "></button><a href="../user-guide/user-guide/homology-computation/index.html"><span>Homology computation</span></a></span><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/homology-computation/choosing-engine.html"><span>Which persistence engine?</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/homology-computation/fast-cubical.html"><span>The fast cubical engine</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="../user-guide/user-guide/homology-computation/fast-alpha-complexes.html"><span>The fast alpha engine</span></a></span></div></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/boundary-matrix.html"><span>Boundary-matrix export</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/circular-coordinates.html"><span>Circular and toroidal coordinates</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/input-output.html"><span>Loading and saving data</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/barcode-algebra.html"><span>Maps between barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/barcode-products.html"><span>Products, Hom and duals of barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/persistent-laplacian.html"><span>The persistent Laplacian</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/discrete-morse.html"><span>Discrete Morse theory</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/zigzag-persistence.html"><span>Zigzag persistence</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/relative-persistence.html"><span>Pairs of spaces</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/harmonic-chains.html"><span>Harmonic chains</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/utilities.html"><span>Linear algebra, graphs and neighbours</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/vectorization.html"><span>Comparing diagrams and turning them into vectors</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/noise-and-clusters.html"><span>Telling features from noise, and clustering</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../user-guide/plotting.html"><span>Plotting</span></a></span></div></div></nav></div><div id="footer" class="body-small"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div><div id="scaladoc-searchBar"></div><div id="main"><div class="breadcrumbs container"><a href="../index.html">tda4j</a>/<a href="index.html">Developer&apos;s Guide for TDA4j</a>/<a href="persistence-engines.html">Persistence engines: what to trust, and why</a></div><div id="content" class="body-medium"><div><main>
+ <p>The engines live in <code>homology/</code> (<code>Homology.scala</code>, <code>PackedRipserCohomology.scala</code>, <code>Cohomology.scala</code>, <code>FastCubicalHomology.scala</code>, <code>FastAlphaHomology.scala</code>, <code>PackedCubicalCohomology.scala</code>): five algorithms in several concrete classes. Engines 3 and 4 are one algorithm in two representations, and the two fast engines share one algorithm (a dual-graph union-find by Alexander duality) on two cell types. They share the <code>Chain</code> reduction primitives from <a href="architecture.html">Architecture</a> but are not variants of one engine: a fix or bug in one says nothing about the others. Read this page before choosing which to build on.</p>
+ <p><code>PackedCubicalCohomologyEngine</code> is engine 4's algorithm (clearing, apparent pairs, a packed involution) on a cubical grid's own cell indices, with no <code>Cube</code> or <code>Chain</code> inside the reduction. It must equal engine 5 on any <code>CubicalGridStream</code>, bar for bar and term for term. <code>Engine.Cohomology</code> and engine 6's middle degrees run it on a grid. A reduced column is stored as its cells' keys and coefficients (the cycle of a reported bar is that column), an apparent pair's column is not stored at all, and the tables indexed by cell are dense <code>Int</code> arrays.</p>
+ <p><code>CellularHomologyEngine</code>, <code>CellularPersistenceInChunksEngine</code> and <code>CellularCohomologyEngine</code> also implement the <code>PersistenceEngine[CellT, C]</code> trait (<code>def barcode(stream): List[PersistenceBar[Double, Chain[CellT, C]]]</code>) through the <code>PersistenceEngine.naive</code>/<code>.chunks</code>/<code>.cohomology</code> factories: an adapter for callers, such as the MATLAB and CLI facade, that want a finished barcode. Each engine's incremental API (<code>advanceTo</code>/<code>diagramAt</code>/<code>barcodeAt</code>) stays available on the concrete class. The Ripser engines take a <code>FiniteMetricSpace[Int]</code> rather than a stream and do not implement it.</p>
+ <section id="1-cellularhomologyengine--simplicialhomologyengine--reference-grade-generic">
+  <h2 class="h500"><a href="#1-cellularhomologyengine--simplicialhomologyengine--reference-grade-generic" class="anchor"></a>1. <code>CellularHomologyEngine</code> / <code>SimplicialHomologyEngine</code> — reference-grade, generic</h2>
+  <p><code>CellularHomologyEngine[CellT: OrderedCell, CoefficientT: Field, FiltrationT: Ordering]</code> is the naive single-pivot-table boundary-reduction algorithm: process cells in filtration order, reduce each cell's boundary against pivots recorded so far via <code>Chain.reduceBy</code>, and the cell either opens a class (reduced boundary is zero) or closes one. No clearing, no chunking, no cohomology/twist optimization. Generic over <em>any</em> <code>CellT: OrderedCell</code> — this is what makes it the engine <code>Cube</code> and <code>FiniteSimplicialSet</code> slot into with no new engine code (<code>CubicalHomologyEngine</code>, <code>SimplicialHomologyEngine</code> are one-line specializations of it). It's the <strong>oracle every other engine here gets cross-validated against</strong>.</p>
+  <p>It's also the only engine with genuine incremental querying: <code>HomologyState.advanceOne()</code>/<code>advanceTo(f)</code>/ <code>advanceAll()</code>, and <code>diagramAt(f)</code>/<code>barcodeAt(f)</code> can be called mid-stream to get the diagram <em>as of</em> filtration value <code>f</code>. <code>barcodeAt</code> annotates every bar with a real representative cycle, tracked via a parallel V-column alongside the ordinary reduction.</p>
+  <p><code>persistentHomology(stream, maxDimension)</code> caps the cursor at a homological degree. Cells above dimension <code>maxDimension + 1</code> are neither sorted nor reduced. A cell of dimension <code>maxDimension + 1</code> can only close a class of degree <code>maxDimension</code>, so it is reduced only while such a class is open, and it leaves nothing but the pairing it makes (no V-column, no class of degree <code>maxDimension + 1</code>). The bars of degrees <code>0 .. maxDimension</code> and their representatives are those of the cursor on the whole complex. The one-argument form reads a stream that has no <code>homologyDegreeLimit</code> whole, and a stream cut off at degree <code>k</code> (<code>VietorisRips(points, maxDimension = k)</code>) up to <code>k</code>, which is also what a larger explicit <code>maxDimension</code> comes to: the cells above <code>k</code> close nothing, so their unpaired ones are not homology. <code>Persistence</code> uses the capped cursor, and so does <code>PersistenceEngine.naive</code>.</p>
+ </section>
+ <section id="2-cellularpersistenceinchunksengine--persistenceinchunksengine--chunked-generic">
+  <h2 class="h500"><a href="#2-cellularpersistenceinchunksengine--persistenceinchunksengine--chunked-generic" class="anchor"></a>2. <code>CellularPersistenceInChunksEngine</code> / <code>PersistenceInChunksEngine</code> — chunked, generic</h2>
+  <p><code>CellularPersistenceInChunksEngine[CellT: OrderedCell, CoefficientT: Field](maxDim: Int = 5)</code> implements the parallelizable "clear-and-compress" algorithm: local reduction per chunk, active-entry marking, then global column compression/reduction. <code>PersistenceInChunksEngine[VertexT, CoefficientT]</code> is a one-line <code>Simplex</code>-specialized subclass, mirroring <code>SimplicialHomologyEngine</code>'s relationship to engine 1 — the class has no <code>Simplex</code>-specific behavior anywhere in its body, so any <code>OrderedCell</code> slots in directly. <code>CubicalPersistenceInChunksEngine[CoefficientT]</code> is the same one-line subclass for <code>Cube</code>s.</p>
+  <p>Dimensions 0 and 1 go through a dedicated union-find fast path (<code>unionFindDim01</code>) instead of the general <code>Chain</code>-based reduction, which gives the same result on a fixed total order and is much faster when a large point cloud's dimension-0/1 structure dominates the complex. <code>barcodeAt(f)</code> returns a real representative for <strong>every</strong> bar, at every dimension, including essential classes — reconstructed incrementally from this class's own already-computed <code>boundaries</code>/<code>cleared</code>/<code>paired</code>/<code>killer</code> state (<code>vcolOf</code>, memoized) rather than by delegating to a second engine run. <code>advanceAll()</code> runs the whole pipeline in one shot; there is no incremental querying the way engine 1 has.</p>
+  <p>Like every engine that reads a stream, it reports no degree above the stream's <code>homologyDegreeLimit</code>, whatever <code>maxDim</code> says: the default <code>maxDim = 5</code> on <code>VietorisRips(points, maxDimension = 2)</code> gives degrees <code>0..2</code>.</p>
+  <p><strong>What the union-find takes.</strong> <code>unionFindDim01</code> sorts each edge by its boundary over the engine's field (<code>edgeShape</code>):</p>
+  <ul>
+   <li><strong>zero</strong> (no entries, a loop's <code>(v, c), (v, -c)</code>, or coefficients that vanish in the field): the edge closes a cycle by itself and is its own representative;</li>
+   <li><strong><code>c·(v - u)</code></strong> with <code>u ≠ v</code> and <code>c</code> a unit: the edge joins two components;</li>
+   <li><strong>anything else</strong> (one vertex with a nonzero coefficient, three vertices, coefficients that are not negatives of each other): union-find stops and clears what it recorded, and the general reduction runs from dimension 0.</li>
+  </ul>
+  <p>Simplices, cubes and simplicial sets only produce the first two shapes. An algebraic chain complex, such as a Morse complex over <code>F_p</code>, may produce the third.</p>
+  <p><strong>Degree-1 representatives are built on request.</strong> A cycle-closing edge's representative is the edge minus the spanning-forest paths to its ends. It is built when <code>barcodeAt</code> first asks for it, then memoized; <code>diagramAt</code> never builds one. Keep the edge pass free of chains: a path chain per cycle-closing edge would cost more than the union-find itself on a Vietoris-Rips complex.</p>
+  <p><strong>Top cells.</strong> At <code>maxDim = 1</code>, once the union-find has taken degrees 0 and 1, the triangles are reduced in filtration order against the number of degree-1 classes still open (the positive edges born at or before the triangle, minus the triangles that have already closed one). A triangle that enters while none is open cannot close a class, so its boundary reduces to zero and the engine does not reduce it. From <code>maxDim = 2</code> every top cell is reduced. Cells are compared by rank: the stream's cells are sorted once by <code>filtrationOrdering</code>, which is cheaper than asking the stream's ordering at every comparison. A stream in which some cell has no filtration value keeps its own ordering.</p>
+ </section>
+ <section id="3-ripsercohomologyengine--testreference-oracle-for-engine-4">
+  <h2 class="h500"><a href="#3-ripsercohomologyengine--testreference-oracle-for-engine-4" class="anchor"></a>3. <code>RipserCohomologyEngine</code> — test/reference oracle for engine 4</h2>
+  <p>Persistent <em>co</em>homology via Ulrich Bauer's Ripser algorithm (arXiv:1908.02518), specialized to <code>Simplex[Int]</code> Vietoris-Rips/clique complexes via <code>SimplexIndexing</code>'s combinatorial number system — a deliberate narrowing from the generic <code>CellT: OrderedCell</code> engines above. One-shot only (<code>persistentCohomology()</code>, no incremental querying).</p>
+  <p><strong>Production code does not call this class.</strong> <code>PackedRipserCohomologyEngine</code> (engine 4) is the same algorithm on a packed representation, and is what <code>engine="ripser"</code> uses. Both share <code>SimplexIndexing</code>, so a bug there passes both; engine 1 is the independent oracle for the algorithm. This class catches what is specific to engine 4's packed representation (its <code>DiameterIndex</code> carrier's index-only <code>equals</code>/<code>hashCode</code>, its index-keyed lookup maps), and its <code>Simplex[Int]</code>-keyed chains are easier to debug by hand. It is maintained; do not add production call sites.</p>
+  <p>Structural points worth knowing:</p>
+  <ul>
+   <li><strong>Clearing is required for correctness, not merely an optimization</strong>: a simplex already used as a pivot in the previous dimension must be excluded from the next dimension's essential-index count.</li>
+   <li><strong>Apparent pairs are partially implemented</strong>: mutual apparent pairs can bypass reduction, but the implementation still constructs the full coboundary.</li>
+  </ul>
+ </section>
+ <section id="4-packedripsercohomologyengine--the-production-ripser-engine">
+  <h2 class="h500"><a href="#4-packedripsercohomologyengine--the-production-ripser-engine" class="anchor"></a>4. <code>PackedRipserCohomologyEngine</code> — the production Ripser engine</h2>
+  <p>Same algorithm as engine 3, method for method, keyed on a packed diameter/combinatorial-index pair (<code>DiameterIndex</code>) instead of a materialized <code>Simplex[Int]</code>. This is what <code>matlab.TDA4j</code>'s <code>engine="ripser"</code> calls, and the fastest, most memory-efficient engine in the library — a deliberate representation choice on top of an already-validated algorithm, not a new algorithm. Kept in its own file, separate from the three generic-<code>OrderedCell</code> algorithms in <code>Homology.scala</code>, since it's specific to Vietoris-Rips/<code>SimplexIndexing</code> rather than a general engine.</p>
+  <p><code>DiameterIndex</code> overrides <code>equals</code>/<code>hashCode</code> to consider only the combinatorial index (both words), not the diameter — so "same simplex" is true by construction regardless of which floating-point path computed its diameter, so two carriers for the same simplex never compare unequal on floating-point noise.</p>
+  <p><strong>Index width.</strong> The index of a simplex is one <code>Long</code> while C(n + d + 2, d + 2) fits in 63 bits for <code>maxDimension = d</code> (16,000 points to degree 3, 122,000 to degree 2). Beyond that the engine numbers the simplices with two words (<code>WideSimplexIndexing</code>, up to 126 bits; its cursors find the same cofacets and facets in the same order). The choice is made once, in the constructor (<code>wideIndices</code> forces either, <code>usesWideIndices</code> reports it), and a run that fits in one <code>Long</code> runs the one-word code. The second word exists only where it is used: a cell past 63 bits is a <code>WideDiameterIndex</code> (a plain <code>DiameterIndex</code> has <code>high = 0</code> and no field for it), and the working column, the levels, the pairing and a stored column keep high-word arrays only in a two-word run. The maps keyed by index (pivots, the cleared set) are keyed by a dense number of the two-word index (<code>WideKeys</code>). Decode a returned cell with <code>engine.vertices(cell, size)</code>, which reads either width.</p>
+  <p><strong>Reduction internals.</strong> The column being reduced is Ripser's working column: a binary heap of (diameter, index, coefficient) entries in primitive arrays, to which adding a column only pushes entries; equal cells are combined when they reach the top. Coboundaries and boundaries are pushed straight from the <code>SimplexIndexing</code> cursors, never built as <code>Chain</code>s. Under a threshold that keeps few of the pairs, a simplex's cofacets are found by intersecting its vertices' lists of neighbours within the threshold (built once, with each distance stored) rather than by trying every vertex; the lists give the same cofacets in the same order. Per-simplex bookkeeping is kept in primitive arrays (each degree's simplices, the pairing, the cleared indices), and a <code>PersistenceBar</code> is built only for a bar that is returned; in the involution, an apparent pair that is not reported is not reduced at all, and its boundary column is rebuilt from its death simplex when another column needs it rather than stored. A stored reduced column keeps its pivot first and the remaining terms uncombined. The test for an apparent or emergent pair decodes a column once: the vertices of its oldest cofacet of the same diameter are the column's with one added, those of that cofacet's facets the cofacet's with one removed, and its youngest facet of the same diameter comes from its longest edges (a facet keeps the diameter unless the removed vertex is an endpoint of every longest edge). An emergent pair (Bauer's Definition 3.11) is a column whose oldest cofacet of the same diameter is the pivot of no earlier column (no stored column, no emergent pair, and not the apparent partner of that cofacet's youngest facet): its coboundary is reduced as it stands, so the engine pairs it at once without putting its cofacets on the working column, and keeps only the simplex, from which the column is rebuilt in the rare case that a later column needs it. <code>useEmergentPairs = false</code> turns the shortcut off; no output changes. Cocycles (the V-columns) are recorded as a reduction log per column and expanded only for the bars that are reported, so <code>persistentCohomology()</code> builds none for zero-length bars and <code>persistentHomology()</code> builds none at all. Cycles come from the engine's own specialization of <code>Involution.cycles</code> on the same heap, which returns exactly what the generic involution returns. The heap relies on a simplex having one diameter: a metric that is not symmetric by construction (anything but <code>EuclideanMetricSpace</code> and <code>ExplicitMetricSpace</code>, which reads its lower triangle) is read as <code>d(max(i, j), min(i, j))</code>, the same triangle.</p>
+  <p><strong>Degree 0 by union-find.</strong> Engine 4 does not reduce the vertices' coboundaries. It generates the edges within the threshold and sorts them once (for this pass and for degree 1), then goes through them oldest first with a union-find: an edge that joins two components kills the one whose oldest vertex is younger, and the pair is that vertex with that edge. These are the pairs the reduction finds, since each column pivots on its oldest edge. A bar's cocycle is the indicator function of the component that dies, as it stands just before its edge (the final component for a vertex that never dies), and the death edges are the cleared columns of degree 1. <code>useUnionFind = false</code> reduces the columns instead, with the same output. Engine 3 always reduces them: it is the oracle.</p>
+  <p><strong>Counters.</strong> Engines 3 and 4 report what their last run did:</p>
+  <ul>
+   <li><code>apparentPairCount</code>, the simplices paired as apparent pairs with no reduction of their coboundary (in engine 4, of degrees 1 and up: degree 0 is paired by union-find);</li>
+   <li><code>emergentPairCount</code> (engine 4 only), the simplices of degrees 1 and up paired as emergent pairs;</li>
+   <li><code>substitutionCount</code>, how often another column needed an apparent pair's column as a pivot and had it rebuilt;</li>
+   <li><code>totalSimplexCount</code>, the simplices the run assembled over all dimensions.</li>
+  </ul>
+  <p>They explain a speed difference between two inputs of the same size: a high apparent-pair rate means little reduction work. They are diagnostics, not part of any result.</p>
+  <p><strong>Equal edge lengths (<code>edgeTies</code>).</strong> Ripser orders simplices by diameter and then by combinatorial index, so on a lattice or any input with many equal distances, which of two equal edges is the later one decides how many pairs are apparent. <code>ParallelPackedCohomology.EdgeTies</code> names five orders of the edges of one length (<code>Lexicographic</code>, <code>ReverseLexicographic</code>, <code>Colexicographic</code>, <code>ReverseColexicographic</code>, <code>Shuffled</code>), and a simplex is then filed under its last longest edge in that order (the "block" of the parallel engine). Every order gives the same bars; they differ in which pairs are apparent and in which zero-length pairs form.</p>
+  <ul>
+   <li>
+    <p><code>ParallelRipser</code> always has an edge order, since it ranks the edges within the threshold once (length, then the order chosen); <code>Lexicographic</code> is its default, and <code>Persistence</code>'s <code>edgeTies</code> picks another.</p></li>
+   <li>
+    <p><code>PackedRipserCohomologyEngine</code> has none unless asked. <code>Persistence(..., engine = Ripser, edgeTies = ...)</code> and the facades' <code>edgeTies</code> run it on an <code>EdgeRankedMetricSpace</code>: the metric space whose distance is the rank of the edge. The engine's tests for "the same diameter" then see edge blocks, and its bars are read back in lengths with <code>lengthOf</code>. Two ranks of one length give a zero-length bar, which is left out unless <code>includeZeroLength</code>.</p></li>
+   <li>
+    <p>Inside a block the engines order simplices by combinatorial index, and <code>BlockOrder</code> says which way (<code>Persistence.BlockOrder</code>, <code>blockOrder</code>, <code>--block-order</code>). <code>LargerIndexFirst</code> is the default and Ripser's own convention: the simplex of larger index is older, so a column's apparent cofacet adds the largest vertex that qualifies and its youngest facet drops the largest vertex outside the block's edge. <code>SmallerIndexFirst</code> is the mirror image (the smallest vertices, the smaller index older, and the larger root of a merge dies in degree 0). Only <code>ParallelRipser</code> has it: the rules for an apparent pair (<code>apparentCofacet</code> and <code>apparentFacet</code> in <code>ParallelPackedCohomology</code>) read the key's index part as the index or as its complement. The sequential engine is always <code>LargerIndexFirst</code>, and <code>Persistence</code> refuses the other with <code>Engine.Ripser</code>.</p></li>
+   <li>
+    <p>These combinations do the work of Bauer's builds. <code>ParallelBlockOrderSpec</code> pins the columns left to reduce against ripser.cpp (<code>COUNT_WORK</code>) and ripser-forest (<code>-DCOUNT_WORK</code>, <code>--ties</code>) builds of ripser-dev at 857c9d0 on lattices, and checks every apparent pair against the definition by brute force:</p>
+    <table>
+     <thead>
+      <tr>
+       <th><code>edgeTies</code></th>
+       <th><code>blockOrder</code></th>
+       <th>the same work as</th>
+      </tr>
+     </thead>
+     <tbody>
+      <tr>
+       <td><code>ReverseColexicographic</code></td>
+       <td><code>LargerIndexFirst</code></td>
+       <td>ripser.cpp built with <code>EDGE_LEXICOGRAPHIC</code></td>
+      </tr>
+      <tr>
+       <td><code>Colexicographic</code></td>
+       <td><code>SmallerIndexFirst</code></td>
+       <td>ripser-forest <code>--ties increasing</code>, its default</td>
+      </tr>
+      <tr>
+       <td><code>ReverseColexicographic</code></td>
+       <td><code>SmallerIndexFirst</code></td>
+       <td>ripser-forest <code>--ties decreasing</code></td>
+      </tr>
+      <tr>
+       <td><code>Lexicographic</code></td>
+       <td><code>SmallerIndexFirst</code></td>
+       <td>ripser-forest <code>--ties lexicographic</code></td>
+      </tr>
+      <tr>
+       <td><code>Shuffled</code></td>
+       <td><code>SmallerIndexFirst</code></td>
+       <td>the hybrid's <code>--ties random</code> (a hash of the index, from its source; ripser-forest's <code>random</code> hashes something else)</td>
+      </tr>
+     </tbody>
+    </table>
+    <p>Bauer's hybrid (<code>hybrid/pruned.cpp</code>) names the last four as its own <code>--ties</code> (<code>ORDER_CONVENTIONS.md</code>); its engine was read, not run, so its columns are matched through ripser-forest. With the labels reversed the order <code>Lexicographic</code> with <code>SmallerIndexFirst</code> is <code>ReverseColexicographic</code> with <code>LargerIndexFirst</code>: the same pairing, the same columns (<code>ParallelBlockOrderSpec</code>).</p></li>
+   <li>
+    <p>Counts are not comparable across tools without care: ripser.cpp's <code>COUNT_WORK</code> counts a simplex in an apparent pair as apparent whether it is the column or the row, <code>ParallelRipser</code>'s <code>apparent</code> counts columns only, and its <code>cleared</code> counts every pivot of the degree below. The sequential engine's <code>apparentPairCount</code> equals the sum of <code>ParallelRipser</code>'s <code>apparent</code> over degrees 1 and up in the same order.</p></li>
+   <li>
+    <p><code>ParallelPackedCohomologyDriver</code> takes <code>ties=&lt;name&gt;</code> and <code>order=&lt;name&gt;</code> and prints each degree's columns, apparent pairs, cleared pivots, columns left to reduce and additions; <code>EdgeRankMetricDriver</code> runs the sequential engine on lengths or on ranks of an order. The benchmark harness counts the same quantities for the forks of ripser.cpp and RedZeD and for every combination above (<code>bench/count_work.py</code>, <code>PaperBenchmarkDriver work=true</code>; <code>bench/README.md</code>, "Counting the work").</p></li>
+  </ul>
+  <p><strong>Columns and cofacets without listing simplices.</strong> <code>ParallelRipser</code> neither lists the simplices of a degree to find its columns nor keeps a working column as a heap of every entry it has collected. The simplices filed under one edge <code>e</code> are <code>e</code> together with a clique of the lune graph of <code>e</code>: the vertices joined to both ends of <code>e</code> by earlier edges. <code>ForestColumns</code> walks these cliques depth first over an adjacency bit matrix that grows with the edges. A simplex with a child is the facet of an apparent pair with its smallest child, so a column is a leaf that is not a minimal child, and the apparent columns are never visited. A working column is a set of <code>CofacetStream</code>s: the cofacets of one column come in filtration order, those in its own block first (ordered by the added vertex), then one to a block in the order of the edge that completes them, found by walking the neighbour lists of its vertices (sorted by edge rank) together and only as far as the reduction asks. A reduced column is stored as the column <code>V</code> of what was added to it, and its reduced column is the coboundary of that. Both are on by default (<code>Space.forestColumns</code>, <code>Space.streams</code>); with either off the engine does what it did before, and the specs hold the two equal pair for pair, addition for addition and cocycle for cocycle (<code>ParallelCofacetStreamsSpec</code>, <code>ParallelForestColumnsSpec</code>). A run that keeps its pairs, which is what cycles need, lists the simplices, because the pairing must hold the apparent pairs.</p>
+ </section>
+ <section id="5-cellularcohomologyengine--generic-cohomology-for-every-cell-type">
+  <h2 class="h500"><a href="#5-cellularcohomologyengine--generic-cohomology-for-every-cell-type" class="anchor"></a>5. <code>CellularCohomologyEngine</code> — generic cohomology, for every cell type</h2>
+  <p>Persistent <em>co</em>homology, generic over <code>CellT: OrderedCell</code>: the cohomology counterpart to engine 1. It serves every cell type: <code>Cube</code>, <code>FiniteSimplicialSet</code> generators, and the <code>Simplex[Int]</code> complexes that are not Vietoris-Rips (Cech, Alpha, the general witness complex). Engines 3 and 4 cannot: their speed optimizations (<code>insertionDiameter</code>, apparent pairs) are proven only for the max-pairwise-distance functional, not for Cech's circumradius, Alpha's own filtration, or the general witness complex's per-dimension threshold. The lazy witness complex is the exception: it is a max-pairwise-distance flag complex under its own <code>WitnessMetricSpace</code>, so engines 3 and 4 work for it (see "Witness complexes" in <code>architecture.md</code>).</p>
+  <p><strong>The key idea</strong>: the coboundary matrix persistent cohomology reduces is the transpose of the ordinary boundary matrix, same coefficients. Every stream this class targets already gets fully materialized before persistence runs (unlike Vietoris-Rips at the scale engines 3/4 target), so this class builds the coboundary relation directly by inverting each materialized cell's own <code>boundary[CoefficientT]</code> call, one dimension band at a time (built, used, and discarded before moving to the next dimension, bounding peak memory to the largest single band) — no <code>SimplexIndexing</code>-style combinatorial machinery, and no per-cell-type coboundary formula.</p>
+  <p><strong>No <code>maxDim</code> parameter and no apparent pairs.</strong> Callers truncate the input stream when needed, and the coboundary relation is already materialized, so apparent-pair optimizations have nothing to save. A stream built for degrees <code>0..k</code> says so in its <code>homologyDegreeLimit</code>; the engine then reports no bar above <code>k</code>, cocycles and cycles alike, because the cells of degree <code>k + 1</code> that close no class are not the complex's homology and would each cost a bar and a representative (<code>PackedCubicalCohomologyEngine</code> does the same on a truncated grid).</p>
+  <p><strong>Representatives</strong>: Every bar carries a V-column. Essential bars yield genuine cocycles over the full complex; finite bars carry representatives valid over their persistence interval.</p>
+  <p><strong>Degree 0 by union-find.</strong> When every edge's boundary is <code>c·(v - u)</code> between two cells of the stream, or has no entries (a loop, listed as nothing or as <code>(v, c), (v, -c)</code>), degree 0 is paired by a union-find over the edges instead of by reducing the vertices' coboundaries: the elder rule, with the indicator of the dying component as the cocycle, as in engine 4. A stream with another kind of edge (a Morse complex or a hand-built chain complex may have one), or an edge with a face outside the stream, reduces degree 0 like every other degree. <code>CellularCohomologyEngine(useUnionFind = false)</code> always reduces; <code>PackedCubicalCohomologyEngine</code> takes the same option.</p>
+  <p><strong>Simplices on flat arrays.</strong> When the cells are simplices with <code>Int</code> vertices and the cell instance is the library's own (<code>simplexIsOrderedCell</code>, which every complex the library builds uses), the engine works on arrays instead of <code>Simplex</code> objects: each dimension's vertex tuples in the engine's order, a table from a tuple to its cell number (the vertices side by side in one <code>Long</code> when they fit, else a hash of them), and each coboundary block as compressed columns of signs, found and laid out on all threads. Degrees above the stream's <code>homologyDegreeLimit</code> are not reduced. A column whose first row is free is paired without building anything. A column that needs an addition is reduced by <code>Chain.reduceBy</code> as before, with the columns it adds built on demand, so the bars and representatives are exactly those of reducing the cells. Cycles take the same route: a death cell whose youngest face is its birth cell needs no reduction, and only the representatives returned are turned back into <code>Simplex</code> objects. <code>CellularCohomologyEngine(packSimplices = false)</code> reduces the cells themselves, and <code>reducesPacked(stream)</code> says which a stream gets. Other vertex types, a vertex order other than <code>Int</code>'s and a cell instance of your own fall back to the cells.</p>
+  <p><strong>Experiments: edge blocks on threads.</strong> Two JVM-only objects try reducing Vietoris-Rips cohomology in parallel, with each degree cut into units of whole edge blocks (a simplex's block is its first longest edge): <code>BlockParallelReduction</code> on explicit coboundary matrices, <code>ParallelPackedCohomology</code> on implicit ones, as engine 4 computes them (its key is one <code>Long</code> where the block and the index fit, else the block beside the index; the index itself is still one <code>Long</code>). Both give exactly the pairs of a sequential reduction. <code>BlockParallelReduction</code> builds its matrices in full, returns bars only and <code>Persistence</code> does not call it. <code>ParallelPackedCohomology</code> pairs degree 0 by union-find over the edges in order (a <code>MergeForest</code> keeps the merge history, so a bar's cocycle is read off it when asked for), and reduces the other degrees. With <code>cocycles = true</code> it keeps a <code>Log</code> per reduced column (the columns added to it and their factors; an apparent pair has none), from which <code>cocycle(degree, p, column)</code> builds a bar's cocycle, and with <code>keepPairs</code> the pairing. <code>Persistence.Engine.ParallelRipser</code> runs it: <code>Persistence.Input.parallelRipser</code> calls the seam <code>ParallelRipser.run</code> (shared code: 8 units per thread of <code>Parallel.threads</code>, run by <code>Parallel.tasks</code>, which pulls them from a counter on the JVM and runs them in order on Scala.js; <code>Auto</code> only asks with several threads, which JavaScript never has) and gets a <code>ParallelRipserRun</code>, the engine's keys and logs without its types, which is all the shared <code>Persistence</code> code sees. Each bar's chain is a <code>LazyChain</code>: a cocycle is built from the logs when read, a cycle comes out of one pass of <code>Involution.cycles</code> over the keys (<code>ParallelRipserCycles</code>, with the shortcut of <code>CellularCohomologyEngine</code>: a death simplex whose youngest face is its birth needs no reduction; the death simplices that do need one are found by a parallel scan of <code>faces</code> over every death, which is most of the pass, and their reductions then run in order, one death dimension to a thread). Keys of one dimension ascend with age, which is the order <code>Involution</code> is given, reversed. Cycles need one-word keys; two-word keys give cocycles only. <code>computeAllRepresentatives</code> forces the chains before returning (cocycles on all threads). <code>Engine.Auto</code> chooses the engine when <code>Parallel.threads &gt; 1</code>, the input is a Vietoris-Rips metric space, there is no <code>includeZeroLength</code>, and <code>ParallelRipser.supports</code> (a prime up to 46,000, indices that fit 63 bits). Edge ranks are a dense <code>n x n</code> table up to <code>DenseRankLimit</code> (4,096) points and sorted neighbour lists above it, so memory follows the edges within the threshold. The edge list comes from the space's <code>neighbourListsWithin</code>: a Euclidean cloud above the distance cache (<code>MaxCachedPoints</code>, 8,192 points) answers with one vantage-point-tree query per point on all threads, and the lists, and the longest edge the verb reads off them, are those of the pass over all pairs bit for bit; where a query would measure more than a quarter of the points (a threshold that keeps most pairs), or for any other space, the <code>n</code>-squared pass builds them. <code>Persistence</code>'s <code>threads</code> option runs the call in <code>Parallel.withThreads(n)</code> (a fork-join pool of that size on the JVM, none in JavaScript), and the lazy chains keep the count they were made under (<code>Parallel.limit</code>, <code>Parallel.limited</code>). The MATLAB facade and the CLI do the same through <code>threads</code>, and send an unset <code>engine</code> for the Vietoris-Rips complex over <code>Z/p</code> (no <code>includeZeroLength</code>, no <code>edgeCollapse</code>) to this engine when <code>Parallel.threads &gt; 1</code> (<code>parallelVR</code>); <code>engine=ripser</code> stays <code>PackedRipserCohomologyEngine</code>. The benchmark harness runs the engine directly as <code>engine=parallel</code> (<code>tda4j-parallel-1t/-mt</code>, bars only, with <code>threads</code> and <code>wide</code>; it tabulates the distances, so it takes up to 60,000 points) and through <code>Persistence</code> as <code>engine=parallelverb</code> (<code>tda4j-parallelverb-1t/-mt</code>, with representatives).</p>
+ </section>
+ <section id="6-fastcubicalhomologyengine--dual-graph-union-find">
+  <h2 class="h500"><a href="#6-fastcubicalhomologyengine--dual-graph-union-find" class="anchor"></a>6. <code>FastCubicalHomologyEngine</code> — dual-graph union-find</h2>
+  <p><code>FastCubicalHomologyEngine</code> is specialized to <code>CubicalGridStream</code>.</p>
+  <p>It computes <code>H_0</code> by primal union-find and <code>H_{d-1}</code> by applying Alexander duality to a dual graph and running union-find in reverse filtration order. For ambient dimension <code>d &gt;= 3</code>, intermediate dimensions <code>1 &lt;= k &lt;= d-2</code> go to cohomology on the grid without its top cells (<code>PackedCubicalCohomologyEngine</code>, cycles by the involution).</p>
+  <p>The engine is valid for ambient dimension <code>&gt;= 2</code> and avoids general <code>Chain</code> reduction in the two shortcut dimensions, <code>H_0</code> and <code>H_{d-1}</code>.</p>
+  <p><code>persistentHomology(grid, includeZeroLength, maxDimension)</code> stops at degree <code>maxDimension</code>: the dual graph is walked only when the top degree <code>d - 1</code> is asked for, and the middle degrees are reduced on the grid cut to dimension <code>maxDimension + 1</code>, the same shape as <code>FastAlphaHomologyEngine</code>.</p>
+  <p>A masked (NaN) pixel is not in the complex. In the dual graph it is present from the start, like the outside of the grid, and a masked region that dies gives an essential bar.</p>
+  <p>Representatives are reconstructed from the active dual components so the result remains compatible with the rest of the persistence API. A bar's cycle is the boundary of the region that dies, summed from its top cells, so a bar costs the size of its region. Of two components born at the same value either may die and the bars are the same; the smaller one does, so that a tiling, with an equal maximum in every tile, does not make the large region die over and over. A large region can still die when it is the younger of two by value, and is then walked whole.</p>
+  <p>Its pieces are public:</p>
+  <ul>
+   <li><code>SignedUnionFind[C](size)</code> is a union-find whose elements carry an orientation in the field <code>C</code>. <code>union(young, old, flip)</code> hangs one root under another and multiplies the young component's orientations by <code>flip</code>; <code>find</code> composes orientations along the path; <code>members(root)</code> lists a frozen region with its orientations relative to the root, which is how a representative is read off. <code>UnitSignedUnionFind(size)</code> is the same with orientations <code>±1</code> kept in bytes, exact whenever every flip is <code>±1</code> as in the cubical dual, and it counts each component's elements (<code>sizeOf(root)</code>).</li>
+   <li><code>DoubledGrid</code> walks the doubled grid (coordinate <code>2a</code> is the point <code>a</code>, <code>2a + 1</code> the interval <code>[a, a + 1]</code>) one prefix at a time, so a caller can run a tight loop along the last axis.</li>
+   <li><code>GridCellOrder</code> is the order <code>PackedCubicalCohomologyEngine</code> puts on the cubes of one grid: the rank of a cell's value, then its doubled-grid index.</li>
+   <li><code>LimitedCubicalGridStream(stream, maxDim)</code> is a grid stream cut off above a cell dimension, with the same values and order; the engine uses it for the degrees between <code>H_0</code> and <code>H_{d-1}</code>.</li>
+  </ul>
+ </section>
+ <section id="7-fastalphahomologyengine--dual-union-find-for-alpha-complexes">
+  <h2 class="h500"><a href="#7-fastalphahomologyengine--dual-union-find-for-alpha-complexes" class="anchor"></a>7. <code>FastAlphaHomologyEngine</code> — dual union-find for alpha complexes</h2>
+  <p><code>FastAlphaHomologyEngine</code> applies the same dual-graph union-find strategy as <code>FastCubicalHomologyEngine</code> to a Delaunay triangulation (<code>BowyerWatsonDelaunay</code> or <code>HelixDelaunay</code>).</p>
+  <p>It requires a full triangulation and is not compatible with the DQP alpha backends. As with the cubical engine, <code>H_0</code> and <code>H_{d-1}</code> use union-find and intermediate dimensions go to <code>CellularCohomologyEngine</code> (cycles by the involution). <code>maxDimension</code> caps the degrees: the cohomology engine then sees the stream only up to dimension <code>maxDimension + 1</code>, and the dual graph is walked only when the cap reaches <code>d - 1</code>. <code>persistentHomologyTopDegree</code> is that dual pass alone.</p>
+  <p>The dual construction assumes each facet has at most two cofaces. <code>BowyerWatsonDelaunay</code>'s exact predicates guarantee this. <code>HelixDelaunay</code> can violate it in rare degenerate configurations, so the engine validates the triangulation and throws <code>FastAlphaTriangulationException</code> rather than returning an invalid result.</p>
+  <p>See <a href="alpha-complex.html">Alpha complex</a> for backend limitations and triangulation repair.</p>
+ </section>
+ <section id="harmonic-chains-harmonicchainbarcode-and-harmonicrepresentatives">
+  <h2 class="h500"><a href="#harmonic-chains-harmonicchainbarcode-and-harmonicrepresentatives" class="anchor"></a>Harmonic chains: <code>HarmonicChainBarcode</code> and <code>HarmonicRepresentatives</code></h2>
+  <p>These are not engines in the sense above: they do not reduce the boundary matrix to find a barcode, they follow the harmonic chains <code>ker ∂_p ∩ ker ∂_{p+1}ᵀ</code> along a simplex-wise filtration, over a field with an inner product (the reals or <code>Coefficients.Rationals</code>; a finite field is refused, since the dot product is not positive definite there). Both live in <code>homology/</code> and read any <code>StratifiedCellStream</code> with an <code>OrderedCell</code>, and the facades expose them for Vietoris-Rips.</p>
+  <p><code>HarmonicChainBarcode</code> is Algorithm 1 of Hou, Parsa and Wang. One <code>Run</code> inserts the cells in the order value, then dimension, then the stream's order within a dimension (<code>insertionOrder</code>; <code>ofOrder</code> takes any order). A positive cell creates a harmonic cycle: the unique cycle with coefficient 1 on the birth cell that is orthogonal to the older cycles, which is the paper's <code>φ</code>. <code>Orthogonalization</code> chooses how it is found. <code>GramSchmidt</code> (the default) takes the cycle that the standard reduction records for the cell (the <code>V</code> column) and makes it orthogonal to an orthogonal basis of all cycles of the degree kept so far (no square roots, so it is exact over the rationals). <code>LaplacianSolve</code> keeps no basis: with <code>∂</code> the boundary of the cells of the degree that entered before the cell, the chain is <code>z = e_σ + ∂ᵀy</code> where <code>(∂∂ᵀ) y = -∂ e_σ</code>, solved by conjugate gradient (exact over the rationals, where it finishes in as many steps as the rank), and the memory is the boundaries and an index of the cofaces. Over the rationals the two give the same chains, term for term. Over the reals every decision of the algorithm is a comparison with the field's tolerance, so on a large complex with many nearly tied values a cycle that is almost orthogonal to a boundary can be judged differently, and the two can pair a few bars differently, and <code>Coefficients.Rationals</code> gives the exact pairing. The solve therefore stops only when its residual is zero to far below the tolerance, and says what to use instead if it cannot get there. A negative cell ends the oldest alive chain that is not orthogonal to its boundary, and subtracts a multiple of it from the others that are not. The invariants that the specs test, against oracles that share no code with the algorithm: the number of bars alive at each value is the Betti number there; the births and deaths are those of the ordinary barcode; every chain is a cycle orthogonal to all boundaries at every value of its bar (Definition 11 of the paper); the barcode equals the one read off the zigzag of the harmonic spaces by counting <code>dim ∩ V_k</code> over each interval.</p>
+  <p><code>HarmonicRepresentatives</code> replaces the representatives of an ordinary diagram by the harmonic cycles at the births (Basu and Cox). It reuses the <code>Run</code>'s snapshots of the harmonic chains at the values involved, and for each group of bars with one pair of endpoints solves <code>P^{s,t} = M^{s,t} ∩ (N^{s,t})^⊥</code> in coordinates of the chains at the birth value; the specs check it against the definition of <code>P</code> written out in chain coordinates over the rationals. It depends on the filtration's values and not on how equal values are ordered. With <code>representatives = Representatives.Cocycles</code> it gives the harmonic cocycle of each bar instead: cochains and chains share one coordinate system (the cells are orthonormal), so the harmonic cochains are the harmonic chains, but the maps of the persistence module of cohomology go from a later value to an earlier one and are the orthogonal projections of the harmonic spaces, so the bar <code>[s, t)</code> is born, in cohomology, at the last value before <code>t</code>, and the same construction runs with the values reversed.</p>
+  <p>What does not carry over from the engines above: clearing and apparent pairs give each cell's sign but not the pairing the harmonic rule chooses, and a reduction of the complex (discrete Morse theory, edge collapse) changes the inner product, so it changes the harmonic barcode. The cost is cubic in the number of cells in the worst case; the memory is the orthogonal cycle basis of a degree with <code>GramSchmidt</code> and the boundaries of the degree with <code>LaplacianSolve</code>.</p>
+ </section>
+ <section id="querying-a-run-the-cursor">
+  <h2 class="h500"><a href="#querying-a-run-the-cursor" class="anchor"></a>Querying a run: the cursor</h2>
+  <p>Engine 1's <code>HomologyState</code> is a cursor over the stream:</p>
+  <ul>
+   <li><code>advanceOne()</code>, <code>advanceTo(f)</code> and <code>advanceAll()</code> move it;</li>
+   <li><code>advanceFor(budget)</code> runs it for a time-boxed slice;</li>
+   <li><code>processedCells</code> and <code>totalCells</code> report progress.</li>
+  </ul>
+  <p>It exists so that a long run can be inspected while it runs, and keeps its output if it dies.</p>
+  <p><strong>Queries do not depend on where the cursor is.</strong> <code>diagramAt(f)</code>, <code>barcodeAt(f)</code> and <code>diagramWithGeneratorsAt(f)</code> give the diagram truncated at <code>f</code>:</p>
+  <ul>
+   <li>bars born at or before <code>f</code>, with their deaths capped at <code>f</code>;</li>
+   <li>a class alive at <code>f</code> is reported as dying at <code>f</code>, or as essential when no cell enters after <code>f</code>.</li>
+  </ul>
+  <p>A query past the cursor advances it as far as it needs. A query below the cursor gives what a fresh cursor would. <code>snapshotAt(f)</code> copies the answer into an immutable <code>PersistenceDiagram</code>.</p>
+  <p>Engine 2 answers <code>diagramAt(f)</code> and <code>barcodeAt(f)</code> with the same contract, but it runs the whole reduction on its first query and has no cursor.</p>
+ </section>
+ <section id="cycles-and-cocycles-from-one-pairing-involution">
+  <h2 class="h500"><a href="#cycles-and-cocycles-from-one-pairing-involution" class="anchor"></a>Cycles and cocycles from one pairing: <code>Involution</code></h2>
+  <p>Every engine but the fast ones and the Ripser oracle (engine 3, cocycles only) gives both kinds of representative. It computes one kind natively and derives the other from its own pairing (<code>homology/Involution.scala</code>, after Čufar and Virk, arXiv:2105.03629).</p>
+  <p><strong>Cycles from a cohomology pairing</strong> (<code>Involution.cycles</code>). Only the boundary columns of death cells are reduced, youngest cell first:</p>
+  <ul>
+   <li>a finite bar <code>(σ, τ)</code> gets <code>R_τ</code>, the reduced boundary of <code>τ</code>, a cycle whose youngest cell is <code>σ</code>;</li>
+   <li>an essential bar gets the cycle the reduction of <code>∂σ</code> to zero produces.</li>
+  </ul>
+  <p>Engines 4, 5 and the packed cubical class expose this as <code>persistentHomology</code>. Engines 4 and 5 also return the bars with their birth and death cells through <code>pairedCohomology</code>.</p>
+  <p><strong>Cocycles from a homology pairing</strong> (<code>Involution.cocycles</code>, <code>cocycleBars</code>). Only the coboundary columns of birth cells are reduced, built from the stream by <code>coboundariesOf</code>; the representative is the V-column <code>V_σ</code>. Engines 1 and 2 expose a <code>pairing</code> for this.</p>
+  <p>The pairing must come from the same total order the involution reduces under, and every pivot is checked against the paired cell. A mismatch throws; it is a bug in the pairing or the order, so never fall back. Zero-length pairs must be present: their columns are pivots for the others.</p>
+  <p>The engines give different, equally valid representatives. Never compare representatives cell for cell across engines; check that each one is a cycle (or cocycle) present at the bar's birth. The fast engines have no derived kind: their union-finds break ties by value rather than by the stream's order. Image cocycles go through <code>Engine.Cohomology</code>.</p>
+ </section>
+ <section id="circular-coordinates-from-a-diagram">
+  <h2 class="h500"><a href="#circular-coordinates-from-a-diagram" class="anchor"></a>Circular coordinates from a diagram</h2>
+  <p><code>CircularCoordinates(diagram, input, ...)</code> turns a degree-1 bar of any <code>PersistenceDiagram[Simplex[Int]]</code> into a map to the circle. A finite bar's cocycle <code>V_σ</code> has <code>σ</code> as its oldest cell and a coboundary that starts at the death cell, so restricted to the complex <code>K_r</code> at a scale <code>r</code> inside the bar it is a cocycle, and it is non-zero there. The diagram records which kind it carries (<code>PersistenceDiagram.representatives</code>); a diagram of cocycles supplies the class directly, and a diagram of cycles has it recovered by the cohomology of <code>K_r</code> over the diagram's field, matched to the bar by its birth. Both lift to integers (checked exactly on every triangle) and are smoothed to the harmonic representative.</p>
+  <p>A bar's class is only defined up to adding the classes of shorter bars nested inside it. When such bars are alive at <code>r</code>, the engines' representatives, and so their coordinates, differ; every one is a valid circle map. To compare two routes, choose <code>r</code> where only the loops asked for are alive.</p>
+ </section>
+ <section id="streams--engines-what-works-with-what">
+  <h2 class="h500"><a href="#streams--engines-what-works-with-what" class="anchor"></a>Streams × engines: what works with what</h2>
+  <p>Not every engine supports every complex construction. <code>ripser</code> relies on Vietoris-Rips-specific assumptions about the filtration and representation, while <code>fast-cubical</code> and <code>fast-alpha</code> operate only on their corresponding concrete constructions. The generic engines (<code>naive</code>, <code>chunks</code>, and <code>cohomology</code>) support a broader set of streams, subject to the exceptions listed below.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>Complex (<code>complex=</code>)</th>
+     <th>Default engine</th>
+     <th><code>ripser</code></th>
+     <th><code>naive</code></th>
+     <th><code>chunks</code></th>
+     <th><code>cohomology</code></th>
+     <th><code>fast-cubical</code></th>
+     <th><code>fast-alpha</code></th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>vr</code></td>
+     <td><code>ripser</code></td>
+     <td>yes</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td><code>cech</code></td>
+     <td><code>cohomology</code></td>
+     <td><strong>no</strong> — not a max-pairwise-distance functional (radius, not diameter)</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td><code>witness</code>, <code>witnessVariant=lazy</code></td>
+     <td><code>ripser</code></td>
+     <td>yes — a flag complex under its own reified <code>WitnessMetricSpace</code></td>
+     <td>yes</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td><code>witness</code>, <code>witnessVariant=general</code></td>
+     <td><code>cohomology</code></td>
+     <td><strong>no</strong> — not a flag complex (dimension-specific threshold)</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td><code>dtm-rips</code></td>
+     <td><code>cohomology</code></td>
+     <td><strong>no</strong> — vertices aren't born at 0, and the weighted-Rips functional isn't <code>insertionDiameter</code>-compatible</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td><code>dtm-alpha</code></td>
+     <td><code>cohomology</code></td>
+     <td><strong>no</strong> — no notion of a Vietoris-Rips complex at all</td>
+     <td>yes</td>
+     <td><strong>no</strong> — shares <code>AlphaComplexDQP</code>'s known stall/OOM risk (see <code>alpha-complex.md</code>)</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong> — always uses <code>AlphaComplexDQP</code>, never a triangulation</td>
+    </tr>
+    <tr>
+     <td><code>alpha</code></td>
+     <td><code>cohomology</code></td>
+     <td><strong>no</strong> — no notion of a Vietoris-Rips complex at all</td>
+     <td>yes</td>
+     <td><strong>no</strong> — known stall/OOM risk</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>yes</strong> — only a triangulating <code>alphaBackend</code> (<code>default</code>, <code>bowyer-watson</code>, <code>helix</code>), any ambient dimension <code>&gt;= 2</code></td>
+    </tr>
+    <tr>
+     <td><code>sheehy-rips</code></td>
+     <td><code>cohomology</code></td>
+     <td><strong>no</strong> — a simplex's value is not the maximum ambient pairwise distance among its vertices (some pairs sparsified away, others excluded outright)</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td>cubical (<code>computeFromCubicalImage</code>/<code>computeFromImage</code>, no <code>complex</code> key)</td>
+     <td><code>fast-cubical</code> (2-D and up)</td>
+     <td><strong>no</strong> — <code>PackedRipserCohomologyEngine</code> is specialized to <code>Simplex[Int]</code></td>
+     <td>yes</td>
+     <td>yes</td>
+     <td>yes</td>
+     <td><strong>yes</strong> — any ambient dimension <code>&gt;= 2</code></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td>Dowker relation (<code>computeFromRelation</code>, no <code>complex</code> key)</td>
+     <td><code>cohomology</code></td>
+     <td><strong>no</strong> — not a flag complex (edges seen by different witnesses need not have one witness for the whole simplex)</td>
+     <td>yes</td>
+     <td><strong>no</strong> — same conservative refusal <code>witness</code>/general has (use <code>naive</code>/<code>cohomology</code>)</td>
+     <td>yes</td>
+     <td><strong>no</strong></td>
+     <td><strong>no</strong></td>
+    </tr>
+    <tr>
+     <td>simplicial sets</td>
+     <td><em>(no <code>matlab</code>/<code>cli</code> entry point at all — construct <code>SimplicialSetStream</code>/<code>FilteredSimplicialSetStream</code> and drive any generic engine directly)</em></td>
+     <td></td>
+     <td></td>
+     <td></td>
+     <td></td>
+     <td></td>
+     <td></td>
+    </tr>
+   </tbody>
+  </table>
+  <p>Unsupported combinations fall into a few categories:</p>
+  <ul>
+   <li><strong>Non-flag filtrations</strong> — Cech, general witness, Dowker, and Sheehy cannot use VR-specific packed Ripser assumptions.</li>
+   <li><strong>Non-VR constructions</strong> — alpha complexes do not have the metric-space / clique representation the Ripser engines require.</li>
+   <li><strong>Weighted flag filtrations</strong> — DTM-Rips is combinatorially a flag complex, but its filtration is incompatible with Ripser's diameter-specific optimizations.</li>
+   <li><strong>Representation-specific engines</strong> — <code>fast-cubical</code> and <code>fast-alpha</code> operate only on their corresponding concrete constructions.</li>
+  </ul>
+  <p><code>engine="cohomology"</code> (<code>CellularCohomologyEngine</code>, engine 5 above) is the one column with no "no" cells because it is generic over <code>CellT: OrderedCell</code> and assumes nothing about the construction; the price is that it lacks engines 3 and 4's Vietoris-Rips-specific optimizations.</p>
+  <p><strong>Representatives through the facades.</strong> <code>matlab.TDA4j</code> takes the option <code>representativeType</code>, <code>cycles</code> (the default) or <code>cocycles</code>, and the CLI takes <code>--representative-type</code> with the same values. <code>fast-cubical</code> and <code>fast-alpha</code> give cycles only and refuse <code>cocycles</code> with a message that names <code>cohomology</code>. Every other engine gives both kinds, the second through <code>Involution</code>.</p>
+  <p><code>PersistenceResult.cycleVertices(i)</code> and <code>cycleCoefficients(i)</code> return bar <code>i</code>'s representative of either kind:</p>
+  <ul>
+   <li>a simplex as its sorted vertices;</li>
+   <li>a cube as its doubled coordinates;</li>
+   <li>a coefficient of <code>Z/p</code> as an integer representative.</li>
+  </ul>
+  <p>The CLI prints representatives with <code>--representatives</code> (text output only).</p>
+ </section>
+ <section id="choosing-an-engine">
+  <h2 class="h500"><a href="#choosing-an-engine" class="anchor"></a>Choosing an engine</h2>
+  <p>Most callers should not choose: <code>Persistence(...)</code> with <code>Engine.Auto</code> picks packed Ripser for Vietoris-Rips on points, fast cubical for images (when cycles are asked for) and cohomology for everything else. See <a href="public-api.html">The public API</a>. The table is for building on an engine directly.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>Need</th>
+     <th>Engine</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td>Exploration, intermediate-filtration queries, representative cycles, any <code>OrderedCell</code> type</td>
+     <td><strong><code>CellularHomologyEngine</code></strong></td>
+    </tr>
+    <tr>
+     <td>Large complex, chunked/parallelizable, representatives for every bar including essential ones</td>
+     <td><strong><code>CellularPersistenceInChunksEngine</code></strong></td>
+    </tr>
+    <tr>
+     <td>Fast, memory-efficient cohomology on a Vietoris-Rips/clique complex over integer vertex labels</td>
+     <td><strong><code>PackedRipserCohomologyEngine</code></strong> (what <code>engine="ripser"</code> uses)</td>
+    </tr>
+    <tr>
+     <td>A <code>Simplex[Int]</code>-keyed reference implementation for hand-debugging engine 4</td>
+     <td><code>RipserCohomologyEngine</code> (test oracle, not a production choice)</td>
+    </tr>
+    <tr>
+     <td>Cohomology (real cocycle representatives) on <code>Cube</code>/<code>FiniteSimplicialSet</code>/Cech/Alpha/general witness complex, or any <code>OrderedCell</code> type engines 3/4 can't serve</td>
+     <td><strong><code>CellularCohomologyEngine</code></strong> (what <code>engine="cohomology"</code> uses)</td>
+    </tr>
+    <tr>
+     <td>Fastest option for a cubical grid of any ambient dimension <code>&gt;= 2</code> (no <code>Chain</code> reduction at all for <code>H_0</code>/<code>H_{d-1}</code>; a cohomology hybrid for any residual middle dimensions at <code>d &gt;= 3</code>)</td>
+     <td><strong><code>FastCubicalHomologyEngine</code></strong> (what <code>engine="fast-cubical"</code> uses)</td>
+    </tr>
+    <tr>
+     <td>Fastest option for an alpha complex via a triangulation (<code>BowyerWatsonDelaunay</code> up to 4-D, <code>HelixDelaunay</code> any ambient dimension <code>&gt;= 2</code>; same hybrid shape as <code>FastCubicalHomologyEngine</code>; on Helix noticeably more likely to throw <code>FastAlphaTriangulationException</code> at higher ambient dimension/point count)</td>
+     <td><strong><code>FastAlphaHomologyEngine</code></strong> (what <code>engine="fast-alpha"</code> uses)</td>
+    </tr>
+   </tbody>
+  </table>
+ </section>
+</main></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#1-cellularhomologyengine--simplicialhomologyengine--reference-grade-generic">1. CellularHomologyEngine / SimplicialHomologyEngine — reference-grade, generic</a></li><li><a href="#2-cellularpersistenceinchunksengine--persistenceinchunksengine--chunked-generic">2. CellularPersistenceInChunksEngine / PersistenceInChunksEngine — chunked, generic</a></li><li><a href="#3-ripsercohomologyengine--testreference-oracle-for-engine-4">3. RipserCohomologyEngine — test/reference oracle for engine 4</a></li><li><a href="#4-packedripsercohomologyengine--the-production-ripser-engine">4. PackedRipserCohomologyEngine — the production Ripser engine</a></li><li><a href="#5-cellularcohomologyengine--generic-cohomology-for-every-cell-type">5. CellularCohomologyEngine — generic cohomology, for every cell type</a></li><li><a href="#6-fastcubicalhomologyengine--dual-graph-union-find">6. FastCubicalHomologyEngine — dual-graph union-find</a></li><li><a href="#7-fastalphahomologyengine--dual-union-find-for-alpha-complexes">7. FastAlphaHomologyEngine — dual union-find for alpha complexes</a></li><li><a href="#harmonic-chains-harmonicchainbarcode-and-harmonicrepresentatives">Harmonic chains: HarmonicChainBarcode and HarmonicRepresentatives</a></li><li><a href="#querying-a-run-the-cursor">Querying a run: the cursor</a></li><li><a href="#cycles-and-cocycles-from-one-pairing-involution">Cycles and cocycles from one pairing: Involution</a></li><li><a href="#circular-coordinates-from-a-diagram">Circular coordinates from a diagram</a></li><li><a href="#streams--engines-what-works-with-what">Streams × engines: what works with what</a></li><li><a href="#choosing-an-engine">Choosing an engine</a></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div></div></div></body></html>

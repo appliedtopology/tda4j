@@ -1,0 +1,863 @@
+<!DOCTYPE html><html data-githubContributorsUrl="https://api.github.com/repos/appliedtopology/tda4j" data-githubContributorsFilename="_docs/user-guide/cli.md" data-pathToRoot="../" data-rawLocation="user-guide/cli" data-dynamicSideMenu="false"><head><meta charset="utf-8"></meta><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></meta><title>Command-line tool: `tda4j`</title><link rel="canonical" href="https://tda4j.appliedtopology.org/user-guide/cli.html"></link>
+<link rel="shortcut icon" type="image/svg+xml" href="/images/header-icon.svg"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/images/header-icon-180.png"/>
+<link rel="icon" sizes="16x16" type="image/png" href="/images/favicon-16.png"/>
+<link rel="icon" sizes="32x32" type="image/png" href="/images/favicon-32.png"/>
+<link rel="icon" sizes="48x48" type="image/png" href="/images/favicon-48.png"/>
+<link rel="icon" sizes="64x64" type="image/png" href="/images/favicon-64.png"/>
+<link rel="icon" sizes="128x128" type="image/png" href="/images/header-icon-128.png"/>
+<link rel="icon" sizes="256x256" type="image/png" href="/images/header-icon-256.png"/>
+<link rel="manifest" href="/images/manifest.json"/>
+<link rel="shortcut icon" type="image/svg+xml" href="/images/header-icon-dark.svg" media="(prefers-color-scheme: dark)" />
+<link rel="apple-touch-icon" sizes="180x180" href="/images/header-icon-dark-180.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="16x16" type="image/png" href="/images/favicon-dark-16.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="32x32" type="image/png" href="/images/favicon-dark-32.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="48x48" type="image/png" href="/images/favicon-dark-48.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="64x64" type="image/png" href="/images/favicon-dark-64.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="128x128" type="image/png" href="/images/header-icon-dark-128.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="256x256" type="image/png" href="/images/header-icon-dark-256.png" media="(prefers-color-scheme: dark)" />
+<link rel="manifest" href="/images/manifest-dark.json" media="(prefers-color-scheme: dark)" />
+<style>
+  /* Match the large-ring horizontal lockup while retaining the header's live project name. */
+  #header .logo-container .project-logo { max-width: 73.6px; margin-right: 7.2px; }
+  #header .logo-container .project-logo img { display: block; width: 73.6px; height: 44.8px; }
+  #header .logo-container .project-name { margin-right: 0; font: 700 22.4px/1.1 'JetBrains Mono', monospace; color: #1a729b; }
+  #header .logo-container .wordmark-accent { margin: 0; color: #d6a20a; }
+  :root.theme-dark #header .logo-container .project-name { color: #81bde0; }
+  :root.theme-dark #header .logo-container .wordmark-accent { color: #f0c647; }
+</style>
+</link><script type="text/javascript" src="../scripts/theme.js"></script><script type="text/javascript" src="../scripts/searchData.js" defer="true"></script><script type="text/javascript" src="../scripts/scastieConfiguration.js" defer="true"></script><link rel="stylesheet" href="../styles/theme/bundle.css"></link><link rel="stylesheet" href="../styles/theme/components/bundle.css"></link><link rel="stylesheet" href="../styles/theme/components/button/bundle.css"></link><link rel="stylesheet" href="../styles/theme/layout/bundle.css"></link><link rel="stylesheet" href="../styles/nord-light.css"></link><link rel="stylesheet" href="../styles/dotty-icons.css"></link><link rel="stylesheet" href="../styles/filter-bar.css"></link><link rel="stylesheet" href="../styles/code-snippets.css"></link><link rel="stylesheet" href="../styles/searchbar.css"></link><link rel="stylesheet" href="../styles/social-links.css"></link><link rel="stylesheet" href="../styles/versions-dropdown.css"></link><link rel="stylesheet" href="../styles/content-contributors.css"></link><link rel="stylesheet" href="../styles/fontawesome.css"></link><script type="text/javascript" src="../hljs/highlight.pack.js" defer="true"></script><script type="text/javascript" src="../scripts/hljs-scala3.js" defer="true"></script><script type="text/javascript" src="../scripts/ux.js" defer="true"></script><script type="text/javascript" src="../scripts/common/component.js" defer="true"></script><script type="text/javascript" src="../scripts/common/utils.js" defer="true"></script><script type="text/javascript" src="../scripts/components/FilterBar.js" defer="true"></script><script type="text/javascript" src="../scripts/components/DocumentableList.js" defer="true"></script><script type="text/javascript" src="../scripts/components/Input.js" defer="true"></script><script type="text/javascript" src="../scripts/components/FilterGroup.js" defer="true"></script><script type="text/javascript" src="../scripts/components/Filter.js" defer="true"></script><script type="text/javascript" src="../scripts/scaladoc-scalajs.js" defer="true"></script><script type="text/javascript" src="../scripts/contributors.js" defer="true"></script><script type="text/javascript" src="https://code.jquery.com/jquery-3.5.1.min.js" defer="true"></script><script type="text/javascript" src="https://d3js.org/d3.v6.min.js" defer="true"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/graphlib-dot@0.6.2/dist/graphlib-dot.min.js" defer="true"></script><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/dagre-d3/0.6.1/dagre-d3.min.js" defer="true"></script><script type="text/javascript" src="https://scastie.scala-lang.org/embedded.js" defer="true"></script><script type="text/javascript" src="../scripts/data.js" defer="true"></script><link rel="stylesheet" href="../styles/staticsitestyles.css"></link><script>var pathToRoot = "../";</script><style>
+     :root {
+          /* text */
+          --text-primary: #205976;
+          --text-secondary: #866504;
+          --text-text-tertiary: #206f6f;
+          --text-text-inverted: #eef3f5;
+
+          /* background */
+          --background-default: #f8f7f4;
+          --background-subtle: var(--grey2);
+          --background-neutral: var(--grey3);
+     }
+     :root.theme-dark {
+
+          /* text */
+          --text-primary: #81bde0;
+          --text-secondary: #f0c647;
+          --text-text-tertiary: #75c7c7;
+          --text-text-inverted: #1a262b;
+
+          /* background */
+          --background-default: #161b1e;
+          --background-subtle: var(--grey2);
+          --background-neutral: var(--grey3);
+
+
+     }
+     :is(#content h1, h2, h3, h4, h5, h6, .h50, .h100, .h200, .h300, .h400, .h500, .h600, .h700) {
+          color: var(--text-secondary);
+     }
+     /* The large logo comes in a light and a dark version (brand/large-logo.svg, large-logo-dark.svg); the page holds both. */
+     .logo-dark { display: none; }
+     :root.theme-dark .logo-light { display: none; }
+     :root.theme-dark .logo-dark { display: inline; }
+</style>
+<style>
+     /* Language tabsets: <div class="tabset"><div class="tab" data-lang="Scala">...</div>...</div>; see WORKLOG-tutorial-tabs.md */
+     .tabset { margin: 1em 0; }
+     .tabset > .tab-bar { display: flex; gap: 0.25em; border-bottom: 1px solid var(--text-primary); }
+     .tabset > .tab-bar > button { background: none; border: 1px solid transparent; border-bottom: none; padding: 0.3em 0.9em; cursor: pointer; color: var(--text-primary); font: inherit; }
+     .tabset > .tab-bar > button[aria-selected="true"] { border-color: var(--text-primary); background: var(--background-subtle); font-weight: bold; }
+     .tabset.js-ready > .tab:not(.active) { display: none; }
+     .tabset > .tab > *:first-child { margin-top: 0.5em; }
+     div.mermaid { overflow-x: auto; margin: 1em 0; }
+</style>
+<script>
+     // Builds a tab bar for each .tabset from its .tab children's data-lang, and keeps every tabset on the page (and on later pages) on the same language.
+     document.addEventListener("DOMContentLoaded", function () {
+          var KEY = "tda4j-language";
+          var saved = null;
+          try { saved = localStorage.getItem(KEY); } catch (e) {}
+          var sets = Array.prototype.slice.call(document.querySelectorAll(".tabset"));
+          function show(lang) {
+               sets.forEach(function (set) {
+                    var tabs = Array.prototype.slice.call(set.children).filter(function (c) { return c.classList.contains("tab"); });
+                    var chosen = tabs.some(function (t) { return t.dataset.lang === lang; }) ? lang : tabs[0].dataset.lang;
+                    tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.lang === chosen); });
+                    set.querySelectorAll(".tab-bar > button").forEach(function (b) { b.setAttribute("aria-selected", b.textContent === chosen ? "true" : "false"); });
+               });
+          }
+          sets.forEach(function (set) {
+               var bar = document.createElement("div");
+               bar.className = "tab-bar";
+               bar.setAttribute("role", "tablist");
+               Array.prototype.slice.call(set.children).filter(function (c) { return c.classList.contains("tab"); }).forEach(function (t) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.setAttribute("role", "tab");
+                    b.textContent = t.dataset.lang;
+                    b.addEventListener("click", function () {
+                         try { localStorage.setItem(KEY, t.dataset.lang); } catch (e) {}
+                         show(t.dataset.lang);
+                    });
+                    bar.appendChild(b);
+               });
+               set.insertBefore(bar, set.firstChild);
+               set.classList.add("js-ready");
+          });
+          show(saved);
+     });
+</script>
+<script>
+     // Mermaid diagrams. Scaladoc renders a ```mermaid fence as <pre><code class="language-mermaid">, which mermaid does not
+     // pick up by itself. On a page that has one, load mermaid (pinned; only there, it is 2.5 MB) and draw each block in
+     // the site's light or dark theme, redrawing when the reader switches. If the script cannot load, the source stays.
+     document.addEventListener("DOMContentLoaded", function () {
+          var codes = Array.prototype.slice.call(document.querySelectorAll("pre > code.language-mermaid"));
+          if (!codes.length) return;
+          var script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js";
+          script.onload = function () {
+               var diagrams = codes.map(function (code) {
+                    var div = document.createElement("div");
+                    div.className = "mermaid";
+                    div.dataset.source = code.textContent;
+                    code.parentNode.replaceWith(div);
+                    return div;
+               });
+               var drawnDark = null;
+               function draw() {
+                    var dark = document.documentElement.classList.contains("theme-dark");
+                    if (dark === drawnDark) return;
+                    drawnDark = dark;
+                    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default" });
+                    diagrams.forEach(function (d) {
+                         d.removeAttribute("data-processed");
+                         d.textContent = d.dataset.source;
+                    });
+                    // Mermaid scales a diagram down to the column, which makes a wide one unreadable (its useMaxWidth setting
+                    // does not reach class diagrams). Shrink to fit only down to 70% of natural size; wider than that, keep
+                    // 70% and scroll sideways.
+                    mermaid.run({ nodes: diagrams }).then(function () {
+                         diagrams.forEach(function (d) {
+                              var svg = d.querySelector("svg");
+                              var box = svg && svg.viewBox && svg.viewBox.baseVal;
+                              if (!box || !box.width) return;
+                              var width = Math.max(Math.min(box.width, d.clientWidth), 0.7 * box.width);
+                              svg.style.maxWidth = "none";
+                              svg.setAttribute("width", width);
+                              svg.setAttribute("height", box.height * width / box.width);
+                         });
+                    });
+               }
+               draw();
+               new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+          };
+          document.head.appendChild(script);
+     });
+</script></head><body><div id=""><div id="header" class="body-small"><div class="header-container-left"><a href="../" class="logo-container"><span id="project-logo" class="project-logo"><img src="../project-logo/header-mark.svg"></img></span><span id="dark-project-logo" class="project-logo"><img src="../project-logo/header-mark_dark.svg"></img></span><span class="project-name h300">tda<span class="wordmark-accent">4</span>j</span></a><span onclick="dropdownHandler(event)" class="text-button with-arrow" id="dropdown-trigger"><a><div class="projectVersion">0.7.0</div></a></span><div id="version-dropdown" class="dropdown-menu"></div></div><div class="header-container-right"><button id="search-toggle" class="icon-button"></button><a href="https://appliedtopology.org" class="text-button">Applied Topology</a><a href="https://scastie.scala-lang.org/?inputs=%7B%22_isWorksheetMode%22%3A%20true%2C%20%22code%22%3A%20%22import%20scala.language.experimental.modularity%5Cnimport%20org.appliedtopology.tda4j.*%5Cnval%20d%20%3D%20Persistence%28Seq%28Seq%280.0%2C%200.0%29%2C%20Seq%281.0%2C%200.0%29%2C%20Seq%281.0%2C%201.0%29%2C%20Seq%280.0%2C%201.0%29%29%29%5Cnd.bars.map%28b%20%3D%3E%20%28b.dim%2C%20b.birth%2C%20b.death%29%29%5Cn%22%2C%20%22target%22%3A%20%7B%22scalaVersion%22%3A%20%223.9.0%22%2C%20%22tpe%22%3A%20%22Scala3%22%7D%2C%20%22libraries%22%3A%20%5B%5D%2C%20%22librariesFromList%22%3A%20%5B%5D%2C%20%22sbtConfigExtra%22%3A%20%22scalacOptions%20%2B%2B%3D%20Seq%28%5C%22-deprecation%5C%22%2C%20%5C%22-encoding%5C%22%2C%20%5C%22UTF-8%5C%22%2C%20%5C%22-feature%5C%22%2C%20%5C%22-unchecked%5C%22%2C%20%5C%22-source%3Afuture%5C%22%2C%20%5C%22-language%3Aexperimental.modularity%5C%22%2C%20%5C%22-language%3AimplicitConversions%5C%22%2C%20%5C%22-language%3AadhocExtensions%5C%22%29%5CnlibraryDependencies%20%2B%3D%20%5C%22org.appliedtopology%5C%22%20%25%25%20%5C%22tda4j%5C%22%20%25%20%5C%220.7.0%5C%22%5Cn%22%2C%20%22sbtPluginsConfigExtra%22%3A%20%22%22%2C%20%22isShowingInUserProfile%22%3A%20true%7D" class="text-button">Playground</a><span id="theme-toggle" class="icon-button"></span><span id="mobile-menu-toggle" class="icon-button hamburger"></span></div></div><div id="mobile-menu"><div class="mobile-menu-header body-small"><span class="mobile-menu-logo"><span id="project-logo" class="project-logo"><img src="../project-logo/header-mark.svg"></img></span><span id="dark-project-logo" class="project-logo"><img src="../project-logo/header-mark_dark.svg"></img></span><span class="project-name h300">tda4j</span></span><button id="mobile-menu-close" class="icon-button close"></button></div><div class="mobile-menu-container body-medium"><input id="mobile-scaladoc-searchbar-input" class="scaladoc-searchbar-input" type="search" placeholder="Find anything"></input><a href="https://appliedtopology.org" class="mobile-menu-item">Applied Topology</a><a href="https://scastie.scala-lang.org/?inputs=%7B%22_isWorksheetMode%22%3A%20true%2C%20%22code%22%3A%20%22import%20scala.language.experimental.modularity%5Cnimport%20org.appliedtopology.tda4j.*%5Cnval%20d%20%3D%20Persistence%28Seq%28Seq%280.0%2C%200.0%29%2C%20Seq%281.0%2C%200.0%29%2C%20Seq%281.0%2C%201.0%29%2C%20Seq%280.0%2C%201.0%29%29%29%5Cnd.bars.map%28b%20%3D%3E%20%28b.dim%2C%20b.birth%2C%20b.death%29%29%5Cn%22%2C%20%22target%22%3A%20%7B%22scalaVersion%22%3A%20%223.9.0%22%2C%20%22tpe%22%3A%20%22Scala3%22%7D%2C%20%22libraries%22%3A%20%5B%5D%2C%20%22librariesFromList%22%3A%20%5B%5D%2C%20%22sbtConfigExtra%22%3A%20%22scalacOptions%20%2B%2B%3D%20Seq%28%5C%22-deprecation%5C%22%2C%20%5C%22-encoding%5C%22%2C%20%5C%22UTF-8%5C%22%2C%20%5C%22-feature%5C%22%2C%20%5C%22-unchecked%5C%22%2C%20%5C%22-source%3Afuture%5C%22%2C%20%5C%22-language%3Aexperimental.modularity%5C%22%2C%20%5C%22-language%3AimplicitConversions%5C%22%2C%20%5C%22-language%3AadhocExtensions%5C%22%29%5CnlibraryDependencies%20%2B%3D%20%5C%22org.appliedtopology%5C%22%20%25%25%20%5C%22tda4j%5C%22%20%25%20%5C%220.7.0%5C%22%5Cn%22%2C%20%22sbtPluginsConfigExtra%22%3A%20%22%22%2C%20%22isShowingInUserProfile%22%3A%20true%7D" class="mobile-menu-item">Playground</a><span id="mobile-theme-toggle" class="mobile-menu-item mode"></span></div></div><span id="mobile-sidebar-toggle" class="floating-button"></span><div id="leftColumn" class="body-small"><div class="switcher-container"><a id="docs-nav-button" class="switcher h100 selected" href="../index.html">Docs</a><a id="api-nav-button" class="switcher h100 " href="../api/index.html">API</a></div><nav id="docs-nav" class="side-menu"><div class="ni n0"><span class="nh de"><button class="ar icon-button "></button><a href="../tutorials/index.html"><span>Tutorials for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="../tutorials/all-ways-to-call.html"><span>All the ways to call TDA4j</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/find-a-loop.html"><span>Finding a loop in noisy data</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/choosing-a-complex.html"><span>Choosing a complex</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/noise-and-outliers.html"><span>Noise and outliers</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/circular-and-toroidal-coordinates.html"><span>Circular and toroidal coordinates</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/comparing-barcodes.html"><span>Comparing barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/images.html"><span>Topology of an image</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/truchet-tiles.html"><span>Curves in a Truchet pattern</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/networks-and-relations.html"><span>Networks and relations</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/telling-spaces-apart.html"><span>Telling spaces apart</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/persistent-group-cohomology.html"><span>Persistent group cohomology</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/scaling-up.html"><span>Scaling up</span></a></span></div></div><div class="ni n0"><span class="nh de"><button class="ar icon-button "></button><a href="../developers-guide/index.html"><span>Developer&apos;s Guide for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="../developers-guide/scala3-primer.html"><span>A Scala 3.7+ primer for this codebase</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/architecture.html"><span>Architecture: from algebra to persistence</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/public-api.html"><span>The public API: the verb, diagrams and labs</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/persistence-engines.html"><span>Persistence engines: what to trust, and why</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/alpha-complex.html"><span>Alpha complex: Bowyer-Watson, Helix and DQP</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/nerves.html"><span>Nerves and group homology</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/plotting.html"><span>Plotting internals</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/performance.html"><span>Measuring performance</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/facades.html"><span>Extending the facades</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/contracts.html"><span>Contracts</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/adding-engines-and-complexes.html"><span>Adding an engine or a complex</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/jvm-and-js.html"><span>JVM and Scala.js</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/testing.html"><span>Testing conventions</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/pr-workflow.html"><span>Pull request workflow</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/degeneracies.html"><span>Degeneracy behaviors that look like bugs but aren&apos;t</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/gotchas.html"><span>Hard-won invariants you must not break</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/class-diagrams.html"><span>Mapping the library: class diagrams</span></a></span></div></div><div class="ni n0 expanded"><span class="nh h100 expanded cs de"><button class="ar icon-button expanded"></button><a href="index.html"><span>User Guide for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="installation.html"><span>Installation</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="quickstart.html"><span>Quickstart</span></a></span></div><div class="ni n1 expanded"><span class="nh h100 selected de"><a href="#"><span>Command-line tool: `tda4j`</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="matlab.html"><span>Calling from MATLAB or Java</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="javascript.html"><span>Using it from JavaScript</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="python.html"><span>Using it from Python</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="coming-from-other-libraries.html"><span>Coming from JavaPlex, Ripser or GUDHI</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="troubleshooting.html"><span>Troubleshooting</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="glossary.html"><span>Glossary</span></a></span></div><div class="ni n1"><span class="nh de"><button class="ar icon-button "></button><a href="user-guide/topological-spaces/index.html"><span>Complexes</span></a></span><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/vietoris-rips.html"><span>Vietoris-Rips complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/cech-complexes.html"><span>Čech complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/alpha-complexes.html"><span>Alpha complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/sparse-vietoris-rips.html"><span>Sparse Rips complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/witness-complexes.html"><span>Witness complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/dowker-complexes.html"><span>Dowker complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/cubical-complexes.html"><span>Cubical complexes and images</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/simplicial-sets.html"><span>Simplicial sets</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/series-graphs-functions.html"><span>Time series, graphs and functions</span></a></span></div></div><div class="ni n1"><span class="nh de"><button class="ar icon-button "></button><a href="user-guide/homology-computation/index.html"><span>Homology computation</span></a></span><div class="ni n2 "><span class="nh de"><a href="user-guide/homology-computation/choosing-engine.html"><span>Which persistence engine?</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/homology-computation/fast-cubical.html"><span>The fast cubical engine</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/homology-computation/fast-alpha-complexes.html"><span>The fast alpha engine</span></a></span></div></div><div class="ni n1 "><span class="nh de"><a href="boundary-matrix.html"><span>Boundary-matrix export</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="circular-coordinates.html"><span>Circular and toroidal coordinates</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="input-output.html"><span>Loading and saving data</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="barcode-algebra.html"><span>Maps between barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="barcode-products.html"><span>Products, Hom and duals of barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="persistent-laplacian.html"><span>The persistent Laplacian</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="discrete-morse.html"><span>Discrete Morse theory</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="zigzag-persistence.html"><span>Zigzag persistence</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="relative-persistence.html"><span>Pairs of spaces</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="harmonic-chains.html"><span>Harmonic chains</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="utilities.html"><span>Linear algebra, graphs and neighbours</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="vectorization.html"><span>Comparing diagrams and turning them into vectors</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="noise-and-clusters.html"><span>Telling features from noise, and clustering</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="plotting.html"><span>Plotting</span></a></span></div></div></nav></div><div id="footer" class="body-small"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div><div id="scaladoc-searchBar"></div><div id="main"><div class="breadcrumbs container"><a href="../index.html">tda4j</a>/<a href="index.html">User Guide for TDA4j</a>/<a href="cli.html">Command-line tool: `tda4j`</a></div><div id="content" class="body-medium"><div><main>
+ <p>The assembly jar from the <a href="installation.html">installation page</a> runs as a command-line tool. It reads a point cloud, distance matrix, image or relation, computes persistence with the same code as the <a href="matlab.html">MATLAB and Java interface</a>, and writes the diagram or draws it.</p>
+ <div class="snippet mono-small-block">
+  <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar [options] &lt;input-file&gt;
+</span></code></pre>
+  <div class="buttons"></div>
+ </div>
+ <p>Every flag has the same name and meaning as the MATLAB option in kebab-case (<code>--max-dimension</code> is <code>maxDimension</code>, and <code>max_dimension=1</code> in <a href="python.html">Python</a>), and <code>--help</code> lists them all. A flag you leave out keeps the library default, which is the default in the tables below. Flags that take <code>true</code> or <code>false</code> take it as a value: <code>--edge-collapse true</code>.</p>
+ <div class="snippet mono-small-block">
+  <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --max-dimension 1 points.csv
+</span><span line-number="2" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --representatives --max-dimension 1 points.csv
+</span><span line-number="3" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --complex alpha --output-format csv --output diagram.csv points.csv
+</span><span line-number="4" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --input-format csv-relation --dual true relation.csv
+</span><span line-number="5" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --max-dimension 1 --save-result circle.json points.csv
+</span><span line-number="6" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --plot representative --output loop.svg circle.json
+</span><span line-number="7" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --output-format gudhi --output circle.pers circle.json
+</span></code></pre>
+  <div class="buttons"></div>
+ </div>
+ <section id="input">
+  <h2 class="h500"><a href="#input" class="anchor"></a>Input</h2>
+  <p><code>&lt;input-file&gt;</code> is required. <code>--input-format</code> says how to read it:</p>
+  <table>
+   <thead>
+    <tr>
+     <th><code>--input-format</code></th>
+     <th>the file holds</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>csv-points</code> (default)</td>
+     <td>a point cloud, one point per row</td>
+    </tr>
+    <tr>
+     <td><code>csv-distances</code></td>
+     <td>a full distance matrix in CSV</td>
+    </tr>
+    <tr>
+     <td><code>csv-lower</code></td>
+     <td>the lower triangle of a distance matrix in CSV</td>
+    </tr>
+    <tr>
+     <td><code>ripser-points</code>, <code>ripser-lower</code>, <code>ripser-upper</code>, <code>ripser-distance</code>, <code>ripser-sparse</code>, <code>ripser-binary</code></td>
+     <td>Ripser's point-cloud and distance-matrix formats; <code>ripser-sparse</code> is <code>i j d</code> triples, a pair not listed has no edge</td>
+    </tr>
+    <tr>
+     <td><code>dipha-distance</code></td>
+     <td>DIPHA's distance matrix</td>
+    </tr>
+    <tr>
+     <td><code>off</code></td>
+     <td>a GUDHI OFF point cloud</td>
+    </tr>
+    <tr>
+     <td><code>perseus-cubical</code></td>
+     <td>a Perseus cubical toplex (an image or voxel grid)</td>
+    </tr>
+    <tr>
+     <td><code>dipha-image</code></td>
+     <td>a DIPHA image</td>
+    </tr>
+    <tr>
+     <td><code>image</code></td>
+     <td>an image file (JVM only)</td>
+    </tr>
+    <tr>
+     <td><code>csv-relation</code></td>
+     <td>a relation: one row per point, one column per witness, for the Dowker complex</td>
+    </tr>
+    <tr>
+     <td><code>result</code></td>
+     <td>a result saved with <code>--save-result</code>; chosen by itself for such a file</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>The <a href="input-output.html">file formats page</a> describes the formats.</p>
+ </section>
+ <section id="computation">
+  <h2 class="h500"><a href="#computation" class="anchor"></a>Computation</h2>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>values</th>
+     <th>default</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--complex</code></td>
+     <td><code>vr</code>, <code>alpha</code>, <code>cech</code>, <code>witness</code>, <code>dtm-rips</code>, <code>dtm-alpha</code>, <code>sparse-rips</code></td>
+     <td><code>vr</code> (a cubical complex for an image, the Dowker complex for a relation)</td>
+    </tr>
+    <tr>
+     <td><code>--engine</code></td>
+     <td><code>ripser</code>, <code>parallel-ripser</code>, <code>chunks</code>, <code>naive</code>, <code>cohomology</code>, <code>fast-cubical</code>, <code>fast-alpha</code></td>
+     <td><code>ripser</code> for <code>vr</code> and the lazy witness complex (<code>parallel-ripser</code> instead for <code>vr</code> when there are several threads and it applies), <code>fast-cubical</code> for images of dimension 2 and up, <code>cohomology</code> otherwise; see <a href="user-guide/homology-computation/choosing-engine.html">which engine</a></td>
+    </tr>
+    <tr>
+     <td><code>--threads</code></td>
+     <td>integer, at least 1</td>
+     <td>all the processors; <code>1</code> is the sequential computation. The bars do not depend on it; where tied simplices give a choice, the representatives can</td>
+    </tr>
+    <tr>
+     <td><code>--max-dimension</code></td>
+     <td>integer</td>
+     <td><code>2</code>; for an image, its dimension</td>
+    </tr>
+    <tr>
+     <td><code>--max-filtration-value</code></td>
+     <td>number</td>
+     <td>the minimum enclosing radius; in the units of the complex (a diameter for <code>vr</code>, a radius for <code>cech</code> and <code>alpha</code>)</td>
+    </tr>
+    <tr>
+     <td><code>--field</code></td>
+     <td><code>Z</code> (a prime field), <code>R</code> (floating point), <code>Q</code> (exact rational numbers)</td>
+     <td><code>Z</code></td>
+    </tr>
+    <tr>
+     <td><code>--prime</code></td>
+     <td>prime</td>
+     <td><code>17</code>, for <code>--field Z</code></td>
+    </tr>
+    <tr>
+     <td><code>--epsilon</code></td>
+     <td>number</td>
+     <td><code>1e-9</code>, the tolerance of <code>--field R</code></td>
+    </tr>
+    <tr>
+     <td><code>--representative-type</code></td>
+     <td><code>cycles</code>, <code>cocycles</code></td>
+     <td><code>cycles</code>; every engine gives both except <code>fast-cubical</code> and <code>fast-alpha</code> (cycles only)</td>
+    </tr>
+    <tr>
+     <td><code>--include-zero-length</code></td>
+     <td><code>true</code>, <code>false</code></td>
+     <td><code>false</code></td>
+    </tr>
+   </tbody>
+  </table>
+  <p>Options for one complex:</p>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>applies to</th>
+     <th>values</th>
+     <th>default</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--edge-collapse</code></td>
+     <td><code>vr</code></td>
+     <td><code>true</code>, <code>false</code></td>
+     <td><code>false</code>; the same diagram from a smaller complex</td>
+    </tr>
+    <tr>
+     <td><code>--edge-ties</code></td>
+     <td><code>vr</code> with <code>ripser</code> or <code>parallel-ripser</code></td>
+     <td><code>lexicographic</code>, <code>reverse-lexicographic</code>, <code>colexicographic</code>, <code>reverse-colexicographic</code>, <code>shuffled</code></td>
+     <td>unset; how edges of one length are ordered, the same bars and a different number of apparent pairs</td>
+    </tr>
+    <tr>
+     <td><code>--block-order</code></td>
+     <td><code>vr</code> with <code>parallel-ripser</code></td>
+     <td><code>larger-index-first</code>, <code>smaller-index-first</code></td>
+     <td>unset, which is <code>larger-index-first</code>; which of two simplices under one edge is older, the same bars and possibly other apparent pairs</td>
+    </tr>
+    <tr>
+     <td><code>--alpha-backend</code></td>
+     <td><code>alpha</code></td>
+     <td><code>default</code>, <code>bowyer-watson</code>, <code>helix</code>, <code>DQP</code></td>
+     <td><code>default</code>: <code>bowyer-watson</code> up to 4 dimensions, <code>helix</code> above; <code>DQP</code> when it is expected to be faster: with <code>--max-filtration-value</code> judged by the radius, without one for points with at least 8 coordinates and a <code>--max-dimension</code> at most two below that</td>
+    </tr>
+    <tr>
+     <td><code>--require-valid-triangulation</code></td>
+     <td><code>alpha</code> with <code>helix</code></td>
+     <td><code>true</code>, <code>false</code></td>
+     <td><code>false</code>; <code>true</code> also checks for cavities and fails rather than return a triangulation that could not be repaired</td>
+    </tr>
+    <tr>
+     <td><code>--dtm-k</code></td>
+     <td><code>dtm-rips</code>, <code>dtm-alpha</code></td>
+     <td>integer</td>
+     <td>required: the number of nearest neighbours, the point itself included</td>
+    </tr>
+    <tr>
+     <td><code>--dtm-q</code></td>
+     <td><code>dtm-rips</code>, <code>dtm-alpha</code></td>
+     <td>number</td>
+     <td><code>2.0</code>, the exponent of the distance to measure</td>
+    </tr>
+    <tr>
+     <td><code>--dtm-p</code></td>
+     <td><code>dtm-rips</code></td>
+     <td><code>1.0</code>, <code>2.0</code></td>
+     <td><code>1.0</code></td>
+    </tr>
+    <tr>
+     <td><code>--sparse-epsilon</code></td>
+     <td><code>sparse-rips</code></td>
+     <td>number in <code>(0, 1)</code></td>
+     <td>required; the barcode is within a factor <code>1 + epsilon</code> of the Vietoris-Rips barcode</td>
+    </tr>
+    <tr>
+     <td><code>--num-landmarks</code></td>
+     <td><code>witness</code></td>
+     <td>integer</td>
+     <td>required</td>
+    </tr>
+    <tr>
+     <td><code>--witness-variant</code></td>
+     <td><code>witness</code></td>
+     <td><code>lazy</code>, <code>general</code></td>
+     <td><code>lazy</code></td>
+    </tr>
+    <tr>
+     <td><code>--landmark-selector</code></td>
+     <td><code>witness</code></td>
+     <td><code>maxmin</code>, <code>random</code></td>
+     <td><code>maxmin</code></td>
+    </tr>
+    <tr>
+     <td><code>--landmark-seed</code></td>
+     <td><code>witness</code></td>
+     <td>integer</td>
+     <td><code>0</code>, for <code>random</code></td>
+    </tr>
+    <tr>
+     <td><code>--nu</code></td>
+     <td>lazy <code>witness</code></td>
+     <td><code>0</code>, <code>1</code>, <code>2</code></td>
+     <td><code>2</code></td>
+    </tr>
+    <tr>
+     <td><code>--dual</code></td>
+     <td>relations</td>
+     <td><code>true</code>, <code>false</code></td>
+     <td><code>false</code>; the Dowker complex on the columns, with the same diagram</td>
+    </tr>
+    <tr>
+     <td><code>--representatives-on</code></td>
+     <td>relations</td>
+     <td><code>rows</code>, <code>columns</code></td>
+     <td>the side the complex is built on; the other side gives the same bars' cycles or cocycles carried there by Dowker duality (with landmark-to-point distances, on the points)</td>
+    </tr>
+    <tr>
+     <td><code>--sublevel</code></td>
+     <td>images</td>
+     <td><code>true</code>, <code>false</code></td>
+     <td><code>true</code>; <code>false</code> is the superlevel filtration</td>
+    </tr>
+    <tr>
+     <td><code>--nan-mask</code></td>
+     <td>images</td>
+     <td><code>true</code>, <code>false</code></td>
+     <td><code>true</code>: a <code>NaN</code> pixel is masked; <code>false</code>: it is an error</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>A flag that does not apply to the chosen complex, an unknown value or an engine that cannot take the complex is an error that names the flag.</p>
+ </section>
+ <section id="the-witness-complex-in-two-steps">
+  <h3 class="h400"><a href="#the-witness-complex-in-two-steps" class="anchor"></a>The witness complex in two steps</h3>
+  <p><code>--complex witness --num-landmarks N</code> selects landmarks and computes in one call, but does not report the covering radius <code>R</code>. To use <code>2R</code> as the threshold, run two steps. <code>--select-landmarks --num-landmarks N</code> writes the landmarks, one 0-based index per line and a <code># coveringRadius=...</code> line, to <code>--output</code> or standard output, and prints <code>R</code> and the exact <code>2R</code> to pass on. <code>--landmarks-file landmarks.txt --max-filtration-value &lt;2R&gt;</code> then computes with them (it implies <code>--complex witness</code>). See <a href="user-guide/topological-spaces/witness-complexes.html">witness complexes</a>.</p>
+ </section>
+ <section id="output">
+  <h2 class="h500"><a href="#output" class="anchor"></a>Output</h2>
+  <p>The diagram goes to standard output or to <code>--output</code>.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--output-format</code></td>
+     <td><code>text</code> (default), <code>csv</code>, <code>gudhi</code>, <code>dipha</code>, <code>perseus</code></td>
+    </tr>
+    <tr>
+     <td><code>--output</code></td>
+     <td>the file to write. Required for every format but <code>text</code>. For <code>perseus</code> it is a filename prefix: one file per dimension</td>
+    </tr>
+    <tr>
+     <td><code>--representatives</code></td>
+     <td>with <code>text</code>, also print each bar's representative after <code>rep:</code>, as <code>coefficient*[vertices] + ...</code></td>
+    </tr>
+    <tr>
+     <td><code>--bar-cells</code></td>
+     <td>with <code>text</code>, also print the cell that opens each bar and the cell that closes it after <code>cells:</code>, as <code>birth [vertices] death [vertices]</code> (<code>death none</code> for an essential bar, <code>(no cells recorded)</code> for an engine that records none)</td>
+    </tr>
+   </tbody>
+  </table>
+  <p><code>perseus</code> stores integer filtration steps, so it refuses a diagram with non-integer birth or death values rather than round them. Cells of an image are given by their coordinates in the doubled grid (see <a href="matlab.html#representatives">MATLAB</a>).</p>
+ </section>
+ <section id="which-bars-are-reported">
+  <h3 class="h400"><a href="#which-bars-are-reported" class="anchor"></a>Which bars are reported</h3>
+  <p>As in MATLAB, bars whose persistence is at most 1% of the input's scale are not printed; essential bars always are. When bars were hidden, one line on standard error says how many:</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>tda4j: 3 bar(s) with persistence &lt;= 0.0195 not reported (58 reported); pass --min-persistence 0 to report them
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p><code>--min-persistence-fraction</code> changes the 1%, <code>--min-persistence</code> sets an absolute threshold (give at most one; <code>0</code> prints every bar). Zero-length bars are only computed with <code>--include-zero-length true</code>. The threshold flags are rejected with <code>--select-landmarks</code> (no diagram) and <code>--distance-to</code> (distances always use every bar).</p>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--min-persistence</code></td>
+     <td>report only bars longer than this; <code>0</code> reports every bar of positive length. Essential bars are always reported</td>
+    </tr>
+    <tr>
+     <td><code>--min-persistence-fraction</code></td>
+     <td>the same as a fraction of the input's scale (the minimum enclosing radius, or the range of values of an image or relation); default <code>0.01</code></td>
+    </tr>
+   </tbody>
+  </table>
+ </section>
+ <section id="relative-persistence">
+  <h2 class="h500"><a href="#relative-persistence" class="anchor"></a>Relative persistence</h2>
+  <p><code>--relative-to 0,3,5</code> computes the <a href="relative-persistence.html">relative persistent homology</a> of the Vietoris-Rips complex of a point cloud or a distance matrix modulo the subcomplex on those points (0-based, comma-separated): the bars of <code>H(X_t, A_t)</code>, written like any diagram. It takes the flags of the Vietoris-Rips computation (<code>--max-dimension</code>, <code>--max-filtration-value</code>, <code>--field</code>, <code>--prime</code>, <code>--representative-type</code>, <code>--engine</code> as <code>cohomology</code>, <code>naive</code> or <code>chunks</code>, the bar flags and <code>--threads</code>), and refuses <code>--complex</code>, the landmark flags, images, relations and saved results.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>$ tda4j --relative-to 0,3,5 --max-dimension 1 points.csv
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="harmonic-chains">
+  <h2 class="h500"><a href="#harmonic-chains" class="anchor"></a>Harmonic chains</h2>
+  <p><code>--harmonic chains</code> writes the <a href="harmonic-chains.html">harmonic chain barcode</a> of the Vietoris-Rips complex of a point cloud or a distance matrix, and <code>--harmonic representatives</code> the ordinary bars with the harmonic cycle at each birth as the representative, both written like any diagram (add <code>--representatives</code> to see the chains). Harmonic needs an inner product, so <code>--field</code> is <code>R</code> (the default here) or <code>Q</code>. They take <code>--max-dimension</code>, <code>--max-filtration-value</code>, <code>--field</code>, <code>--epsilon</code>, <code>--min-persistence</code>, <code>--min-persistence-fraction</code>, <code>--threads</code>, <code>--orthogonalization</code> (<code>gram-schmidt</code>, or <code>laplacian-solve</code> for a fraction of the memory on a large complex) and, for <code>chains</code>, <code>--include-zero-length</code>, for <code>representatives</code>, <code>--representative-type</code> (<code>cycles</code> or <code>cocycles</code>: the harmonic cocycle of each bar), and refuse the other flags of the diagram (<code>--complex</code>, <code>--engine</code>, <code>--prime</code>), <code>--relative-to</code>, the landmark flags, images, relations and saved results.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>$ tda4j --harmonic representatives --max-dimension 1 --representatives points.csv
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="the-map-of-a-subsample">
+  <h2 class="h500"><a href="#the-map-of-a-subsample" class="anchor"></a>The map of a subsample</h2>
+  <p><code>--inclusion-of 0,6,12,18</code> writes the <a href="barcode-algebra.html#maps-between-spaces">map on persistent homology</a> of the inclusion of the Vietoris-Rips complex of those points (0-based, comma-separated) into that of the whole input, a point cloud or a distance matrix: the bars of its image, kernel and cokernel, a line a bar, <code>image 1: [1.41,1.73)</code>. It takes <code>--max-dimension</code>, <code>--max-filtration-value</code> (shared by both complexes; by default the input's enclosing radius), <code>--prime</code>, <code>--engine</code> as <code>ripser</code> or <code>cohomology</code> and <code>--threads</code>, and refuses the flags of any other computation.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>$ tda4j --inclusion-of 0,6,12,18 --max-filtration-value 2.5 --max-dimension 1 circle.csv
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="comparing-diagrams">
+  <h2 class="h500"><a href="#comparing-diagrams" class="anchor"></a>Comparing diagrams</h2>
+  <p><code>--distance-to saved-diagram</code> prints the bottleneck and Wasserstein distances per dimension to a diagram saved earlier, instead of writing a diagram, one line per dimension: <code>dim 1: bottleneck=0.04 wasserstein=0.04</code>. Distances use every bar, whatever the threshold.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--distance-to</code></td>
+     <td>the saved diagram to compare with (text output only)</td>
+    </tr>
+    <tr>
+     <td><code>--distance-format</code></td>
+     <td>its format: <code>csv</code> (default), <code>gudhi</code>, <code>dipha</code></td>
+    </tr>
+    <tr>
+     <td><code>--distance-order</code></td>
+     <td>the order of the Wasserstein distance; default <code>1.0</code></td>
+    </tr>
+    <tr>
+     <td><code>--distance-ground-norm</code></td>
+     <td>the ground norm on the birth-death plane: a finite <code>p &gt;= 1</code>; default <code>L∞</code></td>
+    </tr>
+   </tbody>
+  </table>
+ </section>
+ <section id="the-algebra-of-barcodes">
+  <h2 class="h500"><a href="#the-algebra-of-barcodes" class="anchor"></a>The algebra of barcodes</h2>
+  <p><code>--barcode-op</code> writes a barcode computed from the diagram of this run (every bar, whatever the threshold), one <code>dimension,birth,death</code> line per bar, instead of the diagram. The second barcode, for the operations that take two, is a csv file as <code>--output-format=csv</code> writes it. See <a href="barcode-products.html">products, Hom and duals</a>.</p>
+  <table>
+   <thead>
+    <tr>
+     <th><code>--barcode-op</code></th>
+     <th>writes</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>product-max</code>, <code>product-sum</code></td>
+     <td>the barcode of the product of the filtered complexes of the two diagrams, a cell entering at the larger or the sum of its factors' values</td>
+    </tr>
+    <tr>
+     <td><code>hom</code></td>
+     <td>the internal Hom from this diagram to the one in <code>--barcode-with</code></td>
+    </tr>
+    <tr>
+     <td><code>hom-dimension</code></td>
+     <td>the dimension of the space of maps from this diagram to that one: a number</td>
+    </tr>
+    <tr>
+     <td><code>dual</code></td>
+     <td>the dual of this diagram: no second diagram</td>
+    </tr>
+   </tbody>
+  </table>
+  <p><code>--barcode-with</code> is the second barcode.</p>
+ </section>
+ <section id="the-persistent-laplacian">
+  <h2 class="h500"><a href="#the-persistent-laplacian" class="anchor"></a>The persistent Laplacian</h2>
+  <p><code>--persistent-laplacian</code> writes the <a href="persistent-laplacian.html">persistent Laplacian</a> of the Vietoris-Rips complex of a point cloud or a distance matrix, instead of the diagram, as <code>key=value</code> lines: <code>betti-number</code>, <code>spectral-gap</code> (<code>none</code> if every eigenvalue is zero), <code>eigenvalues</code>, smallest first, and <code>kernel-0</code>, <code>kernel-1</code>, ... one line for each persistent Betti number: a basis chain of the kernel, an entry for each simplex of the matrix.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--laplacian-dimension</code></td>
+     <td>the dimension of the simplices the matrix is on (required)</td>
+    </tr>
+    <tr>
+     <td><code>--laplacian-from</code></td>
+     <td>the scale the simplices are taken at (required)</td>
+    </tr>
+    <tr>
+     <td><code>--laplacian-to</code></td>
+     <td>the scale of the complex the chains live in, at least <code>--laplacian-from</code> (required)</td>
+    </tr>
+    <tr>
+     <td><code>--laplacian-target</code></td>
+     <td>write the Laplacian of the <a href="persistent-laplacian.html#of-a-simplicial-map">simplicial map</a> from the input's complex to the complex of the point cloud or distance matrix in this file (the input's format), at <code>--laplacian-to</code>; the output gains a <code>weights</code> line</td>
+    </tr>
+    <tr>
+     <td><code>--laplacian-vertex-map</code></td>
+     <td>with <code>--laplacian-target</code>: the target point (counted from 0) that each input point goes to, comma-separated</td>
+    </tr>
+   </tbody>
+  </table>
+ </section>
+ <section id="discrete-morse-reduction">
+  <h2 class="h500"><a href="#discrete-morse-reduction" class="anchor"></a>Discrete Morse reduction</h2>
+  <p><code>--morse-reduction</code> reduces the Vietoris-Rips complex of a point cloud or a distance matrix by <a href="discrete-morse.html">discrete Morse theory</a> and writes, instead of the diagram, <code>key=value</code> lines: <code>cells</code> and <code>critical-cells</code>, the number of cells before and after in each dimension from 0, and <code>pairs</code>. It takes <code>--max-dimension</code>, <code>--max-filtration-value</code>, <code>--prime</code> and <code>--threads</code> as the diagram does.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--morse-strategy</code></td>
+     <td>pair by reductions (<code>reduction</code>, the default) or by coreductions (<code>coreduction</code>)</td>
+    </tr>
+   </tbody>
+  </table>
+ </section>
+ <section id="the-euler-characteristic-curve">
+  <h2 class="h500"><a href="#the-euler-characteristic-curve" class="anchor"></a>The Euler characteristic curve</h2>
+  <p><code>--euler-curve</code> writes the <a href="vectorization.html#the-euler-characteristic-curve">Euler characteristic curve</a> of the Vietoris-Rips complex of a point cloud or a distance matrix instead of a diagram: a <code>scale,value</code> line for each scale where the curve steps, after a header line.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>$ tda4j --euler-curve circle.csv        # 30 points on a circle, as in the Scala example
+</span><span line-number="2" class=""><span class="tooltip-container"></span>scale,value
+</span><span line-number="3" class=""><span class="tooltip-container"></span>0.0,30
+</span><span line-number="4" class=""><span class="tooltip-container"></span>0.1928850396070111,29
+</span><span line-number="5" class=""><span class="tooltip-container"></span>0.20961433765776488,27
+</span><span line-number="6" class=""><span class="tooltip-container"></span>...
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--euler-curve</code></td>
+     <td>write the curve instead of the diagram</td>
+    </tr>
+    <tr>
+     <td><code>--max-simplex-dimension</code></td>
+     <td>the largest simplex dimension counted; default <code>2</code></td>
+    </tr>
+    <tr>
+     <td><code>--max-filtration-value</code></td>
+     <td>the largest scale; default the minimum enclosing radius</td>
+    </tr>
+    <tr>
+     <td><code>--threads</code></td>
+     <td>as for a diagram</td>
+    </tr>
+    <tr>
+     <td><code>--output</code></td>
+     <td>the file to write; default standard output</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>A flag that would change a diagram (<code>--complex</code>, <code>--max-dimension</code>, <code>--engine</code>, <code>--field</code>, ...), <code>--plot</code>, <code>--distance-to</code>, <code>--save-result</code> and the landmark flags are rejected with <code>--euler-curve</code>, as are images, relations and saved results as input.</p>
+ </section>
+ <section id="the-resampling-band-and-tomato">
+  <h2 class="h500"><a href="#the-resampling-band-and-tomato" class="anchor"></a>The resampling band and ToMATo</h2>
+  <p><code>--bootstrap-band</code> writes the <a href="noise-and-clusters.html">resampling band</a> of the bars of one degree of a point cloud in place of a diagram, as <code>key=value</code> lines: the <code>width</code> (a quantile of the bottleneck distances from the resamples to the original), and the <code>threshold</code>, twice that, above which a bar survives the resampling.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>$ tda4j --bootstrap-band --band-rounds 200 --band-seed 1 circle.csv
+</span><span line-number="2" class=""><span class="tooltip-container"></span>dimension=1
+</span><span line-number="3" class=""><span class="tooltip-container"></span>rounds=200
+</span><span line-number="4" class=""><span class="tooltip-container"></span>alpha=0.05
+</span><span line-number="5" class=""><span class="tooltip-container"></span>width=0.08323
+</span><span line-number="6" class=""><span class="tooltip-container"></span>threshold=0.16646
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--bootstrap-band</code></td>
+     <td>write the band instead of the diagram</td>
+    </tr>
+    <tr>
+     <td><code>--band-dimension</code></td>
+     <td>the degree of the bars; default <code>1</code></td>
+    </tr>
+    <tr>
+     <td><code>--band-rounds</code></td>
+     <td>the number of resamples; default <code>100</code></td>
+    </tr>
+    <tr>
+     <td><code>--band-alpha</code></td>
+     <td>the band covers <code>1 - alpha</code> of the resamples; default <code>0.05</code></td>
+    </tr>
+    <tr>
+     <td><code>--band-seed</code></td>
+     <td>the seed of the resampling; default <code>0</code></td>
+    </tr>
+    <tr>
+     <td><code>--band-subsample-size</code></td>
+     <td>draw this many points without replacement; default all the points, with replacement</td>
+    </tr>
+    <tr>
+     <td><code>--prime</code>, <code>--max-filtration-value</code>, <code>--threads</code>, <code>--output</code></td>
+     <td>as for a diagram</td>
+    </tr>
+   </tbody>
+  </table>
+  <p><code>--tomato</code> clusters a point cloud by <a href="noise-and-clusters.html">ToMATo</a> instead: <code>--tomato-k</code> nearest neighbours give the graph and the density, and two density peaks merge when the valley between them is shallower than <code>--tomato-tau</code>. With <code>--tomato-tau</code> it writes the cluster of each point, one number per line (0 for the highest peak); without it, the valleys as <code>birth,death</code> lines, so that you can choose <code>--tomato-tau</code> in a gap.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>$ tda4j --tomato --tomato-k 4 blobs.csv                         # the valleys: pick tau between the small ones and the deep one
+</span><span line-number="2" class=""><span class="tooltip-container"></span>$ tda4j --tomato --tomato-k 4 --tomato-tau 100 blobs.csv        # one cluster number per point
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>Both modes take point clouds only. A flag that would change a diagram, <code>--plot</code>, <code>--distance-to</code>, <code>--save-result</code>, the landmark flags and the other modes are rejected with them.</p>
+ </section>
+ <section id="a-time-series-as-input">
+  <h2 class="h500"><a href="#a-time-series-as-input" class="anchor"></a>A time series as input</h2>
+  <p><code>--takens-dimension d</code> reads the input file as a time series, one sample per line (several columns: a series of vectors), and computes on the points of its sliding-window (Takens) embedding: the windows of <code>d</code> samples, <code>--takens-delay</code> samples apart (default <code>1</code>). For a series of one column, <code>--takens-max-lag n</code> chooses the delay instead, as the first lag up to <code>n</code> at which the autocorrelation is zero or negative, and says which on standard error. It goes with any mode that takes a point cloud: a diagram, <code>--euler-curve</code>, <code>--bootstrap-band</code>, <code>--tomato</code>.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>$ tda4j --takens-dimension 2 --takens-max-lag 30 --max-dimension 1 signal.csv
+</span><span line-number="2" class=""><span class="tooltip-container"></span>tda4j: delay 10 chosen by autocorrelation (the first lag up to 30 where it is zero or negative)
+</span><span line-number="3" class=""><span class="tooltip-container"></span>...
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="saved-results">
+  <h2 class="h500"><a href="#saved-results" class="anchor"></a>Saved results</h2>
+  <p><code>--save-result result.json</code> also saves the whole result: every bar, the reported bars' representatives, the input and how it was computed. The file is an input of its own (<code>--input-format result</code>, chosen by itself): print, convert, compare or plot it without computing again. Computation flags are refused for it.</p>
+ </section>
+ <section id="plots">
+  <h2 class="h500"><a href="#plots" class="anchor"></a>Plots</h2>
+  <p><code>--plot KIND</code> draws the result instead of writing it, into <code>--output</code> (<code>.svg</code> in plain light colors with no background, <code>.html</code> a page that follows the reader's light or dark setting) or, without <code>--output</code>, a page opened in the browser.</p>
+  <table>
+   <thead>
+    <tr>
+     <th><code>--plot</code></th>
+     <th>draws</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>barcode</code>, <code>diagram</code></td>
+     <td>the barcode, the persistence diagram</td>
+    </tr>
+    <tr>
+     <td><code>landscape</code>, <code>persistence-image</code></td>
+     <td>the vectorizations of <code>--dimension</code></td>
+    </tr>
+    <tr>
+     <td><code>representative</code></td>
+     <td>a bar's cycle or cocycle over the points or image</td>
+    </tr>
+    <tr>
+     <td><code>input</code>, <code>complex</code></td>
+     <td>the points or image; the complex at <code>--at</code></td>
+    </tr>
+    <tr>
+     <td><code>input-3d</code>, <code>complex-3d</code>, <code>representative-3d</code></td>
+     <td>the same in 3-D, as a page you can turn</td>
+    </tr>
+    <tr>
+     <td><code>explore</code>, <code>linked-filtration</code></td>
+     <td>pages whose pictures are linked: point at a class of the diagram or the barcode and its cycle appears on the points; the pictures zoom and pan, and a dragged rectangle chooses classes. <code>linked-filtration</code> is <code>filtration</code> with those links (it needs <code>--at</code>); give either alone, as <code>.html</code>; see <a href="plotting.html#exploring-a-barcode">exploring a barcode</a></td>
+    </tr>
+    <tr>
+     <td><code>filtration</code>, <code>filtration-3d</code></td>
+     <td>a page with a slider for the scale, from 0 to <code>--at</code>, beside the persistence diagram: the complex (the 3-D one to turn) and the classes as segments until the slider's line passes their death; give it alone, as <code>.html</code> (an <code>.svg</code> is the picture at the slider's start)</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>A comma list of 2-D kinds draws them on one board, left to right: <code>--plot barcode,diagram</code>. <code>--layout RxC</code> puts them on a grid instead, row by row (<code>--plot barcode,diagram,landscape --layout 2x2</code>), with <code>--width</code> and <code>--height</code> the size of the whole drawing (default 960 by 600); <code>--tagged</code> letters the panels <code>(a)</code>, <code>(b)</code>, ...; <code>--title</code> is the title of the board, and the other look flags apply to every panel. A 3-D plot is drawn on its own.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>flag</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>--bar N</code></td>
+     <td>for <code>representative</code>: the bar, by its 0-based line number in the text output; default the most persistent bar of <code>--dimension</code></td>
+    </tr>
+    <tr>
+     <td><code>--dimension D</code></td>
+     <td>for <code>representative</code> (without <code>--bar</code>), <code>landscape</code> and <code>persistence-image</code>; default <code>1</code></td>
+    </tr>
+    <tr>
+     <td><code>--at X</code></td>
+     <td>the scale: required for <code>complex</code>, and for <code>filtration</code> and <code>linked-filtration</code> the largest scale of its slider; for <code>representative</code>, a cycle is drawn over the complex at <code>X</code> and a cocycle restricted to it (a cocycle is restricted to its bar's birth unless you say; <code>--at Infinity</code> draws it whole)</td>
+    </tr>
+    <tr>
+     <td><code>--frames N</code></td>
+     <td>for <code>filtration</code>, <code>filtration-3d</code> and <code>linked-filtration</code>: writes <code>N</code> (2 or more) still pictures, one for each scale from 0 to <code>--at</code>, as <code>frame-0000.svg</code> and on, into the folder <code>--output</code> names (not a file); the frames of a video or the slides of a talk, see <a href="plotting.html#frames-a-video-and-a-slide">frames</a></td>
+    </tr>
+    <tr>
+     <td><code>--layout RxC</code>, <code>--tagged</code></td>
+     <td>for a list of kinds: the grid of the board, <code>2x2</code> or <code>1x3</code>, and lettered panels</td>
+    </tr>
+    <tr>
+     <td><code>--title</code>, <code>--x-label</code>, <code>--y-label</code></td>
+     <td>the words</td>
+    </tr>
+    <tr>
+     <td><code>--caption</code>, <code>--tag</code>, <code>--description</code></td>
+     <td>a line under the plot, a letter in its corner for one panel of a figure (<code>(a)</code>), and what a screen reader says of it; 2-D plots only</td>
+    </tr>
+    <tr>
+     <td><code>--look</code></td>
+     <td>a whole look at once: <code>default</code>, <code>print</code> (<code>--palette print --style print</code>) or <code>clear</code>; the flags below, after it, win</td>
+    </tr>
+    <tr>
+     <td><code>--width</code>, <code>--height</code></td>
+     <td>the size in pixels, 100 to 20000</td>
+    </tr>
+    <tr>
+     <td><code>--palette</code></td>
+     <td><code>brand</code> (default), <code>reference</code>, <code>print</code> (black on pure white, for a paper), <code>grayscale</code> (that in grays only, for a black-and-white print), <code>okabe-ito</code> (the eight colors of Okabe and Ito on white), <code>clear</code> (black for a light page, white for a dark one)</td>
+    </tr>
+    <tr>
+     <td><code>--style</code></td>
+     <td><code>default</code>, <code>slides</code> (larger text and marks), <code>print</code> (portable fonts, a white background in an <code>.svg</code> too), <code>clear</code> (portable fonts, no background)</td>
+    </tr>
+    <tr>
+     <td><code>--theme</code></td>
+     <td><code>light</code>, <code>dark</code>, <code>auto</code>; default <code>light</code> for <code>.svg</code>, <code>auto</code> for <code>.html</code></td>
+    </tr>
+    <tr>
+     <td><code>--text-scale F</code></td>
+     <td>a factor on every text size (1.3 suits a slide)</td>
+    </tr>
+    <tr>
+     <td><code>--x-scale</code>, <code>--y-scale</code></td>
+     <td><code>linear</code> (default), <code>log</code>, <code>sqrt</code>, <code>symlog</code>; 2-D plots only</td>
+    </tr>
+    <tr>
+     <td><code>--set element.property=value</code></td>
+     <td>one change of the look of an element; repeat the flag. <code>--set title.size=18</code>, <code>--set x-axis.reverse=true</code>, <code>--set size.width=3.4in</code></td>
+    </tr>
+   </tbody>
+  </table>
+  <p>The settings <code>--set</code> takes are listed under <a href="plotting.html#finer-control-text-lines-the-plot-area-the-sides-of-the-axes">finer control</a> on the plotting page, with the other plot flags in <a href="plotting.html#from-matlab-and-the-command-line">From MATLAB and the command line</a>. <code>--look print</code> (or <code>--palette print --style print</code>) makes a figure for a paper, white behind it in the <code>.svg</code>; <code>--look clear</code> one with no background on a page as well. A flag a plot cannot use (an x scale for a 3-D scene) is an error, reported before anything is computed.</p>
+ </section>
+ <section id="exit-status">
+  <h2 class="h500"><a href="#exit-status" class="anchor"></a>Exit status</h2>
+  <p><code>0</code> on success. <code>1</code> when the command fails, with one line on standard error starting <code>tda4j:</code> that says what to change, and when the arguments do not parse (<code>--help</code> shows the usage).</p>
+ </section>
+</main></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#input">Input</a></li><li><a href="#computation">Computation</a><ul><li><a href="#the-witness-complex-in-two-steps">The witness complex in two steps</a></li></ul></li><li><a href="#output">Output</a><ul><li><a href="#which-bars-are-reported">Which bars are reported</a></li></ul></li><li><a href="#relative-persistence">Relative persistence</a></li><li><a href="#harmonic-chains">Harmonic chains</a></li><li><a href="#the-map-of-a-subsample">The map of a subsample</a></li><li><a href="#comparing-diagrams">Comparing diagrams</a></li><li><a href="#the-algebra-of-barcodes">The algebra of barcodes</a></li><li><a href="#the-persistent-laplacian">The persistent Laplacian</a></li><li><a href="#discrete-morse-reduction">Discrete Morse reduction</a></li><li><a href="#the-euler-characteristic-curve">The Euler characteristic curve</a></li><li><a href="#the-resampling-band-and-tomato">The resampling band and ToMATo</a></li><li><a href="#a-time-series-as-input">A time series as input</a></li><li><a href="#saved-results">Saved results</a></li><li><a href="#plots">Plots</a></li><li><a href="#exit-status">Exit status</a></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div></div></div></body></html>

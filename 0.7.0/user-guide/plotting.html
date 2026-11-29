@@ -1,0 +1,1602 @@
+<!DOCTYPE html><html data-githubContributorsUrl="https://api.github.com/repos/appliedtopology/tda4j" data-githubContributorsFilename="_docs/user-guide/plotting.md" data-pathToRoot="../" data-rawLocation="user-guide/plotting" data-dynamicSideMenu="false"><head><meta charset="utf-8"></meta><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></meta><title>Plotting</title><link rel="canonical" href="https://tda4j.appliedtopology.org/user-guide/plotting.html"></link>
+<link rel="shortcut icon" type="image/svg+xml" href="/images/header-icon.svg"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/images/header-icon-180.png"/>
+<link rel="icon" sizes="16x16" type="image/png" href="/images/favicon-16.png"/>
+<link rel="icon" sizes="32x32" type="image/png" href="/images/favicon-32.png"/>
+<link rel="icon" sizes="48x48" type="image/png" href="/images/favicon-48.png"/>
+<link rel="icon" sizes="64x64" type="image/png" href="/images/favicon-64.png"/>
+<link rel="icon" sizes="128x128" type="image/png" href="/images/header-icon-128.png"/>
+<link rel="icon" sizes="256x256" type="image/png" href="/images/header-icon-256.png"/>
+<link rel="manifest" href="/images/manifest.json"/>
+<link rel="shortcut icon" type="image/svg+xml" href="/images/header-icon-dark.svg" media="(prefers-color-scheme: dark)" />
+<link rel="apple-touch-icon" sizes="180x180" href="/images/header-icon-dark-180.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="16x16" type="image/png" href="/images/favicon-dark-16.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="32x32" type="image/png" href="/images/favicon-dark-32.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="48x48" type="image/png" href="/images/favicon-dark-48.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="64x64" type="image/png" href="/images/favicon-dark-64.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="128x128" type="image/png" href="/images/header-icon-dark-128.png" media="(prefers-color-scheme: dark)" />
+<link rel="icon" sizes="256x256" type="image/png" href="/images/header-icon-dark-256.png" media="(prefers-color-scheme: dark)" />
+<link rel="manifest" href="/images/manifest-dark.json" media="(prefers-color-scheme: dark)" />
+<style>
+  /* Match the large-ring horizontal lockup while retaining the header's live project name. */
+  #header .logo-container .project-logo { max-width: 73.6px; margin-right: 7.2px; }
+  #header .logo-container .project-logo img { display: block; width: 73.6px; height: 44.8px; }
+  #header .logo-container .project-name { margin-right: 0; font: 700 22.4px/1.1 'JetBrains Mono', monospace; color: #1a729b; }
+  #header .logo-container .wordmark-accent { margin: 0; color: #d6a20a; }
+  :root.theme-dark #header .logo-container .project-name { color: #81bde0; }
+  :root.theme-dark #header .logo-container .wordmark-accent { color: #f0c647; }
+</style>
+</link><script type="text/javascript" src="../scripts/theme.js"></script><script type="text/javascript" src="../scripts/searchData.js" defer="true"></script><script type="text/javascript" src="../scripts/scastieConfiguration.js" defer="true"></script><link rel="stylesheet" href="../styles/theme/bundle.css"></link><link rel="stylesheet" href="../styles/theme/components/bundle.css"></link><link rel="stylesheet" href="../styles/theme/components/button/bundle.css"></link><link rel="stylesheet" href="../styles/theme/layout/bundle.css"></link><link rel="stylesheet" href="../styles/nord-light.css"></link><link rel="stylesheet" href="../styles/dotty-icons.css"></link><link rel="stylesheet" href="../styles/filter-bar.css"></link><link rel="stylesheet" href="../styles/code-snippets.css"></link><link rel="stylesheet" href="../styles/searchbar.css"></link><link rel="stylesheet" href="../styles/social-links.css"></link><link rel="stylesheet" href="../styles/versions-dropdown.css"></link><link rel="stylesheet" href="../styles/content-contributors.css"></link><link rel="stylesheet" href="../styles/fontawesome.css"></link><script type="text/javascript" src="../hljs/highlight.pack.js" defer="true"></script><script type="text/javascript" src="../scripts/hljs-scala3.js" defer="true"></script><script type="text/javascript" src="../scripts/ux.js" defer="true"></script><script type="text/javascript" src="../scripts/common/component.js" defer="true"></script><script type="text/javascript" src="../scripts/common/utils.js" defer="true"></script><script type="text/javascript" src="../scripts/components/FilterBar.js" defer="true"></script><script type="text/javascript" src="../scripts/components/DocumentableList.js" defer="true"></script><script type="text/javascript" src="../scripts/components/Input.js" defer="true"></script><script type="text/javascript" src="../scripts/components/FilterGroup.js" defer="true"></script><script type="text/javascript" src="../scripts/components/Filter.js" defer="true"></script><script type="text/javascript" src="../scripts/scaladoc-scalajs.js" defer="true"></script><script type="text/javascript" src="../scripts/contributors.js" defer="true"></script><script type="text/javascript" src="https://code.jquery.com/jquery-3.5.1.min.js" defer="true"></script><script type="text/javascript" src="https://d3js.org/d3.v6.min.js" defer="true"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/graphlib-dot@0.6.2/dist/graphlib-dot.min.js" defer="true"></script><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/dagre-d3/0.6.1/dagre-d3.min.js" defer="true"></script><script type="text/javascript" src="https://scastie.scala-lang.org/embedded.js" defer="true"></script><script type="text/javascript" src="../scripts/data.js" defer="true"></script><link rel="stylesheet" href="../styles/staticsitestyles.css"></link><script>var pathToRoot = "../";</script><style>
+     :root {
+          /* text */
+          --text-primary: #205976;
+          --text-secondary: #866504;
+          --text-text-tertiary: #206f6f;
+          --text-text-inverted: #eef3f5;
+
+          /* background */
+          --background-default: #f8f7f4;
+          --background-subtle: var(--grey2);
+          --background-neutral: var(--grey3);
+     }
+     :root.theme-dark {
+
+          /* text */
+          --text-primary: #81bde0;
+          --text-secondary: #f0c647;
+          --text-text-tertiary: #75c7c7;
+          --text-text-inverted: #1a262b;
+
+          /* background */
+          --background-default: #161b1e;
+          --background-subtle: var(--grey2);
+          --background-neutral: var(--grey3);
+
+
+     }
+     :is(#content h1, h2, h3, h4, h5, h6, .h50, .h100, .h200, .h300, .h400, .h500, .h600, .h700) {
+          color: var(--text-secondary);
+     }
+     /* The large logo comes in a light and a dark version (brand/large-logo.svg, large-logo-dark.svg); the page holds both. */
+     .logo-dark { display: none; }
+     :root.theme-dark .logo-light { display: none; }
+     :root.theme-dark .logo-dark { display: inline; }
+</style>
+<style>
+     /* Language tabsets: <div class="tabset"><div class="tab" data-lang="Scala">...</div>...</div>; see WORKLOG-tutorial-tabs.md */
+     .tabset { margin: 1em 0; }
+     .tabset > .tab-bar { display: flex; gap: 0.25em; border-bottom: 1px solid var(--text-primary); }
+     .tabset > .tab-bar > button { background: none; border: 1px solid transparent; border-bottom: none; padding: 0.3em 0.9em; cursor: pointer; color: var(--text-primary); font: inherit; }
+     .tabset > .tab-bar > button[aria-selected="true"] { border-color: var(--text-primary); background: var(--background-subtle); font-weight: bold; }
+     .tabset.js-ready > .tab:not(.active) { display: none; }
+     .tabset > .tab > *:first-child { margin-top: 0.5em; }
+     div.mermaid { overflow-x: auto; margin: 1em 0; }
+</style>
+<script>
+     // Builds a tab bar for each .tabset from its .tab children's data-lang, and keeps every tabset on the page (and on later pages) on the same language.
+     document.addEventListener("DOMContentLoaded", function () {
+          var KEY = "tda4j-language";
+          var saved = null;
+          try { saved = localStorage.getItem(KEY); } catch (e) {}
+          var sets = Array.prototype.slice.call(document.querySelectorAll(".tabset"));
+          function show(lang) {
+               sets.forEach(function (set) {
+                    var tabs = Array.prototype.slice.call(set.children).filter(function (c) { return c.classList.contains("tab"); });
+                    var chosen = tabs.some(function (t) { return t.dataset.lang === lang; }) ? lang : tabs[0].dataset.lang;
+                    tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.lang === chosen); });
+                    set.querySelectorAll(".tab-bar > button").forEach(function (b) { b.setAttribute("aria-selected", b.textContent === chosen ? "true" : "false"); });
+               });
+          }
+          sets.forEach(function (set) {
+               var bar = document.createElement("div");
+               bar.className = "tab-bar";
+               bar.setAttribute("role", "tablist");
+               Array.prototype.slice.call(set.children).filter(function (c) { return c.classList.contains("tab"); }).forEach(function (t) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.setAttribute("role", "tab");
+                    b.textContent = t.dataset.lang;
+                    b.addEventListener("click", function () {
+                         try { localStorage.setItem(KEY, t.dataset.lang); } catch (e) {}
+                         show(t.dataset.lang);
+                    });
+                    bar.appendChild(b);
+               });
+               set.insertBefore(bar, set.firstChild);
+               set.classList.add("js-ready");
+          });
+          show(saved);
+     });
+</script>
+<script>
+     // Mermaid diagrams. Scaladoc renders a ```mermaid fence as <pre><code class="language-mermaid">, which mermaid does not
+     // pick up by itself. On a page that has one, load mermaid (pinned; only there, it is 2.5 MB) and draw each block in
+     // the site's light or dark theme, redrawing when the reader switches. If the script cannot load, the source stays.
+     document.addEventListener("DOMContentLoaded", function () {
+          var codes = Array.prototype.slice.call(document.querySelectorAll("pre > code.language-mermaid"));
+          if (!codes.length) return;
+          var script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js";
+          script.onload = function () {
+               var diagrams = codes.map(function (code) {
+                    var div = document.createElement("div");
+                    div.className = "mermaid";
+                    div.dataset.source = code.textContent;
+                    code.parentNode.replaceWith(div);
+                    return div;
+               });
+               var drawnDark = null;
+               function draw() {
+                    var dark = document.documentElement.classList.contains("theme-dark");
+                    if (dark === drawnDark) return;
+                    drawnDark = dark;
+                    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default" });
+                    diagrams.forEach(function (d) {
+                         d.removeAttribute("data-processed");
+                         d.textContent = d.dataset.source;
+                    });
+                    // Mermaid scales a diagram down to the column, which makes a wide one unreadable (its useMaxWidth setting
+                    // does not reach class diagrams). Shrink to fit only down to 70% of natural size; wider than that, keep
+                    // 70% and scroll sideways.
+                    mermaid.run({ nodes: diagrams }).then(function () {
+                         diagrams.forEach(function (d) {
+                              var svg = d.querySelector("svg");
+                              var box = svg && svg.viewBox && svg.viewBox.baseVal;
+                              if (!box || !box.width) return;
+                              var width = Math.max(Math.min(box.width, d.clientWidth), 0.7 * box.width);
+                              svg.style.maxWidth = "none";
+                              svg.setAttribute("width", width);
+                              svg.setAttribute("height", box.height * width / box.width);
+                         });
+                    });
+               }
+               draw();
+               new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+          };
+          document.head.appendChild(script);
+     });
+</script></head><body><div id=""><div id="header" class="body-small"><div class="header-container-left"><a href="../" class="logo-container"><span id="project-logo" class="project-logo"><img src="../project-logo/header-mark.svg"></img></span><span id="dark-project-logo" class="project-logo"><img src="../project-logo/header-mark_dark.svg"></img></span><span class="project-name h300">tda<span class="wordmark-accent">4</span>j</span></a><span onclick="dropdownHandler(event)" class="text-button with-arrow" id="dropdown-trigger"><a><div class="projectVersion">0.7.0</div></a></span><div id="version-dropdown" class="dropdown-menu"></div></div><div class="header-container-right"><button id="search-toggle" class="icon-button"></button><a href="https://appliedtopology.org" class="text-button">Applied Topology</a><a href="https://scastie.scala-lang.org/?inputs=%7B%22_isWorksheetMode%22%3A%20true%2C%20%22code%22%3A%20%22import%20scala.language.experimental.modularity%5Cnimport%20org.appliedtopology.tda4j.*%5Cnval%20d%20%3D%20Persistence%28Seq%28Seq%280.0%2C%200.0%29%2C%20Seq%281.0%2C%200.0%29%2C%20Seq%281.0%2C%201.0%29%2C%20Seq%280.0%2C%201.0%29%29%29%5Cnd.bars.map%28b%20%3D%3E%20%28b.dim%2C%20b.birth%2C%20b.death%29%29%5Cn%22%2C%20%22target%22%3A%20%7B%22scalaVersion%22%3A%20%223.9.0%22%2C%20%22tpe%22%3A%20%22Scala3%22%7D%2C%20%22libraries%22%3A%20%5B%5D%2C%20%22librariesFromList%22%3A%20%5B%5D%2C%20%22sbtConfigExtra%22%3A%20%22scalacOptions%20%2B%2B%3D%20Seq%28%5C%22-deprecation%5C%22%2C%20%5C%22-encoding%5C%22%2C%20%5C%22UTF-8%5C%22%2C%20%5C%22-feature%5C%22%2C%20%5C%22-unchecked%5C%22%2C%20%5C%22-source%3Afuture%5C%22%2C%20%5C%22-language%3Aexperimental.modularity%5C%22%2C%20%5C%22-language%3AimplicitConversions%5C%22%2C%20%5C%22-language%3AadhocExtensions%5C%22%29%5CnlibraryDependencies%20%2B%3D%20%5C%22org.appliedtopology%5C%22%20%25%25%20%5C%22tda4j%5C%22%20%25%20%5C%220.7.0%5C%22%5Cn%22%2C%20%22sbtPluginsConfigExtra%22%3A%20%22%22%2C%20%22isShowingInUserProfile%22%3A%20true%7D" class="text-button">Playground</a><span id="theme-toggle" class="icon-button"></span><span id="mobile-menu-toggle" class="icon-button hamburger"></span></div></div><div id="mobile-menu"><div class="mobile-menu-header body-small"><span class="mobile-menu-logo"><span id="project-logo" class="project-logo"><img src="../project-logo/header-mark.svg"></img></span><span id="dark-project-logo" class="project-logo"><img src="../project-logo/header-mark_dark.svg"></img></span><span class="project-name h300">tda4j</span></span><button id="mobile-menu-close" class="icon-button close"></button></div><div class="mobile-menu-container body-medium"><input id="mobile-scaladoc-searchbar-input" class="scaladoc-searchbar-input" type="search" placeholder="Find anything"></input><a href="https://appliedtopology.org" class="mobile-menu-item">Applied Topology</a><a href="https://scastie.scala-lang.org/?inputs=%7B%22_isWorksheetMode%22%3A%20true%2C%20%22code%22%3A%20%22import%20scala.language.experimental.modularity%5Cnimport%20org.appliedtopology.tda4j.*%5Cnval%20d%20%3D%20Persistence%28Seq%28Seq%280.0%2C%200.0%29%2C%20Seq%281.0%2C%200.0%29%2C%20Seq%281.0%2C%201.0%29%2C%20Seq%280.0%2C%201.0%29%29%29%5Cnd.bars.map%28b%20%3D%3E%20%28b.dim%2C%20b.birth%2C%20b.death%29%29%5Cn%22%2C%20%22target%22%3A%20%7B%22scalaVersion%22%3A%20%223.9.0%22%2C%20%22tpe%22%3A%20%22Scala3%22%7D%2C%20%22libraries%22%3A%20%5B%5D%2C%20%22librariesFromList%22%3A%20%5B%5D%2C%20%22sbtConfigExtra%22%3A%20%22scalacOptions%20%2B%2B%3D%20Seq%28%5C%22-deprecation%5C%22%2C%20%5C%22-encoding%5C%22%2C%20%5C%22UTF-8%5C%22%2C%20%5C%22-feature%5C%22%2C%20%5C%22-unchecked%5C%22%2C%20%5C%22-source%3Afuture%5C%22%2C%20%5C%22-language%3Aexperimental.modularity%5C%22%2C%20%5C%22-language%3AimplicitConversions%5C%22%2C%20%5C%22-language%3AadhocExtensions%5C%22%29%5CnlibraryDependencies%20%2B%3D%20%5C%22org.appliedtopology%5C%22%20%25%25%20%5C%22tda4j%5C%22%20%25%20%5C%220.7.0%5C%22%5Cn%22%2C%20%22sbtPluginsConfigExtra%22%3A%20%22%22%2C%20%22isShowingInUserProfile%22%3A%20true%7D" class="mobile-menu-item">Playground</a><span id="mobile-theme-toggle" class="mobile-menu-item mode"></span></div></div><span id="mobile-sidebar-toggle" class="floating-button"></span><div id="leftColumn" class="body-small"><div class="switcher-container"><a id="docs-nav-button" class="switcher h100 selected" href="../index.html">Docs</a><a id="api-nav-button" class="switcher h100 " href="../api/index.html">API</a></div><nav id="docs-nav" class="side-menu"><div class="ni n0"><span class="nh de"><button class="ar icon-button "></button><a href="../tutorials/index.html"><span>Tutorials for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="../tutorials/all-ways-to-call.html"><span>All the ways to call TDA4j</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/find-a-loop.html"><span>Finding a loop in noisy data</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/choosing-a-complex.html"><span>Choosing a complex</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/noise-and-outliers.html"><span>Noise and outliers</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/circular-and-toroidal-coordinates.html"><span>Circular and toroidal coordinates</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/comparing-barcodes.html"><span>Comparing barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/images.html"><span>Topology of an image</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/truchet-tiles.html"><span>Curves in a Truchet pattern</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/networks-and-relations.html"><span>Networks and relations</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/telling-spaces-apart.html"><span>Telling spaces apart</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/persistent-group-cohomology.html"><span>Persistent group cohomology</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../tutorials/scaling-up.html"><span>Scaling up</span></a></span></div></div><div class="ni n0"><span class="nh de"><button class="ar icon-button "></button><a href="../developers-guide/index.html"><span>Developer&apos;s Guide for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="../developers-guide/scala3-primer.html"><span>A Scala 3.7+ primer for this codebase</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/architecture.html"><span>Architecture: from algebra to persistence</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/public-api.html"><span>The public API: the verb, diagrams and labs</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/persistence-engines.html"><span>Persistence engines: what to trust, and why</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/alpha-complex.html"><span>Alpha complex: Bowyer-Watson, Helix and DQP</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/nerves.html"><span>Nerves and group homology</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/plotting.html"><span>Plotting internals</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/performance.html"><span>Measuring performance</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/facades.html"><span>Extending the facades</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/contracts.html"><span>Contracts</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/adding-engines-and-complexes.html"><span>Adding an engine or a complex</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/jvm-and-js.html"><span>JVM and Scala.js</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/testing.html"><span>Testing conventions</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/pr-workflow.html"><span>Pull request workflow</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/degeneracies.html"><span>Degeneracy behaviors that look like bugs but aren&apos;t</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/gotchas.html"><span>Hard-won invariants you must not break</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="../developers-guide/class-diagrams.html"><span>Mapping the library: class diagrams</span></a></span></div></div><div class="ni n0 expanded"><span class="nh h100 expanded cs de"><button class="ar icon-button expanded"></button><a href="index.html"><span>User Guide for TDA4j</span></a></span><div class="ni n1 "><span class="nh de"><a href="installation.html"><span>Installation</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="quickstart.html"><span>Quickstart</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="cli.html"><span>Command-line tool: `tda4j`</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="matlab.html"><span>Calling from MATLAB or Java</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="javascript.html"><span>Using it from JavaScript</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="python.html"><span>Using it from Python</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="coming-from-other-libraries.html"><span>Coming from JavaPlex, Ripser or GUDHI</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="troubleshooting.html"><span>Troubleshooting</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="glossary.html"><span>Glossary</span></a></span></div><div class="ni n1"><span class="nh de"><button class="ar icon-button "></button><a href="user-guide/topological-spaces/index.html"><span>Complexes</span></a></span><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/vietoris-rips.html"><span>Vietoris-Rips complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/cech-complexes.html"><span>Čech complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/alpha-complexes.html"><span>Alpha complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/sparse-vietoris-rips.html"><span>Sparse Rips complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/witness-complexes.html"><span>Witness complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/dowker-complexes.html"><span>Dowker complexes</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/cubical-complexes.html"><span>Cubical complexes and images</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/simplicial-sets.html"><span>Simplicial sets</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/topological-spaces/series-graphs-functions.html"><span>Time series, graphs and functions</span></a></span></div></div><div class="ni n1"><span class="nh de"><button class="ar icon-button "></button><a href="user-guide/homology-computation/index.html"><span>Homology computation</span></a></span><div class="ni n2 "><span class="nh de"><a href="user-guide/homology-computation/choosing-engine.html"><span>Which persistence engine?</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/homology-computation/fast-cubical.html"><span>The fast cubical engine</span></a></span></div><div class="ni n2 "><span class="nh de"><a href="user-guide/homology-computation/fast-alpha-complexes.html"><span>The fast alpha engine</span></a></span></div></div><div class="ni n1 "><span class="nh de"><a href="boundary-matrix.html"><span>Boundary-matrix export</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="circular-coordinates.html"><span>Circular and toroidal coordinates</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="input-output.html"><span>Loading and saving data</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="barcode-algebra.html"><span>Maps between barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="barcode-products.html"><span>Products, Hom and duals of barcodes</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="persistent-laplacian.html"><span>The persistent Laplacian</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="discrete-morse.html"><span>Discrete Morse theory</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="zigzag-persistence.html"><span>Zigzag persistence</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="relative-persistence.html"><span>Pairs of spaces</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="harmonic-chains.html"><span>Harmonic chains</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="utilities.html"><span>Linear algebra, graphs and neighbours</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="vectorization.html"><span>Comparing diagrams and turning them into vectors</span></a></span></div><div class="ni n1 "><span class="nh de"><a href="noise-and-clusters.html"><span>Telling features from noise, and clustering</span></a></span></div><div class="ni n1 expanded"><span class="nh h100 selected de"><a href="#"><span>Plotting</span></a></span></div></div></nav></div><div id="footer" class="body-small"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div><div id="scaladoc-searchBar"></div><div id="main"><div class="breadcrumbs container"><a href="../index.html">tda4j</a>/<a href="index.html">User Guide for TDA4j</a>/<a href="plotting.html">Plotting</a></div><div id="content" class="body-medium"><div><main>
+ <p>The plots draw what a persistence computation returns: barcodes, persistence diagrams, persistence images and landscapes, images, complexes at a scale, cycles, cocycles and circular coordinates, in 2-D and in 3-D. They are part of the library, in the package <code>org.appliedtopology.tda4j.plot</code>, and need no other dependency: plots are SVG, or a page with a small built-in 3-D viewer, and they show up in your browser while you work in a REPL. The API is young and may still change between releases.</p>
+ <p>The sections up to <a href="#what-there-is">What there is</a> are all that most readers need. Everything under <a href="#customizing-a-plot">Customizing a plot</a> is reference: look up the element you want to change.</p>
+ <section id="in-a-repl-view">
+  <h2 class="h500"><a href="#in-a-repl-view" class="anchor"></a>In a REPL: <code>view()</code></h2>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = Array.tabulate(40)(i =&gt; Array(math.cos(i * 0.157), math.sin(i * 0.157)))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val diagram = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>Plot.barcode(diagram).view()
+</span><span line-number="9" class=""><span class="tooltip-container"></span>Plot.diagram(diagram).view()
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The first <code>view()</code> starts a small web server on your machine (<code>http://127.0.0.1:8337/</code>) and opens it in your browser: one tab that lists every plot you have viewed, newest first, and shows each new one as it arrives. Nothing to install, no windows to manage, and the REPL exits as usual. On a remote machine or in a container the address is printed instead; forward the port (<code>ssh -L 8337:localhost:8337 host</code>) and open it locally. Set <code>TDA4J_PLOT_BROWSER=none</code> (or the system property <code>tda4j.plot.browser=none</code>) to never open a browser, and the system property <code>tda4j.plot.port</code> (or <code>TDA4J_PLOT_PORT</code>) for another port.</p>
+  <p>The server answers only programs on your own machine. Where the page has to be read from elsewhere and the port cannot be forwarded (a container that publishes the port to its host), set <code>TDA4J_PLOT_HOST</code> (or the system property <code>tda4j.plot.host</code>) to the address to listen on; <code>0.0.0.0</code> is every address the machine has. The page has no password, so whoever reaches the port sees the plots.</p>
+  <p>A program that runs your code for you and has its own place for plots (a notebook, a page that hosts a REPL) takes them with <code>Plot.viewWith</code>: every <code>view()</code> inside its block goes to the function it was given, and the viewer does not start.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val square = Array(Array(0.0, 0.0), Array(1.0, 0.0), Array(1.0, 1.0), Array(0.0, 1.0))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val pages = scala.collection.mutable.ArrayBuffer.empty[String]
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>Plot.viewWith(plot =&gt; pages += plot.html()) {
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  Plot.barcode(Persistence(square)).view()      // goes to `pages`, not to a browser tab
+</span><span line-number="10" class=""><span class="tooltip-container"></span>}
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="into-files-save">
+  <h2 class="h500"><a href="#into-files-save" class="anchor"></a>Into files: <code>save</code></h2>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = Array.tabulate(40)(i =&gt; Array(math.cos(i * 0.157), math.sin(i * 0.157)))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val diagram = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>Plot.barcode(diagram).save("barcode.svg")            // plain light colors, no background
+</span><span line-number="9" class=""><span class="tooltip-container"></span>Plot.diagram(diagram).save("diagram.svg", Some(Theme.Dark))   // light ink, for a dark page
+</span><span line-number="10" class=""><span class="tooltip-container"></span>Plot.diagram(diagram).save("diagram.html")           // follows the reader's light or dark setting
+</span><span line-number="11" class=""><span class="tooltip-container"></span>Plot.side(Plot.barcode(diagram), Plot.diagram(diagram)).save("both.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p><code>figure.svg()</code> is the SVG as a string: a notebook cell that displays HTML, or any web page, shows it as it is.</p>
+  <p>A saved <code>.svg</code> has no background, so the figure takes the color of the paper, slide or page it goes onto; the cream behind a figure in the viewer, in <code>figure.svg()</code> and in an <code>.html</code> page is for a page of its own. A figure in the dark theme is light ink on nothing: put it on a dark page. Where a file must carry its own background (an image that has to be opaque, or a dark figure opened on its own), save <code>figure.withOpaqueBackground()</code>, or <code>Palette.print + Style.print</code> for a white one, as for a paper (see <a href="#for-a-paper-and-for-a-page-of-either-color">For a paper</a>).</p>
+ </section>
+ <section id="png-and-pdf">
+  <h3 class="h400"><a href="#png-and-pdf" class="anchor"></a>PNG and PDF</h3>
+  <p><code>save</code> writes SVG and HTML; a PNG or a PDF is one command on the saved <code>.svg</code>, with a tool that is already on most machines. The SVG is 96 pixels to the inch, so a scale of 2 is 192 dpi and 3.125 is 300 dpi.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-shell"><span line-number="1" class=""><span class="tooltip-container"></span># cairosvg (pip install cairosvg): PNG at 300 dpi, and a PDF that has the fonts it used inside
+</span><span line-number="2" class=""><span class="tooltip-container"></span>cairosvg diagram.svg -o diagram.png --scale 3.125
+</span><span line-number="3" class=""><span class="tooltip-container"></span>cairosvg diagram.svg -o diagram.pdf
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span># Chromium or Chrome: PNG at twice the size (the window is the figure's width and height), PDF on a page
+</span><span line-number="6" class=""><span class="tooltip-container"></span>chromium --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=560,520 \
+</span><span line-number="7" class=""><span class="tooltip-container"></span>  --screenshot=diagram.png file:///path/to/diagram.svg
+</span><span line-number="8" class=""><span class="tooltip-container"></span>chromium --headless --no-pdf-header-footer --print-to-pdf=diagram.pdf file:///path/to/diagram.svg
+</span><span line-number="9" class=""><span class="tooltip-container"></span>
+</span><span line-number="10" class=""><span class="tooltip-container"></span># Inkscape 1.x: PNG, and a PDF with the text turned into outlines, for a publisher who wants no fonts
+</span><span line-number="11" class=""><span class="tooltip-container"></span>inkscape diagram.svg --export-type=png --export-dpi=300 --export-filename=diagram.png
+</span><span line-number="12" class=""><span class="tooltip-container"></span>inkscape diagram.svg --export-type=pdf --export-text-to-path --export-filename=diagram.pdf
+</span><span line-number="13" class=""><span class="tooltip-container"></span>
+</span><span line-number="14" class=""><span class="tooltip-container"></span># librsvg
+</span><span line-number="15" class=""><span class="tooltip-container"></span>rsvg-convert -f png -z 3.125 diagram.svg -o diagram.png
+</span><span line-number="16" class=""><span class="tooltip-container"></span>rsvg-convert -f pdf diagram.svg -o diagram.pdf
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The figure names its fonts in a list, <code>system-ui, ...</code> by default and <code>Helvetica, Arial, 'Liberation Sans', sans-serif</code> in the print look (<code>Style(font = ...)</code> sets another), and a converter takes the first one it has installed: the letters of a PNG are those of that machine. For a figure that must look the same wherever it is opened, use a PDF, which holds the font, or Inkscape's outlines. Chromium's command line puts the figure in the corner of a letter-size page. A page that follows the reader's dark setting (<code>.html</code>) is not what a converter should be given: save the <code>.svg</code> in the theme you want (<code>save("d.svg", Some(Theme.Dark))</code>).</p>
+ </section>
+ <section id="from-matlab-java-and-the-command-line">
+  <h2 class="h500"><a href="#from-matlab-java-and-the-command-line" class="anchor"></a>From MATLAB, Java and the command line</h2>
+  <p>A result of the <a href="matlab.html">MATLAB interface</a> draws itself: each <code>plot...</code> method returns a figure, to <code>view()</code> or <code>save</code> as above. Here, the loop of a noisy circle and its cycle, drawn over the complex at the scale where the loop is born:</p>
+  <div class="tabset">
+   <div class="tab" data-lang="Scala">
+    <div class="snippet mono-small-block" scala-snippet="" runnable="">
+     <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>import d.given
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val loop = d.dim(1).longest.get
+</span><span line-number="9" class=""><span class="tooltip-container"></span>
+</span><span line-number="10" class=""><span class="tooltip-container"></span>Plot.barcode(d).view()
+</span><span line-number="11" class=""><span class="tooltip-container"></span>Plot.cycle(points, loop.representative).over(Plot.complex(points, loop.birth)).save("loop.svg")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="MATLAB">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-matlab"><span line-number="1" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.matlab.*;
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>points = readmatrix('_docs/tutorials/data/noisy-circle.csv');
+</span><span line-number="4" class=""><span class="tooltip-container"></span>result = TDA4j.computeFromPoints(points, {'maxDimension', '1'});
+</span><span line-number="5" class=""><span class="tooltip-container"></span>
+</span><span line-number="6" class=""><span class="tooltip-container"></span>result.plotBarcode().view();
+</span><span line-number="7" class=""><span class="tooltip-container"></span>loop = result.mostPersistentBar(1);          % the index of the loop's bar (counting from 0)
+</span><span line-number="8" class=""><span class="tooltip-container"></span>result.plotRepresentative(loop, result.birth(loop)).save('loop.svg');   % its 18 edges over the complex
+</span><span line-number="9" class=""><span class="tooltip-container"></span>
+</span><span line-number="10" class=""><span class="tooltip-container"></span>result.save('circle.json');                  % everything, to plot again later
+</span><span line-number="11" class=""><span class="tooltip-container"></span>result = TDA4j.loadResult('circle.json');
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="Python">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-python"><span line-number="1" class=""><span class="tooltip-container"></span>import numpy as np
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import tda4j
+</span><span line-number="3" class=""><span class="tooltip-container"></span>
+</span><span line-number="4" class=""><span class="tooltip-container"></span>points = np.loadtxt("_docs/tutorials/data/noisy-circle.csv", delimiter=",")
+</span><span line-number="5" class=""><span class="tooltip-container"></span>result = tda4j.persistence(points, max_dimension=1)
+</span><span line-number="6" class=""><span class="tooltip-container"></span>
+</span><span line-number="7" class=""><span class="tooltip-container"></span>result.plot_barcode().view()
+</span><span line-number="8" class=""><span class="tooltip-container"></span>loop = result.most_persistent_bar(1)       # the row of the loop's bar in result.bars (counting from 0)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>result.plot_representative(loop, at=result.bars[loop, 1]).save("loop.svg")   # its 18 edges over the complex
+</span><span line-number="10" class=""><span class="tooltip-container"></span>
+</span><span line-number="11" class=""><span class="tooltip-container"></span>result.save("circle.json")                 # everything, to plot again later
+</span><span line-number="12" class=""><span class="tooltip-container"></span>result = tda4j.load_result("circle.json")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+  </div>
+  <p>In MATLAB, call the methods with dot syntax (<code>fig.view()</code>, <code>fig.save('loop.svg')</code>): <code>save</code> and <code>view</code> are also MATLAB functions. MATLAB itself is not run by the test suite; the same calls are made from Scala. In Python the methods are <code>plot_barcode()</code>, <code>plot_diagram()</code>, ... on the result, and the figure has <code>svg()</code>, <code>html()</code>, <code>save(path)</code> and <code>view()</code>; a notebook shows a figure by itself. The tweaks that take plain arguments are methods of a Python figure too, in snake_case (<code>with_title("...")</code>, <code>with_x_scale("sqrt")</code>, <code>with_size(800, 600)</code>), and <code>tda4j.set_plot_defaults("palette=print")</code> changes the look of all later plots, with the <a href="#defaults-for-every-plot-a-given-look">settings</a> of the MATLAB <code>setPlotDefaults</code>.</p>
+  <table>
+   <thead>
+    <tr>
+     <th>method</th>
+     <th>draws</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>plotBarcode()</code>, <code>plotBarcode(longest)</code>, <code>plotDiagram()</code></td>
+     <td>the reported bars; the subtitle says how many the threshold hid</td>
+    </tr>
+    <tr>
+     <td><code>plotRepresentative(i)</code></td>
+     <td>bar <code>i</code>'s cycle over the points, its cubical chain over a 2-D image, or its cocycle restricted to the complex at the bar's birth: the edges that close the loop</td>
+    </tr>
+    <tr>
+     <td><code>plotRepresentative(i, at)</code></td>
+     <td>a cycle over the complex at scale <code>at</code>, or a cocycle restricted to the complex at <code>at</code> (<code>Inf</code> draws the whole cocycle)</td>
+    </tr>
+    <tr>
+     <td><code>plotInput()</code>, <code>plotComplex(at)</code></td>
+     <td>the points or the image; the complex the result was computed from at <code>at</code> (a witness complex on its landmarks)</td>
+    </tr>
+    <tr>
+     <td><code>plotLandscape(dimension)</code>, <code>plotPersistenceImage(dimension)</code></td>
+     <td>the vectorizations, of every bar (as <code>landscape</code> and <code>persistenceImage</code> compute them)</td>
+    </tr>
+    <tr>
+     <td><code>plotInput3D()</code>, <code>plotComplex3D(at)</code>, <code>plotRepresentative3D(i)</code></td>
+     <td>the same in 3-D (cycles only)</td>
+    </tr>
+    <tr>
+     <td><code>mostPersistentBar(dimension)</code></td>
+     <td>not a plot: the index of the most persistent reported bar of that dimension</td>
+    </tr>
+    <tr>
+     <td><code>circularCoordinates(...).plot()</code>, <code>toroidalCoordinates(...).plot()</code></td>
+     <td>circular and toroidal coordinates</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>A result computed from a distance matrix or a relation has no coordinates: it draws its barcode, diagram, landscapes and persistence images, and says so for the rest. The command line draws the same figures with <code>--plot</code>:</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>java -jar tda4j-VERSION-assembly.jar --max-dimension 1 --save-result circle.json noisy-circle.csv
+</span><span line-number="2" class=""><span class="tooltip-container"></span>java -jar tda4j-assembly.jar --plot diagram --output diagram.svg circle.json
+</span><span line-number="3" class=""><span class="tooltip-container"></span>java -jar tda4j-assembly.jar --plot representative circle.json
+</span><span line-number="4" class=""><span class="tooltip-container"></span>java -jar tda4j-assembly.jar --plot barcode,diagram --layout 1x2 --tagged circle.json
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The first line computes and prints the bars, and saves the whole result; the others plot it without computing again. <code>--plot representative</code> draws the most persistent bar of <code>--dimension</code> (default 1), or <code>--bar N</code> (its line number in the listing, counting from 0); <code>--at</code> gives the scale. A comma list of kinds is one board, in a row or on <code>--layout</code>. Without <code>--output</code> the plot opens in the browser. See the <a href="cli.html">command-line page</a>.</p>
+ </section>
+ <section id="saved-results">
+  <h3 class="h400"><a href="#saved-results" class="anchor"></a>Saved results</h3>
+  <p><code>result.save(path)</code> and <code>--save-result</code> write a JSON file that <code>TDA4j.loadResult(path)</code> and the command line read back, from MATLAB, Java or Scala: every bar, which bars the threshold reported, their representatives, the points or image, and how the result was computed (options, field, the version of tda4j). It is plain JSON, so other languages read it too: <code>dimensions</code>, <code>births</code>, <code>deaths</code> hold every bar, <code>reported</code> the indices of the reported ones, and <code>representatives</code> their <code>cells</code> and <code>coefficients</code>. Infinite and missing values are the strings <code>"Infinity"</code>, <code>"-Infinity"</code> and <code>"NaN"</code>:</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-python"><span line-number="1" class=""><span class="tooltip-container"></span>import json
+</span><span line-number="2" class=""><span class="tooltip-container"></span>r = json.load(open("circle.json"))
+</span><span line-number="3" class=""><span class="tooltip-container"></span>deaths = [float(d) for d in r["deaths"]]    # float() reads numbers and "Infinity" alike
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The boundary matrix is not saved, nor are the representatives of bars the threshold hid. With cocycles and every bar reported, a dimension-0 cocycle is a whole connected component, so such a file grows quickly with the number of points.</p>
+ </section>
+ <section id="what-there-is">
+  <h2 class="h500"><a href="#what-there-is" class="anchor"></a>What there is</h2>
+  <table>
+   <thead>
+    <tr>
+     <th>call</th>
+     <th>draws</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>Plot.barcode(d)</code>, <code>Plot.barcode(d, longest = Some(10))</code></td>
+     <td>one bar per class, grouped by degree; essential bars run off to <code>∞</code></td>
+    </tr>
+    <tr>
+     <td><code>Plot.diagram(d)</code></td>
+     <td><code>(birth, death)</code> per class above the diagonal; essential classes on the <code>∞</code> line</td>
+    </tr>
+    <tr>
+     <td><code>Plot.persistenceImage(d, degree)</code>, <code>Plot.landscape(d, degree)</code></td>
+     <td>the vectorizations of <code>Vectorization</code></td>
+    </tr>
+    <tr>
+     <td><code>Plot.image(img)</code>, <code>Plot.grid(stream)</code></td>
+     <td>a 2-D image or cubical grid as a heatmap</td>
+    </tr>
+    <tr>
+     <td><code>Plot.cubicalChain(img, bar.representative)</code></td>
+     <td>a cubical cycle or cocycle over its image</td>
+    </tr>
+    <tr>
+     <td><code>Plot.points(points)</code></td>
+     <td>a point cloud (first two coordinates)</td>
+    </tr>
+    <tr>
+     <td><code>Plot.complex(points, r)</code>, <code>Plot.complex(points, r, Cech)</code>, <code>Plot.complex(points, r, AlphaShapes)</code></td>
+     <td>the complex at scale <code>r</code> with the balls whose overlaps it records</td>
+    </tr>
+    <tr>
+     <td><code>Plot.complex(points, stream, r)</code></td>
+     <td>the cells of any simplicial stream up to <code>r</code></td>
+    </tr>
+    <tr>
+     <td><code>Plot.cycle(points, bar.representative)</code></td>
+     <td>a simplicial cycle over its points (a chain, or its cells with coefficients as numbers)</td>
+    </tr>
+    <tr>
+     <td><code>Plot.cocycle(points, bar.representative, at = bar.birth)</code></td>
+     <td>a cocycle, colored by value, restricted to the complex at <code>at</code></td>
+    </tr>
+    <tr>
+     <td><code>Plot.circularCoordinates(points, result.theta)</code>, <code>Plot.torus(theta1, theta2)</code></td>
+     <td>circular and toroidal coordinates on a cyclic color map</td>
+    </tr>
+    <tr>
+     <td><code>Plot.points3D</code>, <code>Plot.complex3D</code>, <code>Plot.cycle3D</code></td>
+     <td>the same in 3-D: drag to turn, scroll to zoom</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>Anything that takes a diagram also takes a list of bars. A cycle reads best over the complex it lives in:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = Array.tabulate(40)(i =&gt; Array(math.cos(i * 0.157), math.sin(i * 0.157)))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1, engine = Persistence.Engine.Chunks)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>import d.given
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val loop = d.dim(1).longest.get
+</span><span line-number="9" class=""><span class="tooltip-container"></span>Plot.cycle(points, loop.representative).over(Plot.complex(points, loop.birth)).view()
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A cocycle of a bar lives on the complex where the bar dies, so it has edges right across the data; restricted to the complex at the bar's birth (<code>at = loop.birth</code>) it shows the edges that cut the loop as it closes. A result's <code>plotRepresentative(i)</code> draws a cocycle that way, and <code>plotRepresentative(i, Inf)</code> draws it whole.</p>
+ </section>
+ <section id="a-slider-through-the-filtration">
+  <h2 class="h500"><a href="#a-slider-through-the-filtration" class="anchor"></a>A slider through the filtration</h2>
+  <p><code>Plot.filtration</code> is a page with a slider for the scale. On the left, the complex at that scale: the balls around the points and the edges and triangles that have come in by then. On the right, the persistence diagram, where each class is a vertical segment from the diagonal up to the horizontal line that follows the slider, and becomes a point once the line passes its death. Classes that never die grow with the line.</p>
+  <div class="tabset">
+   <div class="tab" data-lang="Scala">
+    <div class="snippet mono-small-block" scala-snippet="" runnable="">
+     <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>Plot.filtration(points, max = 1.0).withTitle("A noisy circle").withPlay(10.0).save("filtration.html")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="MATLAB">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-matlab"><span line-number="1" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.matlab.*;
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>points = readmatrix('_docs/tutorials/data/noisy-circle.csv');
+</span><span line-number="4" class=""><span class="tooltip-container"></span>result = TDA4j.computeFromPoints(points, {'maxDimension', '1'});
+</span><span line-number="5" class=""><span class="tooltip-container"></span>
+</span><span line-number="6" class=""><span class="tooltip-container"></span>result.plotFiltration(1.0).withTitle('A noisy circle').withPlay(10.0).save('filtration.html');
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="Python">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-python"><span line-number="1" class=""><span class="tooltip-container"></span>import tda4j
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import numpy as np
+</span><span line-number="3" class=""><span class="tooltip-container"></span>
+</span><span line-number="4" class=""><span class="tooltip-container"></span>points = np.loadtxt("_docs/tutorials/data/noisy-circle.csv", delimiter=",")
+</span><span line-number="5" class=""><span class="tooltip-container"></span>result = tda4j.persistence(points, max_dimension=1)
+</span><span line-number="6" class=""><span class="tooltip-container"></span>page = result.plot_filtration(1.0).with_title("A noisy circle").with_play(10.0)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>page.save("filtration.html")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+  </div>
+  <p>From the command line, <code>tda4j --max-dimension 1 --plot filtration --at 1.0 --output filtration.html points.csv</code> writes the same page.</p>
+  <p>The page is one HTML file with its script inside: open it in a browser, send it by mail or put it on a web server. It needs no network and no library. Drag the slider, use the arrow keys, or press play (<code>withPlay(seconds)</code> sets how long a sweep takes). It follows the reader's light or dark setting like every page. The scale runs from 0 to <code>max</code>; the Scala call takes the largest scale as <code>max</code>, the facades as their argument. Options of <code>Plot.filtration</code>:</p>
+  <table>
+   <thead>
+    <tr>
+     <th>option</th>
+     <th>does</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>kind = Cech</code>, <code>AlphaShapes</code></td>
+     <td>another complex (balls of radius equal to the scale instead of half of it)</td>
+    </tr>
+    <tr>
+     <td><code>balls = false</code></td>
+     <td>no balls</td>
+    </tr>
+    <tr>
+     <td><code>barcode = true</code></td>
+     <td>the barcode with a movable vertical line instead of the diagram: each bar grows until the line passes its death</td>
+    </tr>
+    <tr>
+     <td><code>stops = true</code></td>
+     <td>the slider steps through the values at which the complex changes, one step for each change of the picture</td>
+    </tr>
+    <tr>
+     <td><code>start</code></td>
+     <td>where the slider begins</td>
+    </tr>
+    <tr>
+     <td><code>link = true</code></td>
+     <td>the diagram (and the barcode) are <a href="#exploring-a-barcode">linked</a> to each other and to the complex, where a chosen class draws its cycle; the pictures zoom</td>
+    </tr>
+    <tr>
+     <td><code>maxCells</code></td>
+     <td>the page holds every edge and triangle up to <code>max</code>; asked for more than this (200,000 by default), it refuses and says to lower <code>max</code></td>
+    </tr>
+    <tr>
+     <td><code>canvas</code></td>
+     <td>up to 20,000 cells the complex is an SVG with axes, one element for each cell. Above that it is a canvas, a flat picture seen from above with an x axis, a y axis and gridlines: a drag pans it, the wheel zooms about the pointer, the numbers and the gridlines follow, and it takes about a seventh of the bytes and a hundredth of the elements. <code>canvas = true</code> or <code>false</code> chooses either way</td>
+    </tr>
+   </tbody>
+  </table>
+  <p><code>Plot.filtration3D(points)</code> is the same with the complex in 3-D, a canvas to turn and zoom beside the diagram; <code>result.plotFiltration3D(max)</code> from a result, <code>--plot filtration-3d</code> on the command line. The balls grow with the slider. The frame is fitted to the points, so a ball larger than the picture is cut at its edge. With <code>link = true</code> the canvas is linked like the flat page: a class chosen in the diagram or the barcode draws its cycle in the canvas, pointing at an item of the canvas chooses it, and the items that are chosen get a halo. On a touch screen one finger turns the canvas (it does not scroll the page: scroll from outside it) and two fingers pinch to zoom. <code>Plot.filtrationOf(points, stream, bars)</code> takes a complex and a diagram of your own, for instance a witness complex or one whose diagram you computed with another engine.</p>
+ </section>
+ <section id="frames-a-video-and-a-slide">
+  <h3 class="h400"><a href="#frames-a-video-and-a-slide" class="anchor"></a>Frames, a video and a slide</h3>
+  <p>An interactive page works in a browser and nowhere else, so the same plot also gives still pictures. <code>page.at(0.6)</code> is the picture with the slider at 0.6, <code>page.frames(60)</code> sixty of them from the smallest scale to the largest, and <code>page.saveFrames("frames", 60)</code> writes them as <code>frame-0000.svg</code> and on. The axes are fixed across frames, so nothing jumps when they are played. Each frame is built from the same rules as the page (a cell is shown from the value at which it enters, a class from its birth), so a frame at a scale shows the cells that <code>Plot.complex</code> shows at that scale.</p>
+  <p>The other languages write the same frames. Python: <code>page.save_frames("frames", 60)</code>. JavaScript: <code>chart.saveFrames("frames", 60)</code> on Node.js writes the files, and <code>chart.frames(60)</code> returns the 60 SVG documents as strings, in a browser too. On the command line <code>--frames 60</code> with <code>--plot filtration --at 1.0</code> writes them into the folder that <code>--output</code> names (a folder, not a file):</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-bash"><span line-number="1" class=""><span class="tooltip-container"></span>tda4j --max-dimension 1 --plot filtration --at 1.0 --frames 60 --output frames points.csv
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The frames are SVG. A video needs pictures: convert them and let <code>ffmpeg</code> join them. A paper-white background (<code>withPalette("print")</code> and <code>withStyle("print")</code>) keeps the video from showing a transparent background as black:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val page = Plot.filtration(points, max = 1.0).withPalette("print").withStyle("print")
+</span><span line-number="7" class=""><span class="tooltip-container"></span>page.saveFrames("frames", 60)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-bash"><span line-number="1" class=""><span class="tooltip-container"></span>pip install cairosvg
+</span><span line-number="2" class=""><span class="tooltip-container"></span>python3 -c "
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import cairosvg, glob, os
+</span><span line-number="4" class=""><span class="tooltip-container"></span>os.makedirs('png', exist_ok=True)
+</span><span line-number="5" class=""><span class="tooltip-container"></span>for f in sorted(glob.glob('frames/frame-*.svg')):
+</span><span line-number="6" class=""><span class="tooltip-container"></span>    cairosvg.svg2png(url=f, write_to='png/' + os.path.basename(f)[:-4] + '.png', scale=2)"
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span># an MP4 (H.264, plays in PowerPoint, Keynote and every browser); 12 pictures a second
+</span><span line-number="9" class=""><span class="tooltip-container"></span>ffmpeg -framerate 12 -i png/frame-%04d.png -c:v libx264 -pix_fmt yuv420p \
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -movflags +faststart filtration.mp4
+</span><span line-number="11" class=""><span class="tooltip-container"></span>
+</span><span line-number="12" class=""><span class="tooltip-container"></span># or a GIF
+</span><span line-number="13" class=""><span class="tooltip-container"></span>ffmpeg -framerate 12 -i png/frame-%04d.png \
+</span><span line-number="14" class=""><span class="tooltip-container"></span>  -vf "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5" filtration.gif
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>(<code>ffmpeg</code> and <code>cairosvg</code> are separate programs; the commands were run with ffmpeg 6.1 and cairosvg 2.9 on 60 frames of a noisy circle, and give a 1132 by 558 MP4 of 5 seconds at 12 pictures a second.) Chromium or Inkscape make the PNGs just as well, see <a href="#png-and-pdf">PNG and PDF</a>. The stills show only the behaviors the library knows. A page with a script of your own (below) is recorded by driving the page itself: this Playwright script moves the slider through its range and takes a screenshot of the page at each step, which <code>ffmpeg</code> joins as above:</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-js"><span line-number="1" class=""><span class="tooltip-container"></span>// node record.mjs filtration.html shots 60   (npm install playwright)
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import { chromium } from 'playwright';
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import fs from 'fs';
+</span><span line-number="4" class=""><span class="tooltip-container"></span>const [file, dir, count] = process.argv.slice(2);
+</span><span line-number="5" class=""><span class="tooltip-container"></span>fs.mkdirSync(dir, { recursive: true });
+</span><span line-number="6" class=""><span class="tooltip-container"></span>const browser = await chromium.launch();
+</span><span line-number="7" class=""><span class="tooltip-container"></span>const page = await browser.newPage({ viewport: { width: 1200, height: 640 }, deviceScaleFactor: 2 });
+</span><span line-number="8" class=""><span class="tooltip-container"></span>await page.goto('file://' + process.cwd() + '/' + file);
+</span><span line-number="9" class=""><span class="tooltip-container"></span>const root = page.locator('.tda4j-ia');
+</span><span line-number="10" class=""><span class="tooltip-container"></span>const { n, min, max } = await root.evaluate(el =&gt; el.tda4j.controls[0]);
+</span><span line-number="11" class=""><span class="tooltip-container"></span>for (let i = 0; i &lt; +count; i++) {
+</span><span line-number="12" class=""><span class="tooltip-container"></span>  await root.evaluate((el, name, v) =&gt; el.tda4j.set(name, v), n, min + (max - min) * i / (count - 1));
+</span><span line-number="13" class=""><span class="tooltip-container"></span>  await root.screenshot({ path: `${dir}/shot-${String(i).padStart(4, '0')}.png` });
+</span><span line-number="14" class=""><span class="tooltip-container"></span>}
+</span><span line-number="15" class=""><span class="tooltip-container"></span>await browser.close();
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p><strong>In PowerPoint.</strong> A slide cannot run the page: PowerPoint has no way to embed HTML and script, and an SVG on a slide is a still picture. What does work is the video: <em>Insert &gt; Video &gt; This Device</em> takes the MP4 and plays it in the slide show (<em>Playback &gt; Start: Automatically</em> starts it without a click). Where the slide should stay still while you talk, put one frame on each of several slides (<code>page.at(0.3)</code>, <code>page.at(0.6)</code>, ... saved as SVG or PNG): the picture changes when you click, and it is exactly the picture the page shows. A deck can also be made by a script: with <code>python-pptx</code>, <code>slide.shapes.add_movie("filtration.mp4", left, top, width, height, poster_frame_image="png/frame-0059.png", mime_type="video/mp4")</code> embeds the video and a poster frame, and LibreOffice opens the result and shows the poster (the video itself was not played, and nothing here was tried in PowerPoint itself). For a page that really moves in front of an audience, switch to the browser (Alt+Tab, or a hyperlink on the slide to the file). Microsoft's <em>Web Viewer</em> add-in can show a web page inside a slide, but only an <code>https</code> address and with an internet connection, so the page has to be on a server first, and Microsoft has changed what the add-in does more than once: test it on the machine you present from before relying on it.</p>
+  <p><strong>In reveal.js.</strong> The page is plain HTML and script, so a <a href="https://revealjs.com">reveal.js</a> deck runs it, and the slide moves with the slider. Either point a slide at the saved page, or paste <code>page.fragment()</code> into the slide's source:</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-html"><span line-number="1" class=""><span class="tooltip-container"></span>&lt;section&gt;&lt;iframe class="r-stretch" data-src="filtration.html" style="width:100%;border:0"&gt;&lt;/iframe&gt;&lt;/section&gt;
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>Pages written by separate runs can share one deck: each page's element ids carry a token drawn per run, so a second page's slider never drives the first's picture. A page fits the room it is given: the panels sit side by side at their own size (1132 pixels for the two default ones) when there is room, shrink together when there is less, and stack below about 650 pixels. The arrow keys move a focused slider and leave the slide where it is. This was tried in Chromium with reveal.js 5.2.1; Firefox and Safari were not, and a fragment put in with <code>innerHTML</code> does not run its script (the browser skips it).</p>
+ </section>
+ <section id="interactivity-of-your-own">
+  <h3 class="h400"><a href="#interactivity-of-your-own" class="anchor"></a>Interactivity of your own</h3>
+  <p>The page is built from small values, with the same chained style as the rest of the plots. A <strong>control</strong> is a slider with a name. A <strong>behavior</strong> says what a control does to an item of a mark, and a <strong>panel</strong> is a figure (or a 3-D scene) with behaviors attached to the items of its marks, either one for all items or one for each, as <code>paints</code> work. An <code>Interactive</code> is panels and controls side by side:</p>
+  <table>
+   <thead>
+    <tr>
+     <th>behavior</th>
+     <th>the item</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>Behavior.shownFrom(c, v)</code>, <code>shownUntil(c, v)</code>, <code>shownBetween(c, a, b)</code></td>
+     <td>is there while the value of control <code>c</code> is at least <code>v</code>, below <code>v</code>, or from <code>a</code> up to but not including <code>b</code></td>
+    </tr>
+    <tr>
+     <td><code>Behavior.followsX(c)</code>, <code>followsY(c, lo, hi, ends)</code>, <code>followsZ(c, lo, hi, ends)</code></td>
+     <td>has this coordinate equal to the value of <code>c</code>, held between <code>lo</code> and <code>hi</code>: a movable line, a bar that grows, and in a 3-D scene a plane that rises (<code>followsZ</code>)</td>
+    </tr>
+    <tr>
+     <td><code>Behavior.radius(c, factor)</code></td>
+     <td>for the discs of a mark: radius is <code>factor</code> times the value (data units; linear axes only)</td>
+    </tr>
+    <tr>
+     <td><code>Behavior.custom(kind, c, args*)</code></td>
+     <td>whatever your script says (below)</td>
+    </tr>
+   </tbody>
+  </table>
+  <p><code>a + b</code> puts several behaviors on one item. This shows a point cloud one point at a time, and writes the same thing as 40 still frames:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = Array.tabulate(40)(i =&gt; Array(math.cos(i * 0.157), math.sin(i * 0.157)))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val cloud = points.map(p =&gt; (p(0), p(1))).toIndexedSeq
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val reveal = Panel(Plot.points(points)).reactEach(
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  Mark.Points(cloud, IndexedSeq(Paint.Series(1)), radius = 6),
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  cloud.indices.map(i =&gt; Reaction(Vector(Behavior.shownFrom("t", i.toDouble))))
+</span><span line-number="11" class=""><span class="tooltip-container"></span>)
+</span><span line-number="12" class=""><span class="tooltip-container"></span>val page = Interactive().withSlider("t", 0, 39).withPanel(reveal).withTitle("One point at a time")
+</span><span line-number="13" class=""><span class="tooltip-container"></span>
+</span><span line-number="14" class=""><span class="tooltip-container"></span>page.save("reveal.html")
+</span><span line-number="15" class=""><span class="tooltip-container"></span>page.saveFrames("reveal-frames", 40)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>Behaviors that the library cannot know are written in JavaScript: <code>withScript(js)</code> runs your script on the page, where <code>tda4j</code> is the page's controller with <code>get(name)</code>, <code>set(name, value)</code>, <code>onChange(name, f)</code> and <code>reactor(kind, f)</code>, which says what a <code>Behavior.custom(kind, ...)</code> does to its item (<code>f(item, behavior, value)</code>, <code>item.el</code> the SVG element). Each change of a control is also announced as a <code>tda4j:change</code> event on the page's element, for anything else on the page. A frame shows the item as it was drawn, without the effect of a custom behavior. A behavior the page cannot carry out (a <code>radius</code> on a logarithmic axis) is refused when the panel is built, with the reason.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = Array.tabulate(40)(i =&gt; Array(math.cos(i * 0.157), math.sin(i * 0.157)))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val cloud = points.map(p =&gt; (p(0), p(1))).toIndexedSeq
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val glowing = Panel(Plot.points(points)).react(
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  Mark.Points(cloud, IndexedSeq(Paint.Series(2)), radius = 8),
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  Behavior.custom("glow", "t")
+</span><span line-number="11" class=""><span class="tooltip-container"></span>)
+</span><span line-number="12" class=""><span class="tooltip-container"></span>Interactive()
+</span><span line-number="13" class=""><span class="tooltip-container"></span>  .withSlider("t", 0, 1)
+</span><span line-number="14" class=""><span class="tooltip-container"></span>  .withPanel(glowing)
+</span><span line-number="15" class=""><span class="tooltip-container"></span>  .withScript("tda4j.reactor('glow', (item, behavior, v) =&gt; { item.el.style.opacity = v; })")
+</span><span line-number="16" class=""><span class="tooltip-container"></span>  .save("glow.html")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>Every plot tweak of this page reaches every panel: <code>page.withPalette("print")</code>, <code>withStyle</code>, <code>withTextScale</code>, <code>withSetting</code>. <code>Panel.sweepDiagram(figure, control)</code> and <code>Panel.sweepBarcode(figure, control)</code> turn a diagram or a barcode into the sweeping panel of this page, for a page of your own.</p>
+ </section>
+ <section id="exploring-a-barcode">
+  <h2 class="h500"><a href="#exploring-a-barcode" class="anchor"></a>Exploring a barcode</h2>
+  <p><code>Plot.exploreOn(points, bars)</code> is a page of three pictures that know about each other: the point cloud, the persistence diagram and the barcode. Point at a class in the diagram or the barcode and it lights up in the other one, and its representative cycle is drawn on the points. A click keeps the class chosen (a shift-click adds another, a click on the background lets them all go), dragging a rectangle over a diagram or a barcode chooses every class it touches, and the page lists what is chosen under the pictures. Every picture zooms and pans.</p>
+  <div class="tabset">
+   <div class="tab" data-lang="Scala">
+    <div class="snippet mono-small-block" scala-snippet="" runnable="">
+     <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>Plot.exploreOn(points, d).withTitle("A noisy circle").save("explore.html")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="MATLAB">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-matlab"><span line-number="1" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.matlab.*;
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>points = readmatrix('_docs/tutorials/data/noisy-circle.csv');
+</span><span line-number="4" class=""><span class="tooltip-container"></span>result = TDA4j.computeFromPoints(points, {'maxDimension', '1'});
+</span><span line-number="5" class=""><span class="tooltip-container"></span>
+</span><span line-number="6" class=""><span class="tooltip-container"></span>result.plotExplore().withTitle('A noisy circle').save('explore.html');
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="Python">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-python"><span line-number="1" class=""><span class="tooltip-container"></span>import tda4j
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import numpy as np
+</span><span line-number="3" class=""><span class="tooltip-container"></span>
+</span><span line-number="4" class=""><span class="tooltip-container"></span>points = np.loadtxt("_docs/tutorials/data/noisy-circle.csv", delimiter=",")
+</span><span line-number="5" class=""><span class="tooltip-container"></span>result = tda4j.persistence(points, max_dimension=1)
+</span><span line-number="6" class=""><span class="tooltip-container"></span>result.plot_explore().with_title("A noisy circle").save("explore.html")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+  </div>
+  <p>On the command line, <code>tda4j --max-dimension 1 --plot explore --output explore.html points.csv</code> writes the same page. <code>Plot.explore(bars)</code> is the diagram and the barcode without the points, and <code>Plot.filtration(points, link = true)</code> is the slider page above with the same links, so that a class chosen in the diagram draws its cycle on the complex at the scale the slider shows. The cycles are the bars' representatives (<code>Persistence</code> records cycles by default; a cocycle is drawn as it is). A page holds every cell of every cycle, so <code>maxCycleCells</code> (20,000) keeps the most persistent bars' cycles and leaves the rest of the classes lit up in the diagram and the barcode without a cycle; the cloud's subtitle says so.</p>
+  <p><strong>Zoom and pan.</strong> Each picture has buttons in its corner: <code>+</code> and <code>−</code> zoom about the middle, <code>1:1</code> shows everything, and <code>Ctrl</code> (<code>Cmd</code> on a Mac) with the mouse wheel zooms about the pointer, which keeps the point under it where it was. Dragging pans; in a picture where dragging also chooses classes, the button <code>pan</code> switches what a drag does. On a touch screen two fingers pinch and drag the picture (the distance between them zooms, their midpoint pans), one finger scrolls the page as it does everywhere, and a tap chooses. A picture where a drag chooses has a <code>touch</code> button: while it is on, one finger draws the rectangle (and a second finger landing is a pinch, which drops it). From the keyboard, <code>Tab</code> reaches a picture; <code>+</code> and <code>-</code> zoom about the middle, <code>0</code> shows everything, and the arrow keys pan where a drag pans (<code>Shift</code> goes further). In a picture where a drag chooses, the arrow keys move a cross over it instead, <code>]</code> and <code>[</code> (or <code>Page Down</code> and <code>Page Up</code>) put the cross on the next and the previous item the rectangle can choose, left to right and top to bottom, <code>Home</code> and <code>End</code> on the first and the last, <code>Enter</code> sets one corner of the rectangle and a second <code>Enter</code> chooses what it touches (<code>Shift</code> adds to what is chosen), and <code>Escape</code> lets go. Two items make a rectangle, however far apart they are: step to one, <code>Enter</code>, step to the other, <code>Enter</code>. The axes follow: new gridlines and numbers for the range shown, written as the plot writes them, while lines keep their width and points their size. Zooming stops at 1/200 of the picture, and the picture of an equal-aspect plot keeps its aspect (the barcode zooms along the filtration only, and keeps all its rows). What the window cuts away cannot be pointed at or chosen. A page that only zooms needs no slider: <code>Interactive().withPanel(Panel(figure).zoomable())</code>, or <code>page.zoomable()</code> on any page, which makes zoomable every flat panel whose axes the page can draw again: linear, logarithmic, square-root, symmetric-log and reversed axes, with their number formats, number style, slanted labels and minor ticks. Three things it cannot draw again: a transform of your own, a logarithmic axis with a <code>-∞</code> line for what is at 0, and a number format other than <code>%f</code> and <code>%e</code> (with the flags <code>-</code>, <code>+</code>, <code>0</code> and <code>,</code>, a width and a precision). <code>Panel.zoomable</code> refuses them with the reason, and <code>zoomable()</code> leaves those panels as they are. The 3-D canvases have a zoom of their own.</p>
+  <p><strong>Stills.</strong> A viewer's choice is a value like a slider's: <code>page.at(PageState().select("class", 3).zoom(1, Window(-0.1, 0.6, 0.1, 0.8)))</code> is the picture with class 3 chosen (the key is the position of the bar in the list given) and the second picture, the diagram, showing that range (an equal-aspect picture widens one range of a window to keep its aspect, as the page does).</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>val page = Plot.exploreOn(points, d)
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val chosen = d.bars.indices.maxBy(k =&gt; d.bars(k).persistence)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>page.at(PageState().select("class", chosen).zoom(1, Window(-0.1, 0.6, 0.1, 0.8))).save("explore-still.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A rectangle that a viewer has dragged out is part of the state too: <code>PageState().brush(panel, Window(x0, x1, y0, y1))</code> draws it in a brushable panel, a dashed box in the picture's own units, and <code>select</code> gives what it touches, as the page does. Both are needed to show what a viewer who dragged a rectangle sees.</p>
+ </section>
+ <section id="selections-of-your-own">
+  <h3 class="h400"><a href="#selections-of-your-own" class="anchor"></a>Selections of your own</h3>
+  <p>A <strong>selection</strong> is to a viewer's pointer what a slider is to a slider's value: a named set of whole-number keys that panels choose from and react to. <code>Panel.selecting(mark, name, keys)</code> makes the items of a mark choose the key <code>keys(i)</code> while the pointer is on them and lights a translucent halo round them while their key is chosen by anyone, <code>brushable(name)</code> lets a drag choose (on a 3-D canvas the <code>box</code> button makes a drag draw the rectangle, in the plane of the view, instead of turning the picture), and <code>Behavior.selected(name, key)</code> shows an item (a cycle, a label) only while a key is chosen, together with <code>shownFrom</code> and <code>followsY</code>, so a page can have both a slider and a selection. <code>Interactive.withSelection(Selection(name))</code> declares the selection (<code>withList</code>, <code>withLabels(...)</code>, <code>clickOnly</code>, <code>hoverOnly</code> change how it behaves and what the page writes under the pictures). On the page, <code>tda4j.selection(name)</code> gives the chosen keys to a script of your own, <code>tda4j.onChange(name, f)</code> calls <code>f</code> with the keys at every change, and the change is also announced as a <code>tda4j:change</code> event whose <code>value</code> is the array of keys. The zoom has <code>tda4j.zoom(panel, [x0, x1, y0, y1])</code>, <code>tda4j.window(panel)</code> and <code>tda4j.resetZoom(panel)</code> (panels counted from 0), and each new window is announced as a <code>tda4j:zoom</code> event. The rectangle of a brushable panel is <code>tda4j.brush(panel, [x0, x1, y0, y1])</code> (no argument clears it), and <code>tda4j.pointAt(panel, clientX, clientY)</code> is the data under a point of the window. <code>Plot.explore</code> is built from exactly these pieces, so it is the example to read.</p>
+  <p>These pages are checked in Chromium, Firefox and WebKit (Safari's engine) on every change: the page's picture at each state is compared with the still the library draws for the same state. Touch gestures are checked in Chromium with touch events that a script sends, not on a phone, and not in Firefox or WebKit; Safari on an iPhone was not tried. What these pages do not have: a rectangle on a 3-D canvas lies in the plane of the view, so it is dropped when the picture turns, zooms or pans, and a touch screen draws a rectangle only after the <code>touch</code> or <code>box</code> button (one finger scrolls the page or turns the picture otherwise).</p>
+ </section>
+ <section id="customizing-a-plot">
+  <h2 class="h500"><a href="#customizing-a-plot" class="anchor"></a>Customizing a plot</h2>
+  <p>A plot is an immutable value, and each customization returns a new plot, so they chain:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val loops = Plot.diagram(d.dim(1))
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  .withLabels(title = "The loops of a noisy circle", x = "birth", y = "death")
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  .withXYScale(Transform.Log10)
+</span><span line-number="11" class=""><span class="tooltip-container"></span>  .withSize(640, 640)
+</span><span line-number="12" class=""><span class="tooltip-container"></span>loops.view()
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The design follows the grammar of graphics: the plot constructors (<code>Plot.barcode</code>, <code>Plot.diagram</code>, ...) choose what is drawn, and the <code>with...</code> methods change the scales, the labels, the colors and the look, each independently of the others. Every argument is optional, and only what is given changes: <code>withLabels(x = "birth (cm)")</code> leaves the title as it is. Changes of different parts can come in any order; of the same part, the later one wins, keeping the rest of the earlier one (<code>.withLabels(title = "A").withLabels(title = "B")</code> titles the plot <code>B</code>).</p>
+  <table>
+   <thead>
+    <tr>
+     <th>to change</th>
+     <th>method</th>
+     <th>the same as a value</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td>the words: title, subtitle, axis labels, legend heading, color bar title</td>
+     <td><code>withLabels(title = ..., subtitle = ..., x = ..., y = ..., legend = ..., color = ...)</code></td>
+     <td><code>Labels(...)</code></td>
+    </tr>
+    <tr>
+     <td>the size in pixels</td>
+     <td><code>withSize(960, 540)</code>, or <code>withSize(width = 900)</code> to keep the height</td>
+     <td><code>Size(...)</code></td>
+    </tr>
+    <tr>
+     <td>an axis: scale, limits, ticks, number format, gridlines</td>
+     <td><code>withXScale(...)</code>, <code>withYScale(...)</code>, <code>withXYScale(...)</code></td>
+     <td><code>Scale.x(...)</code>, <code>Scale.y(...)</code>, <code>Scale.xy(...)</code></td>
+    </tr>
+    <tr>
+     <td>the scale of a heatmap or a cocycle's values</td>
+     <td><code>withColorScale(min = ..., max = ..., stops = ..., transform = ...)</code></td>
+     <td><code>Scale.color(...)</code></td>
+    </tr>
+    <tr>
+     <td>the color, legend label and marker of a homological degree</td>
+     <td><code>withDegree(1, color = "#c2185b", label = "loops", shape = Shape.Diamond)</code></td>
+     <td><code>Scale.degree(...)</code></td>
+    </tr>
+    <tr>
+     <td>the color scheme</td>
+     <td><code>withPalette(Palette.reference)</code></td>
+     <td>the <code>Palette</code> itself</td>
+    </tr>
+    <tr>
+     <td>fonts, size of text and marks, gridlines, the legend's place, the background</td>
+     <td><code>withStyle(Style.slides)</code></td>
+     <td>the <code>Style</code> itself</td>
+    </tr>
+    <tr>
+     <td>a box round the legend, and its entries in columns</td>
+     <td><code>withLegendBox(box = true, background = "white", columns = 2)</code></td>
+     <td><code>Guide.legend(...)</code></td>
+    </tr>
+    <tr>
+     <td>the markers of points: shape, size, opacity, open or filled, the edge</td>
+     <td><code>withPoints(shape = Shape.Star, size = 6, fill = false, edgeWidth = 0)</code></td>
+     <td><code>Geom.points(...)</code></td>
+    </tr>
+    <tr>
+     <td>a barcode's bars, a complex's edges, triangles and balls</td>
+     <td><code>withSegments(width = 3)</code>, <code>withPolygons(opacity = 0.3)</code>, <code>withDiscs(...)</code>, <code>withLines(width = 3)</code></td>
+     <td><code>Geom.segments(...)</code>, <code>Geom.polygons(...)</code>, <code>Geom.discs(...)</code>, <code>Geom.lines(...)</code></td>
+    </tr>
+    <tr>
+     <td>each kind of text: size, weight, slant, alignment, font, color</td>
+     <td><code>withText(TextRole.Title, size = 18, align = Anchor.Middle)</code></td>
+     <td><code>Text(TextRole.Title, ...)</code></td>
+    </tr>
+    <tr>
+     <td>gridlines, axis lines, tick marks, a frame</td>
+     <td><code>withGridLines(dash = Dash.Dotted)</code>, <code>withAxisLines(...)</code>, <code>withTickMarks(length = 4)</code>, <code>withMinorTickMarks(...)</code>, <code>withMinorGridLines(...)</code>, <code>withFrame()</code></td>
+     <td><code>Lines.grid(...)</code>, <code>Lines.axis(...)</code>, <code>Lines.ticks(...)</code>, <code>Lines.minorTicks(...)</code>, <code>Lines.minorGrid(...)</code>, <code>Lines.frame(...)</code></td>
+    </tr>
+    <tr>
+     <td>the fill of the plot area, the diagonal and its shaded half plane</td>
+     <td><code>withPanel(color = "#f4f4f4")</code>, <code>withDiagonal(shade = false)</code></td>
+     <td><code>Guide.panel(...)</code>, <code>Guide.diagonal(...)</code></td>
+    </tr>
+    <tr>
+     <td>which side an axis is on</td>
+     <td><code>withXScale(position = Side.Top)</code>, <code>withYScale(position = Side.Right)</code></td>
+     <td><code>Scale.x(position = ...)</code>, <code>Scale.y(position = ...)</code></td>
+    </tr>
+    <tr>
+     <td>what is drawn</td>
+     <td><code>plot + mark</code>: <code>Mark.Rule.horizontal(0.1)</code>, <code>Mark.Diagonal(offset = 0.1)</code>, your own <code>Mark.Points(...)</code></td>
+     <td></td>
+    </tr>
+   </tbody>
+  </table>
+  <p>The right-hand column matters when a look is shared. Each change is also a <em>tweak</em>, a value: you can keep it in a <code>val</code>, combine tweaks with <code>+</code> and add the result to any plot, of any kind, with <code>+</code>. The look of a paper or a talk is then one <code>val</code> (see <a href="#the-look">The look</a> below). A tweak that means nothing for a plot (an axis of a 3-D scene) says so; one that merely has nothing to change (a color scale on a barcode) leaves the plot as it is, so one bundle fits every plot.</p>
+ </section>
+ <section id="labels-size-and-scales">
+  <h3 class="h400"><a href="#labels-size-and-scales" class="anchor"></a>Labels, size and scales</h3>
+  <p>An axis takes a scale (<code>Transform.Log10</code>, <code>Transform.Sqrt</code>, or <code>Transform.SymLog(linear)</code>, logarithmic away from zero and linear within <code>linear</code> of it), the ends of the visible range, the tick positions and a printf pattern for the tick numbers, and can drop its gridlines or disappear altogether:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val barcode = Plot.barcode(d)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  .withXScale(max = 2, breaks = Seq(0, 0.5, 1, 2), format = "%.1f")
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  .withYScale(grid = false)
+</span><span line-number="11" class=""><span class="tooltip-container"></span>barcode.save("barcode.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p><code>min</code> and <code>max</code> move one end each, so <code>withXScale(max = 2)</code> keeps the plot's own lower end.</p>
+  <p>Every value has a place on every scale. On a log axis what is at exactly <code>0</code>, such as an <code>H0</code> bar's birth, sits on a <code>-∞</code> line just below the lowest number, labelled <code>-∞</code> as an essential bar's end is labelled <code>∞</code>; a bar born there starts from the line. A log axis with a negative value (a sublevel set of a function that goes below zero) is drawn as a symmetric log: logarithmic away from zero, linear within the smallest magnitude on the axis, zero in its place, and a line of small print under the plot says so. A square root keeps the sign, so a negative value is mirrored, and <code>Transform.SymLog(linear)</code> sets the linear stretch yourself. Only a value that is not a number at all is left out, and the small print counts it. <code>withXScale(minusInfinity = false)</code> leaves what is at 0 out of a log axis instead (counting it), and <code>minusInfinity = true</code> keeps the line with nothing on it, so that panels line up (<code>Board.shared()</code> does that for you). The diagonal of a diagram is drawn in the plot's own scales, so it is still the line <code>y = x</code> on a log-log diagram, and it starts where the numbers do, not at the <code>-∞</code> line.</p>
+ </section>
+ <section id="colors">
+  <h3 class="h400"><a href="#colors" class="anchor"></a>Colors</h3>
+  <p>Homological degree <code>k</code> always has the same color and marker shape: degree 0 teal, degree 1 gold, degree 2 brick, so <code>H1</code> looks the same in every plot whichever degrees are shown. The default palette is TDA4j's Teal &amp; Gold, stepped for charts and checked for color-vision deficiencies (the first three degrees stay distinguishable side by side for every common deficiency). <code>Palette.reference</code> is a neutral alternative, and <code>Palette.print</code> is for a paper: black text on a background of exactly white, where the default's cream would print as a grey patch (<code>Palette.grayscale</code> is that without color, <code>Palette.okabeIto</code> is the eight colors of Okabe and Ito on the same white), and <code>Palette.clear</code> is black or white for a figure with no background (see <a href="#for-a-paper-and-for-a-page-of-either-color">For a paper</a>). A palette recolors the whole plot, heatmaps and cocycles included, and you can make your own:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val onWhite = Palette.brand.withSurface("#ffffff") // a figure for a white page
+</span><span line-number="9" class=""><span class="tooltip-container"></span>val bold = Palette.brand.withSeries(Seq("#222222", "#c2185b", "#00796b"))
+</span><span line-number="10" class=""><span class="tooltip-container"></span>
+</span><span line-number="11" class=""><span class="tooltip-container"></span>val diagram = Plot.diagram(d).withPalette(bold)
+</span><span line-number="12" class=""><span class="tooltip-container"></span>val image = Plot.persistenceImage(d, 1).withPalette(Palette.reference)
+</span><span line-number="13" class=""><span class="tooltip-container"></span>val paper = Plot.barcode(d).withPalette(onWhite)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>One degree can be changed wherever it appears, in the marks, the legend and the dark mode alike, without touching the rest, and whichever palette the plot has:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val diagram = Plot.diagram(d)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  .withDegree(0, label = "components")
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  .withDegree(1, color = "#c2185b", label = "loops", shape = Shape.Diamond)
+</span><span line-number="11" class=""><span class="tooltip-container"></span>  .withLabels(legend = "Homology")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>Heatmaps (persistence images, images, cubical grids), cocycles and circular coordinates have a <em>color scale</em>, which maps the values to colors: heatmaps and cocycles through the palette's sequential and diverging ramps, circular coordinates through a cyclic one. <code>withColorScale</code> sets its limits, so that two plots are read on one scale, and the colors of a sequential ramp (<code>ColorScale.viridis</code>, <code>ColorScale.greys</code>, or any list of colors, light to dark) and how values are spread along it (<code>Transform.Sqrt</code> for a heavy-tailed image; the color bar then labels round numbers between its ends, each where the transform puts it). A cocycle's scale is symmetric about zero, so it takes only a <code>max</code>.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val image = Plot.persistenceImage(d, 1)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  .withColorScale(max = 0.05, stops = ColorScale.viridis, transform = Transform.Sqrt)
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  .withLabels(color = "density")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="the-look">
+  <h3 class="h400"><a href="#the-look" class="anchor"></a>The look</h3>
+  <p>A <code>Style</code> holds what is not data: the font, a factor on the size of text and one on the size of markers and lines, the gridlines, where the legend goes (see <a href="#the-legend">The legend</a>) and whether there is a background at all. <code>Style.slides</code> is a projector-sized preset (text and marks 30% larger); <code>Style.print</code> and <code>Style.clear</code> are for a paper and for a page of either color. A style replaces the plot's whole style; to change one setting of a style, copy it. Keep everything that makes a look a <code>val</code>, with <code>+</code>, and add it to every plot, of any kind:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val house = Style.slides.copy(legend = LegendPosition.Bottom) + Palette.reference + Size(960, 540)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>
+</span><span line-number="10" class=""><span class="tooltip-container"></span>Plot.barcode(d).withLabels(title = "Barcode") + house
+</span><span line-number="11" class=""><span class="tooltip-container"></span>Plot.diagram(d).withLabels(title = "Diagram") + house
+</span><span line-number="12" class=""><span class="tooltip-container"></span>Plot.points3D(points) + house
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>(<code>Theme</code>, which <code>save</code> and <code>html</code> take, is a different thing: whether the colors are light, dark, or follow the reader's own setting.)</p>
+ </section>
+ <section id="markers">
+  <h3 class="h400"><a href="#markers" class="anchor"></a>Markers</h3>
+  <p>A marker is a shape, drawn filled in its degree's color or open, with an edge around it: by default a ring of 2 pixels in the background's color, which keeps overlapping markers apart. Every part of that can be changed, for all the points of a plot or for one degree, and the edge can be taken away. The plots give each degree its own shape (circle, triangle, square, diamond), so that a diagram reads without color; there are more to choose from: <code>Circle</code>, <code>Dot</code>, <code>Square</code>, <code>Triangle</code>, <code>TriangleDown</code>, <code>TriangleLeft</code>, <code>TriangleRight</code>, <code>Diamond</code>, <code>Pentagon</code>, <code>Hexagon</code>, <code>Star</code>, the strokes <code>Plus</code>, <code>Cross</code>, <code>VLine</code> and <code>HLine</code>, and text, <code>Shape.Glyph("★")</code>, drawn in the marker's color.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val dense = Plot.diagram(d).withPoints(size = 3.5, opacity = 0.6, edgeVisible = false)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>val open = Plot.diagram(d).withDegree(1, marker = MarkerStyle(fill = Some(false), size = Some(6)))
+</span><span line-number="10" class=""><span class="tooltip-container"></span>val stars = Plot.diagram(d).withPoints(shape = Shape.Glyph("★"), size = 7, edgeWidth = 0)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p><code>size</code> is the radius in pixels, before the style's mark scale; <code>opacity</code> covers the marker and its edge; <code>fill = false</code> draws an open marker, an outline in its own color 1.5 pixels wide; the edge has a width (0 for none), a color or a palette role, an opacity and a dash, and <code>edgeVisible = false</code> takes it away. A plus, a cross and a bar are strokes: their edge is their color and their width is the edge's. A degree's markers (<code>Scale.degree(k, marker = MarkerStyle(...))</code>) win over the plot's marker settings, which win over the default. A 3-D scene's points are round and filled, and take a size, an opacity and an edge.</p>
+  <p><strong>As text</strong>, a shape is a name (<code>triangle-down</code>, <code>star</code>, <code>plus</code>, ...), a one-letter code of matplotlib (<code>o . ^ v &lt; &gt; s p h * + x D | _</code>), a number of R and ggplot's <code>pch</code> (<code>pch:16</code>, or a bare <code>0</code> to <code>25</code>: 0 to 14 are open shapes, 15 to 25 filled, the composite ones, 7 and 9 to 14, drawn as their outer shape) or <code>glyph:text</code>; any other single character is a glyph, and a code wins over a letter (<code>glyph:x</code> for the letter). <code>marker.shape=pch:1</code> is an open circle: <code>withSetting("marker.shape=pch:1")</code>, <code>withSetting("marker.edge-width=0")</code>, <code>withSetting("degree-1.size=6")</code>, <code>--set marker.shape=triangle-down</code>.</p>
+ </section>
+ <section id="the-legend">
+  <h3 class="h400"><a href="#the-legend" class="anchor"></a>The legend</h3>
+  <p>The legend goes beside the plot (<code>LegendPosition.Right</code>, the default, or <code>Left</code>), above or below it (<code>Top</code>, <code>Bottom</code>, in rows that wrap), or inside the plot area at a corner (<code>UpperLeft</code>, <code>UpperRight</code>, <code>LowerLeft</code>, <code>LowerRight</code>), taking no room; or nowhere (<code>Hidden</code>). A persistence diagram puts it at the lower right by itself, below the diagonal where no point can be, in the shaded half plane. <code>withLegend("right")</code> or <code>Style(legend = LegendPosition.Right)</code> puts it beside the plot again; a style that does not name a place leaves each plot's own. A corner of a barcode over its bars covers some of them: choose the place for the plot, or give the legend a box.</p>
+  <p>A legend has no box unless you ask for one. <code>withLegendBox(box = true)</code> gives it the page's own color, a little see-through (<code>opacity</code> 0.9), and a thin frame, which keeps it readable over data wherever it is; <code>background = "white"</code> (or <code>backgroundPaint</code>) and <code>opacity</code> set the fill, <code>frame = true</code>, <code>frameColor</code> and <code>frameWidth</code> the line round it, and <code>padding</code> the room inside (6 pixels, growing with the legend's text size). A fill or a frame alone is a box of that kind, <code>box = false</code> takes it away. <code>columns</code> puts the entries in that many columns, a column filled before the next (seven entries in three columns are 3, 3 and 1); above or below the plot the columns line up as a grid beside the heading.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val d = Persistence(Array.tabulate(16)(i =&gt; Array(math.cos(2 * math.Pi * i / 16), math.sin(2 * math.Pi * i / 16))))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>Plot.barcode(d).withLegend("upper-right").withLegendBox(box = true)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>Plot.diagram(d).withLegend("bottom").withLegendBox(background = "white", columns = 3)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A legend takes at most two fifths of the figure's width beside the plot and at most the plot's width above, below or inside it: the columns that would take more are given up, so a legend never runs off the figure or over the plot.</p>
+ </section>
+ <section id="the-bars-of-a-barcode">
+  <h3 class="h400"><a href="#the-bars-of-a-barcode" class="anchor"></a>The bars of a barcode</h3>
+  <p><code>Plot.barcode(d, order = BarOrder.Persistence)</code> sorts the bars of each degree longest first (<code>Birth</code>, the default, sorts by birth, <code>Death</code> by death); <code>result.plotBarcode("persistence")</code> is the same from MATLAB. <code>withSegments(width = 3)</code> sets their thickness in pixels.</p>
+ </section>
+ <section id="finer-control-text-lines-the-plot-area-the-sides-of-the-axes">
+  <h3 class="h400"><a href="#finer-control-text-lines-the-plot-area-the-sides-of-the-axes" class="anchor"></a>Finer control: text, lines, the plot area, the sides of the axes</h3>
+  <p>The style sets what applies to the whole plot. Each piece of text has a <em>role</em>, and each can be changed alone: <code>Title</code>, <code>Subtitle</code>, <code>AxisLabel</code>, <code>TickLabel</code>, <code>Legend</code> (the entries), <code>LegendTitle</code>, <code>ColorTitle</code> (the title of a color bar; its numbers are <code>TickLabel</code>), <code>Note</code> (the small print under a plot), <code>Caption</code> (the line under a plot, below) and <code>Tag</code> (the letter of a panel). A text has a size in pixels (before the style's text scale, so <code>Style.slides</code> still scales it), a weight, a slant, a font of its own, a color, and, for a title, subtitle, axis label and note, an alignment along the plot area. The tick labels of the x axis can be slanted by an angle. The margins follow the text: a larger tick label makes room for itself.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val figure = Plot.diagram(d)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  .withLabels(title = "Loops", subtitle = "a noisy circle", x = "birth", y = "death")
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  .withText(TextRole.Title, size = 20, align = Anchor.Middle)
+</span><span line-number="11" class=""><span class="tooltip-container"></span>  .withText(TextRole.Subtitle, italic = true, align = Anchor.Middle)
+</span><span line-number="12" class=""><span class="tooltip-container"></span>  .withText(TextRole.AxisLabel, weight = Weight.Bold)
+</span><span line-number="13" class=""><span class="tooltip-container"></span>  .withText(TextRole.TickLabel, size = 9)
+</span><span line-number="14" class=""><span class="tooltip-container"></span>  .withGridLines(dash = Dash.Dotted)
+</span><span line-number="15" class=""><span class="tooltip-container"></span>  .withTickMarks(length = 4)
+</span><span line-number="16" class=""><span class="tooltip-container"></span>  .withMinorTickMarks(length = 2)
+</span><span line-number="17" class=""><span class="tooltip-container"></span>  .withFrame()
+</span><span line-number="18" class=""><span class="tooltip-container"></span>  .withPanel(color = "#f4f4f4", opacity = 1.0)
+</span><span line-number="19" class=""><span class="tooltip-container"></span>  .withDiagonal(shade = false, dashed = true)
+</span><span line-number="20" class=""><span class="tooltip-container"></span>  .withXScale(position = Side.Top)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The lines are the gridlines, the axis lines, the tick marks and a frame around the plot area, each with a width, a color or a palette role (so that it follows the theme), a dash (<code>Dash.Solid</code>, <code>Dashed</code>, <code>Dotted</code>) and an opacity. Minor tick marks, minor gridlines and the frame are not drawn unless asked for, and giving any of them a setting asks. On a log axis the minor ticks are the whole numbers of each decade that are not ticks; on any other axis, the halves between two ticks. Tick marks point out of the plot (<code>TickDirection.Out</code>) or into it, and the numbers move out of their way. A tick mark asked for with no length is 4 pixels long.</p>
+  <p><code>Guide.panel</code> fills the plot area, behind the gridlines. <code>Guide.diagonal</code> restyles the diagonal of a persistence diagram and its shaded half plane (<code>shade = false</code> for none, <code>shadeColor</code>, <code>shadeOpacity</code>); a figure without a diagonal is left as it is. <code>Scale.x(position = Side.Top)</code> puts the x axis above the plot, with its numbers, label and tick marks, and <code>Scale.y(position = Side.Right)</code> the y axis at the right, the legend moving out past it.</p>
+  <p>Each of these is also a value you can keep in a <code>val</code> and add to any plot; changes of the same element keep what the earlier ones set, and tweaks of different elements come in any order, a <code>Style</code> included, which never undoes them.</p>
+  <p><strong>As text.</strong> MATLAB, Java and the command line (<code>--set</code>) write the same changes as <code>element.property=value</code>:</p>
+  <table>
+   <thead>
+    <tr>
+     <th>element</th>
+     <th>properties</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>title</code>, <code>subtitle</code>, <code>axis-label</code>, <code>tick-label</code>, <code>legend</code>, <code>legend-title</code>, <code>color-title</code>, <code>note</code>, <code>caption</code>, <code>tag</code></td>
+     <td><code>size</code>, <code>weight</code> (<code>light</code>, <code>normal</code>, <code>medium</code>, <code>semibold</code>, <code>bold</code>), <code>italic</code>, <code>align</code> (<code>start</code>, <code>middle</code>, <code>end</code>), <code>angle</code> (tick labels only), <code>font</code>, <code>color</code>, <code>limit</code> (the longest the text may be, in pixels)</td>
+    </tr>
+    <tr>
+     <td><code>grid</code>, <code>minor-grid</code>, <code>axis-line</code>, <code>frame</code></td>
+     <td><code>visible</code>, <code>width</code>, <code>color</code>, <code>dash</code> (<code>solid</code>, <code>dashed</code>, <code>dotted</code>), <code>opacity</code></td>
+    </tr>
+    <tr>
+     <td><code>ticks</code>, <code>minor-ticks</code></td>
+     <td><code>length</code>, <code>direction</code> (<code>out</code>, <code>in</code>), <code>visible</code>, <code>width</code>, <code>color</code>, <code>opacity</code></td>
+    </tr>
+    <tr>
+     <td><code>panel</code></td>
+     <td><code>color</code>, <code>opacity</code>, <code>visible</code></td>
+    </tr>
+    <tr>
+     <td><code>legend-box</code></td>
+     <td><code>background</code> (a color, or <code>none</code> for no box), <code>opacity</code>, <code>frame</code> (a color, or <code>none</code>), <code>frame-width</code>, <code>padding</code> (pixels), <code>columns</code></td>
+    </tr>
+    <tr>
+     <td><code>diagonal</code></td>
+     <td><code>shade</code> (<code>none</code> or a color), <code>shade-opacity</code>, <code>color</code>, <code>width</code>, <code>dashed</code></td>
+    </tr>
+    <tr>
+     <td><code>marker</code></td>
+     <td><code>shape</code> (a name, a matplotlib code, <code>pch:N</code>, <code>glyph:text</code>), <code>size</code>, <code>opacity</code>, <code>fill</code>, <code>edge-width</code> (0 for none), <code>edge-color</code>, <code>edge-opacity</code>, <code>edge-dash</code>, <code>edge-visible</code></td>
+    </tr>
+    <tr>
+     <td><code>degree-0</code>, <code>degree-1</code>, ...</td>
+     <td><code>color</code>, <code>dark-color</code>, <code>label</code> and the <code>marker</code> properties</td>
+    </tr>
+    <tr>
+     <td><code>segments</code>, <code>polygons</code>, <code>discs</code>, <code>lines</code></td>
+     <td><code>width</code>, <code>opacity</code> for segments; <code>opacity</code> for polygons and discs; <code>width</code> for lines</td>
+    </tr>
+    <tr>
+     <td><code>x-axis</code>, <code>y-axis</code></td>
+     <td>the side alone (<code>x-axis=top</code>, <code>y-axis=right</code>), or <code>side</code>, <code>reverse</code> (<code>true</code> runs the axis backwards), <code>padding</code> (the room around the data, as a fraction of their extent), <code>min</code>, <code>max</code>, <code>format</code>, <code>crosses-at</code> (the value of the other axis it goes through)</td>
+    </tr>
+    <tr>
+     <td><code>aspect</code></td>
+     <td>the length of a y unit over an x unit (<code>aspect=1</code> for equal units), or <code>free</code></td>
+    </tr>
+    <tr>
+     <td><code>numbers</code></td>
+     <td><code>locale</code> (<code>de</code>, <code>fr</code>, <code>sv</code>, ...), <code>decimal</code>, <code>grouping</code>, <code>minus</code> (<code>space</code> is a space)</td>
+    </tr>
+    <tr>
+     <td><code>size</code></td>
+     <td><code>width</code>, <code>height</code>: pixels, or a number with a unit, <code>3.4in</code>, <code>8.6cm</code>, <code>86mm</code>, <code>245pt</code></td>
+    </tr>
+    <tr>
+     <td><code>camera</code></td>
+     <td><code>azimuth</code>, <code>elevation</code> (degrees), <code>zoom</code> (0.2 to 8), of a 3-D scene</td>
+    </tr>
+   </tbody>
+  </table>
+  <p><code>fig.withSetting("title.size=18")</code>, <code>fig.withSetting("grid.dash=dotted")</code> and <code>java -jar tda4j-assembly.jar --plot diagram --set title.size=18 --set ticks.length=4 ...</code> are the same changes. A name that is not one, a number that is not a number and a setting a plot cannot have (a tick label of a 3-D scene, which has a title, a subtitle and a hint) are errors that say what to write instead.</p>
+ </section>
+ <section id="the-axes-direction-room-shape-and-scales-of-your-own">
+  <h3 class="h400"><a href="#the-axes-direction-room-shape-and-scales-of-your-own" class="anchor"></a>The axes: direction, room, shape and scales of your own</h3>
+  <p><code>Scale.x(reverse = true)</code> runs an axis backwards, the way a depth or a rank is drawn: the larger numbers are at the left (or at the bottom). Everything drawn in the plot follows, the half plane below the diagonal of a persistence diagram included, and the boxes of a heatmap stay boxes. <code>padding</code> is the room left around the data, as a fraction of their extent (a plot has 0.04 of it on each side; 0 puts the first point on the axis). <code>withAspect(2)</code> makes a y unit twice as long as an x unit on the page, <code>withAspect(1)</code> makes them equal (a persistence diagram begins so), and <code>withAspect(free = true)</code> lets the units differ.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>// the bars from the largest scale down, with no room beyond the data on the x axis
+</span><span line-number="9" class=""><span class="tooltip-container"></span>val backwards = Plot.barcode(d).withXScale(reverse = true, padding = 0)
+</span><span line-number="10" class=""><span class="tooltip-container"></span>
+</span><span line-number="11" class=""><span class="tooltip-container"></span>// a scale of your own: the cube root, which spaces 1, 8 and 27 evenly
+</span><span line-number="12" class=""><span class="tooltip-container"></span>val cubeRoot = Transform.Custom("cube root", math.cbrt, v =&gt; v * v * v)
+</span><span line-number="13" class=""><span class="tooltip-container"></span>val cubic = Plot.barcode(d).withXScale(cubeRoot)
+</span><span line-number="14" class=""><span class="tooltip-container"></span>
+</span><span line-number="15" class=""><span class="tooltip-container"></span>// the units of a diagram freed from each other
+</span><span line-number="16" class=""><span class="tooltip-container"></span>val loose = Plot.diagram(d).withAspect(free = true)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A scale of your own gives a name (the one messages use), the map to the line and the map back, which must undo each other; the ticks are round numbers of the data, as on a square-root axis. Keep the functions in a <code>val</code>: two axes are on one scale (for <code>Board.shared()</code>) when they hold the same functions.</p>
+  <p><strong>An axis through a value.</strong> An axis is drawn at the bottom (or the top) of the plot and at its left (or right). For data that go negative, <code>crossesAt</code> draws it through a value of the other axis instead: <code>Scale.x(crossesAt = 0)</code> is the x axis through <code>y = 0</code>, <code>Scale.y(crossesAt = 0)</code> the y axis through <code>x = 0</code>, each value in the units of the axis it crosses (a log axis takes the data's own number, not its logarithm). The numbers stay beside the line, below it or to the left of it, or above it and to the right when the axis is given the other <code>position</code>; the tick marks start on it and the gridlines still run across the plot. The axis label stays at the edge, where the data are not, and the margin the numbers needed is given back to the plot. <code>reverse</code> is followed, so is any scale.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>
+</span><span line-number="4" class=""><span class="tooltip-container"></span>// a ring of points drawn round the origin, as a mathematician draws it
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = Array.tabulate(40)(i =&gt; Array(math.cos(i * 0.157), math.sin(i * 0.157)))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val ring = Plot.points(points).withXScale(crossesAt = 0).withYScale(crossesAt = 0)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A value the other axis does not show (a plot of positive numbers asked to cross at 0) or cannot place (0 on a log axis) leaves the axis at the edge, and a line of small print under the plot says so, so one house style with <code>crossesAt</code> fits every plot. <code>x-axis.crosses-at=0</code> and <code>y-axis.crosses-at=0</code> are the same as settings, <code>withXCrossesAt(0)</code> and <code>withYCrossesAt(0)</code> from MATLAB.</p>
+ </section>
+ <section id="numbers">
+  <h3 class="h400"><a href="#numbers" class="anchor"></a>Numbers</h3>
+  <p><code>Numbers</code> sets how the numbers of the tick labels and the color bar are written: the decimal separator, a mark between groups of three digits, and the minus sign. <code>Numbers.locale("de")</code> takes what a locale writes (a comma and a hyphen for German, a comma and a true minus sign <code>−</code> for Swedish; the digits stay <code>0</code> to <code>9</code>, so Arabic has a point, not its own decimal separator); the symbols can also be given one by one. Anything that is not a number, such as an <code>H0</code> in a legend, is left alone.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val german = Plot.diagram(d).withLocale("de")
+</span><span line-number="9" class=""><span class="tooltip-container"></span>val typographic = Plot.diagram(d).withNumbers(decimal = ",", minus = "−", grouping = " ")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A long text can be cut: <code>Text(TextRole.Legend, limit = 120)</code> ends a legend entry that would be longer than 120 pixels in an ellipsis, and the whole text is the tooltip of what is left. The renderer has no font metrics, so it estimates the length of a text letter by letter from the advance widths of Helvetica (for <code>sans-serif</code>, <code>system-ui</code>, Arial and the like), Times (<code>serif</code>) or a fixed width (<code>monospace</code>); a font with other proportions is cut some characters from where the estimate puts it. The legend makes room for the same estimate of its widest entry (<code>TextWidth.of(text, size)</code>).</p>
+ </section>
+ <section id="a-caption-a-panel-tag-and-a-description">
+  <h3 class="h400"><a href="#a-caption-a-panel-tag-and-a-description" class="anchor"></a>A caption, a panel tag and a description</h3>
+  <p><code>Labels(caption = ...)</code> puts a line under the plot, at the left of the plot area, and takes its room; <code>tag</code> puts a short label in the corner of the figure, in a larger, semibold face, the way a journal letters its panels; <code>description</code> is what a screen reader says of the plot (the <code>&lt;desc&gt;</code> of the SVG). A barcode and a diagram describe themselves, with their counts by degree, unless you give another. <code>Board.tagged()</code> letters the panels of a board <code>(a)</code>, <code>(b)</code>, ...; <code>tagged("%s.", "A")</code> writes <code>A.</code>, <code>B.</code>, and the sequence <code>"1"</code> counts.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val one = Plot.diagram(d)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  .withCaption("Source: a noisy circle")
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  .withDescription("One long-lived loop, far from the diagonal")
+</span><span line-number="11" class=""><span class="tooltip-container"></span>val board = Plot.side(Plot.diagram(d), Plot.barcode(d)).tagged()
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A 3-D scene has none of the three; asking says so.</p>
+ </section>
+ <section id="sizes-in-the-units-of-a-paper">
+  <h3 class="h400"><a href="#sizes-in-the-units-of-a-paper" class="anchor"></a>Sizes in the units of a paper</h3>
+  <p>A figure's size is in pixels, 96 to the inch. <code>Size.inches(3.4, 2.6)</code>, <code>Size.cm</code>, <code>Size.mm</code> and <code>Size.pt</code> are the sizes in the units of a journal's template (<code>Size.pt(245)</code> is a column), and <code>size.width=3.4in</code> says the same as a setting. Add the size with <code>+</code> as any tweak: <code>Plot.diagram(d) + Size.inches(3.4, 2.6)</code>. The text keeps its size in pixels, so check it against the column.</p>
+ </section>
+ <section id="the-camera-of-a-3-d-scene">
+  <h3 class="h400"><a href="#the-camera-of-a-3-d-scene" class="anchor"></a>The camera of a 3-D scene</h3>
+  <p>A 3-D scene is drawn from one view in a saved <code>.svg</code>, and on a page it starts from that view and can be turned (drag) and zoomed (scroll). <code>Camera(azimuth, elevation, zoom)</code> sets it: the azimuth turns the scene around the vertical axis and the elevation raises the eye above the horizon, both in degrees (from the front, <code>azimuth = 0, elevation = 0</code>; the default view is <code>-35</code> and <code>25</code>), and the zoom is how close, from 0.2 to 8 (2 shows the scene twice as large, round the middle of the plot). Only what is given changes. A 2-D figure has no camera and says so.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val helix = Array.tabulate(60)(i =&gt; Array(math.cos(0.3 * i), math.sin(0.3 * i), i / 30.0))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val scene = Plot.points3D(helix).withCamera(azimuth = 20, elevation = 10, zoom = 1.3)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>scene.save("helix.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>From MATLAB it is <code>scene.withCamera(20, 10, 1.3)</code> and <code>scene.withSetting('camera.zoom=1.3')</code>; on the command line, <code>--plot input-3d --set camera.azimuth=20 --set camera.zoom=1.3</code>.</p>
+  <p>A scene seen from above (<code>azimuth = 0, elevation = 90</code>) is a flat picture, and <code>withAxes</code> gives it an x axis and a y axis with numbers at round values of the plane's coordinates, gridlines at the numbers and what lies beyond the axes clipped. On a page the numbers and the gridlines follow the pan and the zoom; a scene with axes asks for the view from above and says so otherwise.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val flat = Scene(
+</span><span line-number="6" class=""><span class="tooltip-container"></span>  Vector(Layer.Points(IndexedSeq((-2.0, -1.0, 0.0), (0.0, 1.0, 0.0), (2.0, 0.0, 0.0)), IndexedSeq(Paint.Ink), 4.0)),
+</span><span line-number="7" class=""><span class="tooltip-container"></span>  azimuth = 0,
+</span><span line-number="8" class=""><span class="tooltip-container"></span>  elevation = 90,
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  turns = false
+</span><span line-number="10" class=""><span class="tooltip-container"></span>).withAxes
+</span><span line-number="11" class=""><span class="tooltip-container"></span>flat.save("flat.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The axes take what a figure's take, with three exceptions below. <code>withXLabel</code> and <code>withYLabel</code> (or <code>Labels(x = ..., y = ...)</code>) write the names beside the numbers. <code>withXScale</code>, <code>withYScale</code> and <code>withXYScale</code> (or <code>Scale.x/y/xy</code>) set an axis:</p>
+  <table>
+   <thead>
+    <tr>
+     <th>option</th>
+     <th>what it does on a flat picture</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>transform</code></td>
+     <td><code>Log10</code>, <code>Sqrt</code> or <code>SymLog(c)</code>. A log axis needs positive numbers; a symmetric log keeps zero and the negative ones. The picture is the data after the transforms, with one scale on both axes</td>
+    </tr>
+    <tr>
+     <td><code>min</code>, <code>max</code>, <code>padding</code></td>
+     <td>the range the picture opens on, in data units, and what the <code>0</code> key returns to. An end that is not given is the data's, padded by <code>padding</code> (default 0.04) of their extent. The picture keeps equal units on both axes, so the range is widened to the shape of the plot area, and the pan and the zoom move off it. Without any of the three, the picture is fitted to its points</td>
+    </tr>
+    <tr>
+     <td><code>breaks</code>, <code>format</code></td>
+     <td>where the numbers stand (those that are in view) and a printf pattern for them: <code>%f</code> and <code>%e</code>, with the flags <code>-</code>, <code>+</code>, <code>0</code> and <code>,</code>, a width and a precision</td>
+    </tr>
+    <tr>
+     <td><code>reverse</code></td>
+     <td>runs the axis the other way: the points, the numbers and the gridlines are mirrored together</td>
+    </tr>
+    <tr>
+     <td><code>visible</code></td>
+     <td><code>false</code> leaves out the axis: its line, numbers, label and gridlines, and the room they took</td>
+    </tr>
+    <tr>
+     <td><code>grid</code></td>
+     <td><code>false</code> removes the gridlines of an axis; <code>Lines.grid(...)</code> restyles them</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>The page writes the same numbers as the file, and they follow the pan and the zoom. Three things stay with a <code>Figure</code> and are refused here, with the way out: <code>position</code> and <code>crossesAt</code> (the axes of a canvas stay at the foot and the left edge of its plot area), and <code>minusInfinity</code> (a canvas that pans has no place for a <code>-∞</code> line: a point at zero on a log axis is refused, and <code>SymLog</code> keeps it); so is a transform of your own, which has no ticks a page can draw. A control that moves an item (<code>Behavior.Follows</code>) works on any axis: its value goes through the axis, so on a square-root axis the item is at the root.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val birth = IndexedSeq.tabulate(12)(i =&gt; math.pow(10, -2.0 + 0.4 * i))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val loglog = Scene(
+</span><span line-number="7" class=""><span class="tooltip-container"></span>  Vector(Layer.Points(birth.map(b =&gt; (b, 3 * b, 0.0)), IndexedSeq(Paint.Ink), 4.0)),
+</span><span line-number="8" class=""><span class="tooltip-container"></span>  azimuth = 0,
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  elevation = 90,
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  turns = false
+</span><span line-number="11" class=""><span class="tooltip-container"></span>).withAxes
+</span><span line-number="12" class=""><span class="tooltip-container"></span>  .withXYScale(Transform.Log10)
+</span><span line-number="13" class=""><span class="tooltip-container"></span>  .withLabels(x = "birth", y = "death")
+</span><span line-number="14" class=""><span class="tooltip-container"></span>loglog.save("loglog.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A range, the breaks and a format, and an axis that runs backwards:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val spread = IndexedSeq.tabulate(20)(i =&gt; (i - 4.0, 1.0 + 0.4 * i, 0.0))
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val window = Scene(
+</span><span line-number="7" class=""><span class="tooltip-container"></span>  Vector(Layer.Points(spread, IndexedSeq(Paint.Ink), 4.0)),
+</span><span line-number="8" class=""><span class="tooltip-container"></span>  azimuth = 0,
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  elevation = 90,
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  turns = false
+</span><span line-number="11" class=""><span class="tooltip-container"></span>).withAxes
+</span><span line-number="12" class=""><span class="tooltip-container"></span>  .withXScale(min = 0.0, max = 8.0, breaks = Seq(0.0, 2.0, 4.0, 6.0, 8.0), format = "%.1f")
+</span><span line-number="13" class=""><span class="tooltip-container"></span>  .withYScale(reverse = true)
+</span><span line-number="14" class=""><span class="tooltip-container"></span>  .withTitle("Opens on x from 0 to 8")
+</span><span line-number="15" class=""><span class="tooltip-container"></span>window.save("window.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>From MATLAB, <code>scene.withXLabel('birth').withXScale('log')</code> and <code>scene.withXRange(0, 8)</code>.</p>
+ </section>
+ <section id="for-a-paper-and-for-a-page-of-either-color">
+  <h3 class="h400"><a href="#for-a-paper-and-for-a-page-of-either-color" class="anchor"></a>For a paper, and for a page of either color</h3>
+  <p>Two looks are ready-made, each a palette and a style, and they differ in what is behind the figure.</p>
+  <p><code>Palette.print</code> and <code>Style.print</code> are for a figure that has a white background of its own, as in a paper, in a saved file too. The palette is black text and axes on a surface of exactly white (the default's cream would print as a grey patch); its degree colors stay apart for every common color vision and read on white (blue, vermillion and bluish green for degrees 0 to 2, checked on all pairs), and its heatmap ramp darkens steadily, so it keeps its order on a grayscale printer. It has one look: the dark theme draws the same figure. The style names fonts that converters and publishers know (<code>Helvetica, Arial</code>) instead of the browser's own <code>system-ui</code>.</p>
+  <p><code>Palette.grayscale</code> is <code>print</code> with no color at all, for a paper that prints in black and white. Degrees are told apart by lightness (a dark, a light and a middle gray first, each dark enough to show on white) and by the marker shapes and the legend, which every palette keeps: past four degrees the grays run out, so rely on the shapes. A heatmap uses ColorBrewer's Greys, darker for larger. A diverging scale (a cocycle's values) is a dark gray against a middle gray around a light middle, a weaker cue for the sign than a hue; use <code>Palette.print</code> for those when color is available.</p>
+  <p><code>Palette.okabeIto</code> is the color-blind-safe palette of Okabe and Ito on <code>print</code>'s white surface and black ink, with the same heatmap ramp and the same blue against vermillion for a diverging scale. Degrees 0 to 2 are its blue, vermillion and bluish green, which stay apart side by side for every common color vision; the next colors are orange, sky blue and reddish purple, then yellow and black. Orange and sky blue are lighter than a thin mark wants against white, and yellow barely shows on it, so they come last: past the third degree, rely on the marker shapes and the legend. Like <code>print</code> it has one look for both themes, as Okabe and Ito defined their colors for a light background. The palette is validated as accessible on white only; on any other background the checks no longer hold.</p>
+  <p><code>Palette.clear</code> and <code>Style.clear</code> are for a figure with no background, that takes the color of what is behind it. The style draws none, on a page as in a file (a saved <code>.svg</code> has none anyway, unless its style asks for one). The palette has two looks, which the theme picks: pure black elements for a light page (<code>Theme.Light</code>, what an <code>.svg</code> file gets) and pure white ones for a dark page (<code>Theme.Dark</code>), each with degree colors chosen to read on its own page color. <code>Theme.Auto</code> follows the reader's setting, which is right only where the page does too. Without the style, a figure shown on a page keeps the white or the black background of its mode.</p>
+  <p>A size is in pixels of 1/96 inch, and text is 11 to 15 pixels. Give the figure the size it has on the page and place it at that size, and its text comes out at the size the journal asks for: a 3.4-inch column is 326 pixels, in which tick labels are 8.25 pt. For a serif face to match the text of the paper, copy the style:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val paper = Palette.print + Style.print + Size(326, 260)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>val serif = Palette.print + Style.print.copy(font = "'Times New Roman', Times, serif") + Size(326, 260)
+</span><span line-number="10" class=""><span class="tooltip-container"></span>val overlay = Palette.clear + Style.clear
+</span><span line-number="11" class=""><span class="tooltip-container"></span>
+</span><span line-number="12" class=""><span class="tooltip-container"></span>Plot.diagram(d).withLabels(x = "birth", y = "death") + paper
+</span><span line-number="13" class=""><span class="tooltip-container"></span>Plot.barcode(d) + serif
+</span><span line-number="14" class=""><span class="tooltip-container"></span>(Plot.diagram(d) + overlay).save("for-a-light-page.svg")
+</span><span line-number="15" class=""><span class="tooltip-container"></span>(Plot.diagram(d) + overlay).save("for-a-dark-page.svg", Some(Theme.Dark))
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="defaults-for-every-plot-a-given-look">
+  <h3 class="h400"><a href="#defaults-for-every-plot-a-given-look" class="anchor"></a>Defaults for every plot: a <code>given Look</code></h3>
+  <p>When all your plots should be in one house style, say so once. A <code>Look</code> is a list of the same tweaks a plot takes, and every plot constructor (<code>Plot.barcode</code>, <code>Plot.diagram</code>, <code>Plot.landscape</code>, the 3-D ones, ...) starts from the <code>given Look</code> it finds. Nothing is imported: a <code>given</code> in your file, or in the block where you draw, is found. Without one, a plot is as its constructor makes it.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val d = Persistence(CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv"), maxDimension = 1)
+</span><span line-number="6" class=""><span class="tooltip-container"></span>
+</span><span line-number="7" class=""><span class="tooltip-container"></span>given Look = Look.print + Text(TextRole.Title, size = 18) + Lines.grid(dash = Dash.Dotted)
+</span><span line-number="8" class=""><span class="tooltip-container"></span>
+</span><span line-number="9" class=""><span class="tooltip-container"></span>Plot.barcode(d).save("barcode.svg") // in the look
+</span><span line-number="10" class=""><span class="tooltip-container"></span>Plot.diagram(d, palette = Palette.reference).save("diagram.svg") // a palette named in the call wins
+</span><span line-number="11" class=""><span class="tooltip-container"></span>(Plot.barcode(d) + Style.slides).save("slides.svg") // and so does a tweak added afterwards
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p><code>Look.print</code> and <code>Look.clear</code> are the palette and style of the two looks for a paper (see above), <code>Look.none</code> is nothing, and <code>Look.named("print")</code> takes a word. Add tweaks with <code>+</code> and looks with <code>++</code>; the later one wins. A look serves figures and 3-D scenes alike: a tweak that a kind of plot cannot have (the tick labels of a scene) is left out for it, so the same look works for <code>Plot.barcode</code> and <code>Plot.points3D</code>. A <code>given</code> in a smaller scope replaces one in a larger, whole. To add to the look in scope instead, ask for it: <code>given Look = summon[Look] + Text(TextRole.Title, size = 21)</code> in an inner scope (a block, a method, a file that imports a shared look) is the look of the enclosing scope with one more tweak, or, where you have given none, the default (which changes nothing) with it. In the same scope as the look it builds on, it is an ambiguity error, as are two <code>given Look</code>s in one scope: nothing is merged silently. The default is found only when you have given no look.</p>
+  <p><strong>From MATLAB and Java</strong>, which have no <code>given</code>s, a session has defaults of its own: <code>TDA4j.setPlotDefaults</code> takes the same settings as text (<code>palette=print</code>, <code>style=print</code>, <code>title.size=18</code>, ...), and every plot a result draws afterwards starts from them until <code>TDA4j.clearPlotDefaults()</code>. They belong to the thread that set them, which for MATLAB is the whole session.</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-matlab"><span line-number="1" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.matlab.*;
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>TDA4j.setPlotDefaults({'palette=print', 'style=print', 'title.size=18'});
+</span><span line-number="4" class=""><span class="tooltip-container"></span>result = TDA4j.computeFromPoints(points, {'maxDimension', '1'});
+</span><span line-number="5" class=""><span class="tooltip-container"></span>result.plotBarcode().save('barcode.svg');      % in the print look
+</span><span line-number="6" class=""><span class="tooltip-container"></span>result.plotDiagram().withStyle('slides')       % what you chain on wins
+</span><span line-number="7" class=""><span class="tooltip-container"></span>TDA4j.clearPlotDefaults();
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="comparing-plots">
+  <h3 class="h400"><a href="#comparing-plots" class="anchor"></a>Comparing plots</h3>
+  <p>Plots drawn side by side mean something only on the same scale. <code>shared()</code> gives every panel of a board the union of the panels' ranges, on both axes or on <code>shared(y = false)</code> the x axis only; a tweak added to a board with <code>+</code> changes every panel (<code>Labels(title = ...)</code> titles the board: the heading above the panels, and the title of the page it is saved as):</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val a = Persistence(CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv"), maxDimension = 1)
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val b = Persistence(CSV.readPointCloud("_docs/tutorials/data/noisy-circle-b.csv"), maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val board = Plot.side(Plot.barcode(a).copy(title = "first"), Plot.barcode(b).copy(title = "second")).shared(y = false)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>(board + Style(grid = false)).save("compare.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="panels-on-a-grid">
+  <h3 class="h400"><a href="#panels-on-a-grid" class="anchor"></a>Panels on a grid</h3>
+  <p><code>Plot.side</code> puts panels in a row. For more, <code>Plot.layout(rows, cols)</code> is an empty board on a grid of cells, and <code>place(figure, row, col, rowSpan, colSpan)</code> puts a panel with its top left corner in a cell and spanning as many rows and columns as it is given: a panel is as large as the cells it spans and the gaps between them, so its axes run across all of them. Cells count from 0. The drawing is <code>width</code> by <code>height</code> pixels (960 by 600), <code>gap</code> pixels between cells; the columns share the width equally unless <code>widths</code> gives their relative sizes (<code>Seq(1.0, 3.0)</code>: the second column is three times as wide as the first), and so the rows with <code>heights</code>. The grid sets the size of every panel.</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val d = Persistence(CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv"), maxDimension = 1)
+</span><span line-number="6" class=""><span class="tooltip-container"></span>
+</span><span line-number="7" class=""><span class="tooltip-container"></span>val board = Plot.layout(2, 3, widths = Seq(2.0, 2.0, 1.0))
+</span><span line-number="8" class=""><span class="tooltip-container"></span>  .place(Plot.diagram(d), row = 0, col = 0, colSpan = 2, fill = true)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  .place(Plot.barcode(d), row = 0, col = 2)
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  .place(Plot.barcode(d).withXScale(Transform.Sqrt), row = 1, col = 0, colSpan = 3)
+</span><span line-number="11" class=""><span class="tooltip-container"></span>  .tagged()
+</span><span line-number="12" class=""><span class="tooltip-container"></span>board.save("grid.svg")
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>A persistence diagram keeps equal units, so in a wide cell the data take a square and the rest is empty axis; <code>fill = true</code> (the same as <code>withAspect(free = true)</code> on that panel) lets it fill the cell, as above. A panel that would cover a cell another one covers, or that runs off the grid, is refused when it is placed, naming the panel in the way. <code>tagged()</code> letters the panels in the order they were placed.</p>
+  <p>On a grid, <code>sharedColumns()</code> puts the panels over the same columns on one x scale and <code>sharedRows()</code> the panels across the same rows on one y scale, each column and row its own (<code>shared()</code> still takes all panels together). A panel that spans columns is a kind of its own: it shares with no panel over one column. A panel alone in its group keeps its own axes as they are. The same two methods on a row of panels share nothing along columns (each is in its own) and everything along the row.</p>
+ </section>
+ <section id="reference-lines-and-marks-of-your-own">
+  <h3 class="h400"><a href="#reference-lines-and-marks-of-your-own" class="anchor"></a>Reference lines and marks of your own</h3>
+  <p><code>Mark.Rule</code> draws a line across the plot at one value, and <code>Mark.Diagonal(offset)</code> the line <code>y = x + offset</code>: a threshold on a barcode, or the line above which a point of a diagram persists longer than <code>offset</code>. They take no part in choosing the visible range. Any other <code>Mark</code> can be added with <code>+</code> as well, in data coordinates:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val diagram = Plot.diagram(d) +
+</span><span line-number="9" class=""><span class="tooltip-container"></span>  Mark.Diagonal(offset = 0.2, paint = Paint.Muted, dashed = true) +
+</span><span line-number="10" class=""><span class="tooltip-container"></span>  Mark.Text((0.1, 1.2), "persistence 0.2", anchor = Anchor.Start)
+</span><span line-number="11" class=""><span class="tooltip-container"></span>val barcode = Plot.barcode(d) + Mark.Rule.vertical(0.5)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+ </section>
+ <section id="from-matlab-and-the-command-line">
+  <h3 class="h400"><a href="#from-matlab-and-the-command-line" class="anchor"></a>From MATLAB and the command line</h3>
+  <p>MATLAB and Java have no named or default arguments and cannot build a <code>Palette</code> or a <code>Transform</code>. Every figure therefore has its changes as methods that take only strings and numbers; each returns the changed figure, so they chain. A <code>plot...</code> method of a result returns a figure (a <code>plot...3D</code> method a scene), and a scene has the subset marked below.</p>
+  <p><strong>Showing and saving</strong></p>
+  <table>
+   <thead>
+    <tr>
+     <th>method</th>
+     <th>does</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>view()</code></td>
+     <td>shows the plot in the live viewer, a browser tab (see <a href="#in-a-repl-view">In a REPL</a>)</td>
+    </tr>
+    <tr>
+     <td><code>save(path)</code></td>
+     <td>writes an <code>.svg</code> (plain light colors) or an <code>.html</code> page (follows the reader's light or dark setting) and returns the absolute path</td>
+    </tr>
+    <tr>
+     <td><code>save(path, theme)</code></td>
+     <td>the same with the theme <code>'light'</code>, <code>'dark'</code> or <code>'auto'</code></td>
+    </tr>
+   </tbody>
+  </table>
+  <p><strong>Changes</strong> (a scene has those marked 3-D)</p>
+  <table>
+   <thead>
+    <tr>
+     <th>method</th>
+     <th>changes</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>withTitle(text)</code>, <code>withSubtitle(text)</code> (3-D)</td>
+     <td>the title and subtitle</td>
+    </tr>
+    <tr>
+     <td><code>withXLabel(text)</code>, <code>withYLabel(text)</code>, <code>withLegendTitle(text)</code>, <code>withColorLabel(text)</code></td>
+     <td>the axis labels, the legend heading, the color bar title</td>
+    </tr>
+    <tr>
+     <td><code>withCaption(text)</code>, <code>withTag(text)</code>, <code>withDescription(text)</code></td>
+     <td>the line under the plot, the panel tag, the description a screen reader reads</td>
+    </tr>
+    <tr>
+     <td><code>withSize(width, height)</code> (3-D)</td>
+     <td>the size in pixels</td>
+    </tr>
+    <tr>
+     <td><code>withXScale(name)</code>, <code>withYScale(name)</code></td>
+     <td><code>'linear'</code>, <code>'log'</code>, <code>'sqrt'</code> or <code>'symlog'</code></td>
+    </tr>
+    <tr>
+     <td><code>withXRange(min, max)</code>, <code>withYRange(min, max)</code></td>
+     <td>the visible range of an axis</td>
+    </tr>
+    <tr>
+     <td><code>withXCrossesAt(y)</code>, <code>withYCrossesAt(x)</code></td>
+     <td>the x axis through <code>y = value</code>, the y axis through <code>x = value</code></td>
+    </tr>
+    <tr>
+     <td><code>withAspect(ratio)</code></td>
+     <td>the length of a y unit over an x unit</td>
+    </tr>
+    <tr>
+     <td><code>withPalette(name)</code> (3-D)</td>
+     <td><code>'brand'</code>, <code>'reference'</code>, <code>'print'</code>, <code>'grayscale'</code>, <code>'okabe-ito'</code> or <code>'clear'</code></td>
+    </tr>
+    <tr>
+     <td><code>withStyle(name)</code> (3-D)</td>
+     <td><code>'default'</code>, <code>'slides'</code>, <code>'print'</code> or <code>'clear'</code></td>
+    </tr>
+    <tr>
+     <td><code>withDegreeColor(k, color)</code> (3-D), <code>withDegreeLabel(k, label)</code></td>
+     <td>the color (<code>'#c2185b'</code>) and legend label of degree <code>k</code></td>
+    </tr>
+    <tr>
+     <td><code>withTextScale(factor)</code> (3-D), <code>withMarkScale(factor)</code> (3-D)</td>
+     <td>a factor on the size of text, of marks and lines</td>
+    </tr>
+    <tr>
+     <td><code>withLegend(position)</code></td>
+     <td><code>'right'</code>, <code>'left'</code>, <code>'top'</code>, <code>'bottom'</code>, <code>'upper-left'</code>, <code>'upper-right'</code>, <code>'lower-left'</code>, <code>'lower-right'</code> or <code>'none'</code></td>
+    </tr>
+    <tr>
+     <td><code>withLegendBox(color)</code>, <code>withLegendColumns(n)</code></td>
+     <td>a box round the legend, filled with <code>color</code> and framed; the entries in <code>n</code> columns (<code>withSetting('legend-box.padding=10')</code> and its siblings reach the rest)</td>
+    </tr>
+    <tr>
+     <td><code>withoutGrid()</code></td>
+     <td>removes the gridlines</td>
+    </tr>
+    <tr>
+     <td><code>withTransparentBackground()</code> (3-D)</td>
+     <td>draws no background, on a page as well as in a saved file</td>
+    </tr>
+    <tr>
+     <td><code>withOpaqueBackground()</code> (3-D)</td>
+     <td>draws the background in a saved <code>.svg</code> too, where there is none unless asked</td>
+    </tr>
+    <tr>
+     <td><code>withLocale(tag)</code></td>
+     <td>writes numbers as a locale does (<code>'de'</code>, <code>'sv'</code>, ...)</td>
+    </tr>
+    <tr>
+     <td><code>withSetting(spec)</code> (3-D)</td>
+     <td>any change of an element, as <code>'element.property=value'</code> (see <a href="#finer-control-text-lines-the-plot-area-the-sides-of-the-axes">finer control</a>)</td>
+    </tr>
+    <tr>
+     <td><code>withCamera(azimuth, elevation, zoom)</code> (3-D only)</td>
+     <td>the view of a 3-D scene</td>
+    </tr>
+   </tbody>
+  </table>
+  <p>A word that is not one of those listed, or a change a plot cannot have, throws an <code>IllegalArgumentException</code> that says what to write instead.</p>
+  <p>Boards too (see <a href="#comparing-plots">Comparing plots</a> and <a href="#panels-on-a-grid">Panels on a grid</a>). MATLAB cannot build a Scala <code>Seq</code>, so the boards are made in <code>TDA4j</code>, and the board has the methods that take plain arguments:</p>
+  <table>
+   <thead>
+    <tr>
+     <th>call</th>
+     <th>meaning</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td><code>TDA4j.side(a, b)</code>, <code>TDA4j.side(a, b, c)</code>, <code>TDA4j.side(array)</code></td>
+     <td>the figures in one row, as one plot (<code>array</code> is a Java array of figures)</td>
+    </tr>
+    <tr>
+     <td><code>TDA4j.layout(rows, cols)</code>, <code>TDA4j.layout(rows, cols, width, height)</code></td>
+     <td>an empty board on a grid of cells</td>
+    </tr>
+    <tr>
+     <td><code>TDA4j.layout(rows, cols, width, height, gap, widths, heights)</code></td>
+     <td>the same with the gap between cells and the relative sizes of columns and rows (an empty array for equal ones)</td>
+    </tr>
+    <tr>
+     <td><code>board.place(fig, row, col)</code>, <code>board.place(fig, row, col, rowSpan, colSpan)</code></td>
+     <td>a panel in a cell, or spanning cells; cells count from 0</td>
+    </tr>
+    <tr>
+     <td><code>board.place(fig, row, col, rowSpan, colSpan, fill)</code></td>
+     <td>with <code>fill</code> true, a diagram fills a wide cell instead of keeping equal units</td>
+    </tr>
+    <tr>
+     <td><code>board.tagged()</code>, <code>board.tagged(format, sequence)</code></td>
+     <td>letters the panels <code>(a)</code>, <code>(b)</code>, ...</td>
+    </tr>
+    <tr>
+     <td><code>board.shared()</code>, <code>board.sharedColumns()</code>, <code>board.sharedRows()</code></td>
+     <td>panels on one scale, by column, by row</td>
+    </tr>
+    <tr>
+     <td><code>board.withTitle(text)</code>, <code>withPalette(name)</code>, <code>withStyle(name)</code>, <code>withTextScale(factor)</code>, <code>withSetting(spec)</code></td>
+     <td>the board's heading, and the change in every panel</td>
+    </tr>
+    <tr>
+     <td><code>board.save(path)</code>, <code>board.save(path, theme)</code></td>
+     <td>writes an <code>.svg</code> file or an <code>.html</code> page</td>
+    </tr>
+   </tbody>
+  </table>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-matlab"><span line-number="1" class=""><span class="tooltip-container"></span>grid = TDA4j.layout(2, 2, 960, 600).place(result.plotDiagram(), 0, 0, 1, 2, true).place(result.plotBarcode(), 1, 0, 1, 2);
+</span><span line-number="2" class=""><span class="tooltip-container"></span>grid.tagged().withTitle('A noisy circle').save('grid.svg');
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>The command line draws one plot per call; it has no board.</p>
+  <div class="tabset">
+   <div class="tab" data-lang="Scala">
+    <div class="snippet mono-small-block" scala-snippet="" runnable="">
+     <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.plot.*
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>val points = CSV.readPointCloud("_docs/tutorials/data/noisy-circle.csv")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>val d = Persistence(points, maxDimension = 1)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span>val diagram = Plot.diagram(d).withLabels(title = "A noisy circle", x = "birth", y = "death").withSize(800, 600)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>diagram.save("diagram.svg")
+</span><span line-number="10" class=""><span class="tooltip-container"></span>Plot.barcode(d).withXScale(Transform.Sqrt).withStyle(Style(textScale = 1.3)).save("barcode.svg")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="MATLAB">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-matlab"><span line-number="1" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.matlab.*;
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>points = readmatrix('_docs/tutorials/data/noisy-circle.csv');
+</span><span line-number="4" class=""><span class="tooltip-container"></span>result = TDA4j.computeFromPoints(points, {'maxDimension', '1'});
+</span><span line-number="5" class=""><span class="tooltip-container"></span>
+</span><span line-number="6" class=""><span class="tooltip-container"></span>result.plotDiagram().withTitle('A noisy circle').withXLabel('birth').withYLabel('death').withSize(800, 600).save('diagram.svg');
+</span><span line-number="7" class=""><span class="tooltip-container"></span>result.plotBarcode().withXScale('sqrt').withTextScale(1.3).save('barcode.svg');
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+   <div class="tab" data-lang="Python">
+    <div class="snippet mono-small-block">
+     <pre><code class="language-python"><span line-number="1" class=""><span class="tooltip-container"></span>import numpy as np
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import tda4j
+</span><span line-number="3" class=""><span class="tooltip-container"></span>
+</span><span line-number="4" class=""><span class="tooltip-container"></span>points = np.loadtxt("_docs/tutorials/data/noisy-circle.csv", delimiter=",")
+</span><span line-number="5" class=""><span class="tooltip-container"></span>result = tda4j.persistence(points, max_dimension=1)
+</span><span line-number="6" class=""><span class="tooltip-container"></span>
+</span><span line-number="7" class=""><span class="tooltip-container"></span>result.plot_diagram().with_title("A noisy circle").with_x_label("birth").with_y_label("death").with_size(800, 600).save("diagram.svg")
+</span><span line-number="8" class=""><span class="tooltip-container"></span>result.plot_barcode().with_x_scale("sqrt").with_text_scale(1.3).save("barcode.svg")
+</span></code></pre>
+     <div class="buttons"></div>
+    </div>
+   </div>
+  </div>
+  <p>The command line has a flag for the same changes of a <code>--plot</code>: <code>--title</code>, <code>--x-label</code>, <code>--y-label</code>, <code>--caption</code>, <code>--tag</code>, <code>--description</code>, <code>--layout</code> and <code>--tagged</code> (for a list of kinds on a board), <code>--look</code> (<code>default</code>, <code>print</code> or <code>clear</code>: the palette and style together, which the flags after it override), <code>--width</code>, <code>--height</code>, <code>--palette</code> (<code>brand</code>, <code>reference</code>, <code>print</code>, <code>grayscale</code>, <code>okabe-ito</code> or <code>clear</code>), <code>--style</code> (<code>default</code>, <code>slides</code>, <code>print</code> or <code>clear</code>), <code>--theme</code> (<code>light</code>, <code>dark</code> or <code>auto</code>), <code>--text-scale</code> (applied to the <code>--style</code>), <code>--set</code> (repeated, <code>element.property=value</code>), <code>--x-scale</code> and <code>--y-scale</code> (<code>linear</code>, <code>log</code>, <code>sqrt</code> or <code>symlog</code>). A word that is not one, a size out of range and a flag a plot cannot use (an x scale for a 3-D scene) are errors, reported before anything is computed:</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>java -jar tda4j-assembly.jar --plot diagram --title "A noisy circle" --x-scale sqrt --width 800 --output diagram.svg circle.json
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>Every plot is an immutable value, and <code>Figure</code>, <code>Mark</code> and <code>Scene</code> are there to build plots of your own: <code>copy(...)</code> changes any part directly, <code>Tweak(f)</code> makes a tweak of your own from a function on figures, and <code>over</code> draws one figure on another.</p>
+ </section>
+</main></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#in-a-repl-view">In a REPL: view()</a></li><li><a href="#into-files-save">Into files: save</a><ul><li><a href="#png-and-pdf">PNG and PDF</a></li></ul></li><li><a href="#from-matlab-java-and-the-command-line">From MATLAB, Java and the command line</a><ul><li><a href="#saved-results">Saved results</a></li></ul></li><li><a href="#what-there-is">What there is</a></li><li><a href="#a-slider-through-the-filtration">A slider through the filtration</a><ul><li><a href="#frames-a-video-and-a-slide">Frames, a video and a slide</a></li><li><a href="#interactivity-of-your-own">Interactivity of your own</a></li></ul></li><li><a href="#exploring-a-barcode">Exploring a barcode</a><ul><li><a href="#selections-of-your-own">Selections of your own</a></li></ul></li><li><a href="#customizing-a-plot">Customizing a plot</a><ul><li><a href="#labels-size-and-scales">Labels, size and scales</a></li><li><a href="#colors">Colors</a></li><li><a href="#the-look">The look</a></li><li><a href="#markers">Markers</a></li><li><a href="#the-legend">The legend</a></li><li><a href="#the-bars-of-a-barcode">The bars of a barcode</a></li><li><a href="#finer-control-text-lines-the-plot-area-the-sides-of-the-axes">Finer control: text, lines, the plot area, the sides of the axes</a></li><li><a href="#the-axes-direction-room-shape-and-scales-of-your-own">The axes: direction, room, shape and scales of your own</a></li><li><a href="#numbers">Numbers</a></li><li><a href="#a-caption-a-panel-tag-and-a-description">A caption, a panel tag and a description</a></li><li><a href="#sizes-in-the-units-of-a-paper">Sizes in the units of a paper</a></li><li><a href="#the-camera-of-a-3-d-scene">The camera of a 3-D scene</a></li><li><a href="#for-a-paper-and-for-a-page-of-either-color">For a paper, and for a page of either color</a></li><li><a href="#defaults-for-every-plot-a-given-look">Defaults for every plot: a given Look</a></li><li><a href="#comparing-plots">Comparing plots</a></li><li><a href="#panels-on-a-grid">Panels on a grid</a></li><li><a href="#reference-lines-and-marks-of-your-own">Reference lines and marks of your own</a></li><li><a href="#from-matlab-and-the-command-line">From MATLAB and the command line</a></li></ul></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div></div></div></body></html>
