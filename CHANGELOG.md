@@ -9,6 +9,9 @@ is named here and in a commented `mimaBinaryIssueFilters` entry in `build.sbt`.
 
 Entries since the last release that are not listed below are the files of [`changelog.d/`](changelog.d/), one per pull request; the release folds them in here.
 
+
+## 0.7.0 (2026-11-28)
+
 ### Breaking
 
 - `InorderCofaceSimplexStream` is removed. It listed ties out of the stream's order and, on tied distances, some simplices
@@ -48,6 +51,36 @@ Entries since the last release that are not listed below are the files of [`chan
   Java library jvptree (the Scala.js build cannot use Java libraries). `nearestNeighbors` breaks ties by the order of
   `metricSpace.elements` and always returns `k` points; `EuclideanMetricSpace.vpdf` is a Scala function, `vpt` a
   `VantagePointTree`, and `neighbors(point, eps)` returns every index within `eps`, repeated points included.
+- `insertionDiameter` is package-private and no longer part of the public wildcard-import surface; use the public
+  `VietorisRips` and `Persistence` entry points instead (#279).
+- The `EuclideanMetricSpace` constructor parameter is now named `coordinates`; positional construction is unchanged
+  (#276).
+- `EuclideanMetricSpace.pts` returns a copy of all the points on every call, and constructing a space rejects ragged
+  rows and NaN or infinite coordinates, as `PointCloud` always has (#275, #276). Read one point with `point(index)`.
+- `significant()` is renamed `longerThanFraction()` on `PersistenceDiagram` and on lists of bars, and
+  `PersistenceFilter.significant` is `PersistenceFilter.longerThanFraction`. The old name suggested a statistical test;
+  the method keeps the bars longer than a fraction (default 1%) of the data's scale, nothing more. Rename the call. The
+  facades' `minPersistence` option is unchanged.
+- `AlphaComplexDQPBuilder.buildCandidates`, `solveAtVertex` and `clampMonotone` work on int-array rows
+  (`AlphaComplexDQPBuilder.CandidateRows`) instead of `Simplex` sets, `Found` carries the vertex array and its witness, and
+  `allFacetsPresent` is gone. Callers of these builder internals pass the face tables of
+  `DelaunayAlphaShapes.FaceTable`; `AlphaComplexDQP.euclidean` and `AlphaShapes` are unchanged (#135).
+- The constructor of `AlphaComplexDQP` takes the builder's face tables and value arrays instead of the two
+  `Simplex`-keyed hash maps, and `AlphaShapeDQP` takes the `AlphaDQPSettings` as a second parameter (default
+  unchanged). `AlphaComplexDQP.euclidean` and `AlphaShapes` are unchanged (#135).
+- `Barcode.imageMatrix` and `Barcode.cokernelMatrix` are gone: the reduced matrices were an implementation detail of an
+  algorithm that was wrong (see Fixed). Call `Barcode.image`, `kernel` and `cokernel`, or `MapAlgebra` for another
+  field.
+- `Barcode.isMap` is strict where the target dies as the source is born: a source bar `[b, d)` goes only to target bars
+  `[b', d')` with `b' <= b < d' <= d`. `image`, `kernel` and `cokernel` now throw `IllegalArgumentException` on a matrix
+  `isMap` rejects, or of the wrong shape (a row for each target bar, a column for each source bar).
+- `PersistenceDiagram.apply` takes one more parameter, `representativesDieWithTheirBars`, last and defaulted.
+- A saved plot has no background. `Plot.save("d.svg")`, `svgFile`, the MATLAB `save`, the CLI's `--output d.svg` and the
+  JavaScript `svg()` write a figure that takes the color of the page, slide or paper it goes onto; it had the palette's
+  cream (or the dark theme's blue-black) behind it. The viewer, `figure.svg()`, `fragment` and `html` still draw it. For the
+  old file, `figure.withOpaqueBackground()` (or `Style(transparent = false)`); for a paper's white, `Palette.print +
+  Style.print`, which keeps its white background in a file. `Style.transparent` is an `Optional[Boolean]`, unset by default,
+  where it was a `Boolean`: read it with `style.hasBackground(saved)` (#253).
 
 ### Added
 
@@ -229,6 +262,279 @@ Entries since the last release that are not listed below are the files of [`chan
   boundary included) and `nearest(query, k)` (the first `k` of the stable sort by distance); and
   `MinimumEnclosingBall(points)`, the smallest ball around points in any dimension, with `center`, `squaredRadius` and
   `radius`. `SimplexIndexing.binomialInt` is `binomial` as an `Int`, for enumerating indices.
+- `bar.birthCell` and `bar.deathCell` on the bars of a diagram: the simplex whose entry creates the class and the one
+  that kills it (none for an essential class), as in GUDHI's `persistence_pairs`. Recorded by every engine that computes
+  on simplices (`Cohomology`, `Ripser`, `ParallelRipser`, `Chunks`, `Naive`) and by the cubical cohomology engine, for
+  cycles and for cocycles; `None` for the fast cubical and fast alpha engines. Cells are not part of a bar's equality.
+- The same cells in the facades: `PersistenceResult.birthCell(i)` and `deathCell(i)` (MATLAB, Java), `Result.barCells(i)`
+  (JavaScript), `--bar-cells` (command line), and `birthCells`/`deathCells` in the saved result file (a new optional pair
+  of keys, so the format version stays 1).
+- The algebra of barcodes grows products, Hom and duals: `Barcode.tensor` (the pointwise tensor product), `convolve`
+  (the tensor product over the filtration parameter), `tor`, `kunneth` (the barcode of the homology of a product of two
+  filtered complexes from the barcodes of the factors, for a cell entering at the larger or at the sum of its factors'
+  values), `hom` (the internal Hom, right adjoint of `convolve`), `homDimension` and `dual`.
+- `ProductComplex(x, y, combine)`: the product of two filtered complexes as a stream of `ProductCell`s, for any engine; it
+  is what the Künneth formulas are tested against.
+- `productBars`, `homBars`, `homDimension` and `dualBars` in the MATLAB/Java, JavaScript and Python interfaces, and
+  `--barcode-op` with `--barcode-with` on the command line.
+- `blockOrder` chooses which of two simplices filed under the same edge is older, the other half of the order `edgeTies`
+  sets: `Persistence(points, engine = Persistence.Engine.ParallelRipser, edgeTies = Persistence.EdgeTies.Colexicographic,
+  blockOrder = Persistence.BlockOrder.SmallerIndexFirst)` (`larger-index-first`, the default and Ripser's own convention,
+  or `smaller-index-first`; MATLAB and Java `blockOrder`, the command line `--block-order`, JavaScript `blockOrder`). The
+  bars are the same; the apparent pairs, and so the columns left to reduce, are not. Together with `edgeTies` it reaches
+  the orders of ripser.cpp's `EDGE_LEXICOGRAPHIC` build and of Ulrich Bauer's `ripser-forest` and hybrid code (the table
+  in the developer's guide says which pair is which). `Auto` takes the block-parallel engine for `smaller-index-first`;
+  `Engine.Ripser` and `engine=ripser` refuse it.
+- `EuclideanMetricSpace.point(index)` reads one point's coordinates, copied (#276).
+- `complex` for circular and toroidal coordinates from MATLAB, Python and JavaScript: `h1Bars(points, numLandmarks,
+  complex)`, `circularCoordinates(points, r, cocycleIndex, prime, numLandmarks, complex)` and
+  `toroidalCoordinates(points, r, cocycleIndices, prime, reduce, numLandmarks, complex)` take `'cech'` or `'alpha'`
+  (default `'vr'`, the route the shorter forms take) and work on the loops of the diagram of that complex over the field
+  with `prime` elements, as `CircularCoordinates(diagram, ...)` does in Scala; Python and JavaScript take `complex="cech"`
+  and `complex: 'cech'`, and `h1Bars` a `prime`. A Cech or alpha loop has radii for its bar, where the Vietoris-Rips
+  loop has diameters; neither has a landmark form, so `numLandmarks` must be 0 with them. The TypeScript declarations of the npm package list these options, `numLandmarks` of the three
+  functions included, and export `CoordinatesComplex` (#237).
+- `Vectorization.bettiCurve`, `Vectorization.silhouette` (Chazal et al. 2014) and `Vectorization.persistenceEntropy`
+  (Rucco et al. 2016), and the matching methods on the MATLAB and JavaScript results.
+- `BarcodeDistance.slicedWassersteinDistance` (Carrière, Cuturi and Oudot 2017), and `BarcodeDistance.wassersteinMatching`
+  and `bottleneckMatching`, which return the matching (pairs of bars and the bars sent to the diagonal), not only the
+  distance.
+- `BootstrapBand`: a resampling confidence band for the bars of one degree (Fasy et al. 2014);
+  `diagram.longerThan(band.threshold)` keeps the bars beyond it.
+- `ToMATo`: persistence-based clustering (Chazal, Guibas, Oudot and Skraba 2013) on any graph with a density, or on a
+  point cloud through its nearest-neighbour graph, with the valley depths as a diagram to choose the merging depth from.
+- MATLAB and JavaScript: `bootstrapBand`, `tomatoClusters`, `tomatoDiagram`, and `wassersteinMatching` and
+  `bottleneckMatching` on a result.
+- The user guide page "Telling features from noise, and clustering".
+- `DiscreteMorse(stream, strategy)`: a filtration-respecting acyclic matching of a filtered complex (pairs of a cell and a
+  facet that enter together, found by reductions or by coreductions), as a `MorseComplex` with its critical cells, the
+  Morse boundary between them, `lift` of a cycle back to the original complex, and `stream`, the Morse complex as a stream
+  of `MorseCell`s for `Persistence`, which computes the barcode of the original complex on fewer cells.
+- `morseReductionFromPoints` and `morseReductionFromDistanceMatrix` in the MATLAB/Java interface, `morseReduction` in
+  JavaScript, `tda4j.morse_reduction` in Python and `--morse-reduction` on the command line: the numbers of cells and of
+  critical cells in each dimension, and the bars computed on the critical cells.
+- `CechFiltration.Values`: the Cech value as a function of `Simplex` values and of the vertices in an array, on one
+  cache. `RipserCofaceSimplexStream.FlatFiltration.perRun`: a filtration valuing the candidates of a run, one parent
+  after another, can keep what it computed for the parent (#206).
+- `Dowker.lift(diagram, relation)` moves every representative of a Dowker diagram to the other side of the relation,
+  keeping the bars, by the chain map behind Dowker duality (`DowkerGeometry.lift` for one chain). With distances from
+  landmarks to all the points (`WitnessGeometry.D`) it turns a loop through landmarks into a loop through the data
+  points, at the bar's birth. A diagram of cocycles lifts too (`DowkerGeometry.liftCocycle` for one cocycle), and
+  `CircularCoordinates` reads the lifted diagram with the complex on the points, so every point gets a circle coordinate
+  from a computation on the landmarks. MATLAB and Python take the option `representativesOn` (`rows` or `columns`) in
+  `computeFromRelation`, the command line `--representatives-on`, for cycles and cocycles.
+- `AlphaDQPSettings.rescueRankTolerance` (default `1e-11`; 0 turns the second attempt off) (#135).
+- `AlphaDQPSettings.keepWitnesses` (default `true`): whether `AlphaComplexDQP` keeps, for each simplex, the point of its
+  restricted Voronoi cell the value comes from (`AlphaComplexDQP.witness`). `AlphaShapes` turns it off for the streams
+  it builds, which never read the witnesses; set it to `false` too when only the filtration is wanted (#135).
+- `edgeTies` chooses how edges of equal length are ordered in the two Ripser engines, and with it which of a simplex's
+  longest edges it is filed under: `Persistence(points, engine = Persistence.Engine.Ripser, edgeTies =
+  Persistence.EdgeTies.ReverseColexicographic)` (`lexicographic`, `reverse-lexicographic`, `colexicographic`,
+  `reverse-colexicographic` or `shuffled`; MATLAB and Java `edgeTies`, the command line `--edge-ties`, JavaScript
+  `edgeTies`). The bars are the same in every order. On inputs with many equal distances (lattices, integer metrics) the
+  reverse orders leave fewer columns to reduce, and `ripser.cpp`'s `EDGE_LEXICOGRAPHIC` is `reverse-colexicographic`.
+  Unset, `ParallelRipser` orders them lexicographically as before and `Ripser` has no edge order.
+- `LayeredInorderSimplexStream.FlagGenerator.ofEdges(n, a, b, weight, threshold, deadline)`: the layers of the flag
+  complex of any weighted graph in filtration order, with an optional per-vertex deadline after which a vertex joins no
+  simplex (Sheehy's sparse Rips complex). `Generator` is the case of the complete graph on a metric.
+- `useUnionFind` (default `true`) on `PackedRipserCohomologyEngine`, `CellularCohomologyEngine` and
+  `PackedCubicalCohomologyEngine`: `false` reduces the vertices' coboundaries, with the same output (#194).
+- `HarmonicChainBarcode(stream, maxDimension)`: the harmonic chain barcode of a filtered complex (Hou, Parsa and Wang),
+  each bar a cycle orthogonal to every boundary that stays so for the whole bar, over the real numbers or the exact
+  rationals (`Coefficients.Rationals`). `HarmonicChainBarcode.harmonicChains(stream, dimension, value, coefficients)` is
+  a basis of the harmonic chains at one value.
+- `HarmonicRepresentatives(stream, maxDimension)`: the ordinary barcode with the Basu-Cox harmonic cycle of each bar's
+  birth as its representative, independent of how cells of equal value are ordered.
+- The same through `harmonicChainBarcodeFromPoints` and `harmonicRepresentativesFromPoints` in the MATLAB/Java interface
+  (with `...FromDistanceMatrix` twins), `harmonicChainBarcode` and `harmonicRepresentatives` in JavaScript,
+  `tda4j.harmonic_chain_barcode` and `tda4j.harmonic_representatives` in Python, and `--harmonic chains` and
+  `--harmonic representatives` on the command line.
+- `HarmonicRepresentatives(..., representatives = Representatives.Cocycles)` gives each bar of the ordinary barcode its
+  harmonic cocycle, born at the last value of the bar, instead of its harmonic cycle. The MATLAB facade, the CLI
+  (`--harmonic representatives --representative-type cocycles`), JavaScript and Python take `representativeType`
+  (`cycles` or `cocycles`) for the representatives; the harmonic chain barcode stays cycles only (#307).
+- `HarmonicChainBarcode` and `HarmonicRepresentatives` take `orthogonalization`: `GramSchmidt` (the default) or
+  `LaplacianSolve`, which keeps only the boundaries of a degree and solves for the chain a positive cell creates
+  instead of keeping an orthogonal basis of all the cycles. Over the rationals the two give the same chains; the
+  solve uses a fraction of the memory on a larger complex. Over the reals the two can pair a few bars differently
+  when many values nearly tie. The MATLAB facade, the CLI (`--orthogonalization gram-schmidt|laplacian-solve`),
+  JavaScript and Python take the option (#305).
+- Interactive pages in 3-D and for large complexes (#331). `Plot.filtration3D` draws translucent balls around the points
+  that grow with the slider (`Behavior.radius` now works on a layer of balls). With `link = true` its canvas is linked like
+  the flat page: pointing at an item of the canvas chooses it, the chosen items get a halo, and a class chosen in the diagram
+  draws its cycle in the canvas. `Plot.filtration` draws a complex of more than 20,000 cells on a canvas seen from above (a
+  drag pans, the wheel zooms about the pointer) instead of an SVG, a seventh of the bytes and a hundredth of the elements;
+  the new `canvas = true | false` chooses either way, and `maxCells` defaults to 200,000 (it was 20,000).
+- Zoom reaches every flat axis a page can draw (#333). `Panel.zoomable` and `Interactive.zoomable()` handle logarithmic,
+  square-root, symmetric-log and reversed axes, number formats (`%f` and `%e`, with the flags `-`, `+`, `0` and `,`, a width
+  and a precision), number styles, slanted labels and minor ticks, and the axes follow with the numbers the plot writes for
+  the range shown. Only a transform of your own, a logarithmic axis with a `-∞` line and another number format are refused,
+  with the reason.
+- Touch and keyboard for the interactive pages (#333). On a touch screen two fingers pinch and drag a flat picture, and pinch
+  a 3-D canvas; one finger scrolls the page and a tap chooses. From the keyboard a picture takes focus: `+`, `-`, `0` and
+  the arrows zoom and pan, and where a drag chooses, the arrows move a cross, `Enter` sets the corners of a rectangle and
+  chooses, `Escape` lets go.
+- The rest of the interactive pages (#342). `Behavior.followsZ` and the other `Follows` rules now work on a 3-D layer: a plane
+  rises with a slider while the picture stays still. `Panel.Spatial.brushable` gives a 3-D canvas a `box` button that makes a
+  drag draw a rectangle in the plane of the view; `PageState.brush` and `Interactive.touched` give its still and the keys it
+  touches. A brushable flat picture has a `touch` button that lets one finger draw the rectangle. `Scene.withAxes` gives a flat
+  scene (seen from above) an x axis and a y axis that follow the pan and the zoom, and `Plot.filtration`'s canvas of a large
+  complex has them. In a picture where a drag chooses, `]` and `[` (or `Page Down` and `Page Up`) put the keyboard's cross on
+  the next and the previous item and `Home` and `End` on the first and the last, so two `Enter`s around two items take the
+  rectangle between them; a brushable 3-D canvas takes the same keys.
+- The axes of a flat scene take what a figure's take (#344, #345). `Scene.withXLabel`/`withYLabel` (and `Labels(x, y)`) name them,
+  and `withXScale`/`withYScale`/`withXYScale` (and `Scale.x/y/xy`) set a `transform` (log, square-root or symmetric log), the
+  range the picture opens on (`min`, `max`, `padding`), the `breaks` and the printf `format` of the numbers, `visible`,
+  `reverse` and the `grid`lines (`Lines.grid` styles them), in the still and on the canvas alike; the canvas's numbers,
+  gridlines and labels follow the pan and the zoom. A control that moves an item (`Behavior.Follows`) works on transformed and
+  reversed axes: the value goes through the axis. `Scene.withXRange`/`withYRange` are the plain-argument forms for MATLAB.
+  A value with no place on its scale (zero on a log axis) is refused with the way out, and so are `position`, `crossesAt` and
+  `minusInfinity` (a canvas's axes stay at the foot and the left edge of the plot area) and a transform of your own.
+- `PageState.brush(panel, window)` and `Mark.Region`: the still of a rectangle a viewer has dragged out (a dashed box in the
+  plot's units, with `select` for what it touches). On the page, `tda4j.brush(panel, [x0, x1, y0, y1])` draws or clears the
+  rectangle and `tda4j.pointAt(panel, clientX, clientY)` gives the data under a point.
+- Frames from every facade (#331): `tda4j --plot filtration --at 1.0 --frames 60 --output frames points.csv`;
+  `chart.frames(count)` (the SVG texts, also in a browser) and `chart.saveFrames(directory, count)` (Node.js) in
+  JavaScript. A Python plot with a slider or linked views shows as the live page in a notebook.
+- Interactive plots (#102, #332). `Plot.filtration(points)` is a self-contained HTML page with a slider for the scale: the
+  complex at that scale (balls, edges and triangles) beside the persistence diagram, where each class is a vertical
+  segment from the diagonal up to the line that follows the slider, and a point once the line passes its death.
+  `Plot.filtration3D` has the complex in 3-D, `barcode = true` swaps the diagram for the barcode, `stops = true` makes
+  the slider step through the values at which the complex changes, and `Plot.filtrationOf` takes a complex and a diagram
+  of your own. `PersistenceResult.plotFiltration(max)` / `plotFiltration3D(max)` (MATLAB, Java), `--plot filtration` /
+  `filtration-3d` with `--at` (CLI), `plotFiltration(max)` (JavaScript) and `plot_filtration(max)` /
+  `plot_filtration_3d(max)` (Python) draw a result's own complex.
+- `Interactive`, the value behind those pages and the way to make your own: `Control` sliders, `Behavior`s that say what a
+  control does to an item of a mark (`shownFrom`, `shownBetween`, `followsY`, `radius`, `custom`), `Panel`s of a figure or
+  a scene with behaviors on its marks, chained as `Interactive().withSlider(...).withPanel(...)`, with
+  `withScript(javascript)` and `tda4j.reactor` for behaviors of your own. The same behaviors give still pictures:
+  `page.at(0.6)`, `frames(n)` and `saveFrames(directory, n)` (also `save_frames` in Python and `saveFrames` in
+  MATLAB), the frames of a video or the slides of a talk. The user guide's plotting page has the recipe for an MP4 or a GIF
+  with `ffmpeg`, and for PowerPoint.
+- Every plot tweak (`+ tweak`, `withPalette`, `withStyle`, a `given Look`) reaches every panel of an `Interactive`.
+- The pages of an `Interactive` can share a document with pages written by other runs (a reveal.js deck, a blog post): the
+  element ids of a page carry a token drawn per run, so a second page's slider no longer drives the first's picture. The
+  panels of a page shrink to a narrower slide or iframe, and stack when it is narrower still. The user guide has a
+  reveal.js note.
+
+- Linked views, brushing and zoom (the rest of #102). `Plot.exploreOn(points, bars)` is a page of the point cloud, the
+  persistence diagram and the barcode that know about each other: pointing at a class in one lights it up in the others and
+  draws its representative cycle on the points, a click keeps it chosen (shift-click adds, a click on the background lets go),
+  and dragging a rectangle over the diagram or the barcode chooses every class it touches; the page lists what is chosen.
+  `Plot.explore(bars)` is the diagram and the barcode alone, and `Plot.filtration(points, link = true)` links the views of the
+  slider page, so a class chosen in the diagram draws its cycle on the complex at the slider's scale. Every picture zooms
+  (buttons, or Ctrl and the wheel) and pans, and the axes follow with the numbers the plot would write for that range;
+  `Panel.zoomable()` and `Interactive.zoomable()` do it for pages of your own, `Panel.selecting`, `brushable`, `Selection` and
+  `Behavior.selected` make selections of your own. The stills follow: `page.at(PageState().select("class", 3).zoom(1,
+  Window(...)))`. `plotExplore()` and `plotLinkedFiltration(max)` (MATLAB, Java, JavaScript), `plot_explore()` and
+  `plot_linked_filtration(max)` (Python) and `--plot explore` / `linked-filtration` (CLI) draw a result's own bars and cycles.
+  The user guide's plotting page has a section on it.
+- `EulerCharacteristicCurve(points)`: the Euler characteristic of the Vietoris-Rips complex as a step function of the
+  scale, up to simplices of dimension `maxSimplexDimension` (default 2). It counts the cliques of each edge's lens graph
+  and builds no simplices; `curve(t)` and `curve.sample(tMin, tMax, resolution)` read it, and
+  `EulerCharacteristicCurve.ofStream(stream)` counts the cells of any other stream (#191).
+- The Euler characteristic curve from MATLAB, JavaScript and the command line (#248): `TDA4j.eulerCurveFromPoints` and
+  `eulerCurveFromDistanceMatrix` (an `EulerCurveResult` with `scales()`, `values()`, `at(t)` and
+  `sample(tMin, tMax, resolution)`), `eulerCurve` and `eulerCurveFromDistances` in the npm package, and `tda4j
+  --euler-curve` with `--max-simplex-dimension`, which writes `scale,value` lines. The user guide's Euler curve section
+  has a MATLAB tab.
+- `FiniteMetricSpace.longestDistanceWithin` (override it where a space finds the longest short distance faster than by
+  all pairs), `EuclideanMetricSpace.longestDistanceByQueries` and `longestDistanceByRows`, and
+  `VantagePointTree.largestDistanceWithin(query, radius, maxMeasurements)` (#312).
+- `MapAlgebra`: image, kernel and cokernel of a map of barcodes over any `Field`, so that a map which is an isomorphism
+  over `Z/3` and zero over `Z/2` comes out right.
+- `PersistenceMap`: the map on persistent homology induced by a map of complexes, from the two diagrams and the map of
+  cells (`PersistenceMap.inclusion`, `PersistenceMap.simplicial` with the sign of the vertex permutation, or any map
+  `cell => Seq[(cell, Int)]`), with `image`, `kernel`, `cokernel` and the matrix `entries` per degree. The diagrams need
+  cycles that die with their bars (the default engine, `Cohomology`, `Ripser`; `Naive` and `Chunks` are refused), the
+  same `characteristic` and `maxFiltrationValue`, and zero-length bars in the target.
+- `PersistenceDiagram.representativesDieWithTheirBars`: whether a diagram's finite cycles are boundaries from their
+  bar's death on.
+- The map of a subsample's Vietoris-Rips complex into the sample's from every interface: `TDA4j.computeInclusionFromPoints`,
+  `computeInclusionFromDistanceMatrix`, `computeMapFromPoints` and `computeMapFromDistanceMatrices` returning a
+  `PersistenceMapResult` (MATLAB, Java); `inclusionMap`, `simplicialMap` and their `...FromDistances` (JavaScript);
+  `--inclusion-of` (command line).
+- `TakensEmbedding`: sliding-window embedding of a time series (or of a vector series) into a point cloud, with
+  `delayByAutocorrelation` for a first guess of the delay.
+- `GraphMetric.geodesic` and `GraphMetric.nearestNeighbours`: the shortest-path distances of a weighted graph, and of
+  the nearest-neighbour graph of a point cloud (Isomap's), as a metric space.
+- `WeightedGraph` and `FlagComplex`: the flag complex of a sparse weighted graph, grown from neighbour lists without
+  an `n x n` matrix. `Persistence(graph)` computes it; `Ripser.readSparseGraph` reads a `sparse` file into one.
+- `LowerStar`: the sublevel (and superlevel) filtration of a function on the vertices of a complex or a graph.
+- `DirectedFlagStream` and `DirectedSimplex`: the directed flag complex of a weighted directed graph, whose simplices
+  are ordered cliques.
+- The user guide page "Time series, graphs and functions".
+- `TDA4j.takensEmbedding`, `takensEmbeddingOfVectors` and `delayByAutocorrelation` in the MATLAB/Java facade, and the
+  same three in JavaScript.
+- The command line has `--bootstrap-band` (with `--band-dimension`, `--band-rounds`, `--band-alpha`, `--band-seed`,
+  `--band-subsample-size`), `--tomato` (with `--tomato-k`, `--tomato-tau`) and `--takens-dimension` (with
+  `--takens-delay` or `--takens-max-lag`), as the facade has them.
+- `FiniteMetricSpace.neighbourListsWithin(threshold, maxEntries)`, a hook that returns a space's neighbour lists when it
+  finds them faster than the pass over all pairs (`None` by default), and `VantagePointTree.indicesAndDistancesWithin`,
+  the range query that gives each distance beside its index (#313).
+- `PersistentLaplacian.Result.kernel`: an orthonormal basis of the kernel as chains on the cells at `from`, the persistent
+  harmonic chains, one for each persistent Betti number. The facade result has `kernel()`, JavaScript `kernel`, Python
+  `kernel` (an array of shape `(betti_number, len(cells))`), and the CLI writes `kernel-0`, `kernel-1`, ... lines (#307).
+- `PersistentLaplacian.ofMap(source, target, dimension)(vertexMap)` is the persistent Laplacian of a simplicial map
+  (Gülen, Mémoli, Wan and Wang): a matrix on the simplices of the target that the map hits, whose kernel has the
+  dimension of the rank of `H_k(source) -> H_k(target)`. A second form takes two streams and a filtration value for each.
+  Where the map sends several simplices onto one, the simplex of the target gets their number as its `weights` entry; for
+  an inclusion it is the persistent Laplacian of the stream, entry for entry. `PersistentLaplacian.Spectrum` is the
+  class `Result` and the new `MapResult` share (#307).
+- The same from the other interfaces: MATLAB/Java `persistentLaplacianOfMapFromPoints` and `...FromDistanceMatrices`,
+  JavaScript `persistentLaplacianOfMap` and `...FromDistances`, Python `persistent_laplacian_of_map` and
+  `..._from_distances`, and the CLI flags `--laplacian-target` and `--laplacian-vertex-map`. Their results have
+  `weights`, which is 1 for every cell of the ordinary persistent Laplacian (#307).
+- `PersistentLaplacian(stream, dimension, from, to)`: the persistent Laplacian of a filtered complex, with its matrix,
+  eigenvalues, persistent Betti number (the dimension of its kernel) and spectral gap, and the same through
+  `persistentLaplacianFromPoints` in the MATLAB/Java interface, `persistentLaplacian` in JavaScript,
+  `tda4j.persistent_laplacian` in Python and `--persistent-laplacian` on the command line.
+- A Python package, `tda4j` (a wheel attached to each release; Python 3.10 or newer and Java 21 or newer): the MATLAB and Java interface
+  with NumPy in and out, so `tda4j.persistence(points, max_dimension=1)` gives the bars, a representative and the
+  creating and destroying cell of each, distances and vectorizations, plots, relative persistence, maps between barcodes,
+  landmarks, Takens embeddings, ToMATo and circular coordinates. The wheel carries the fat jar; options are keyword
+  arguments in snake_case, and Java exceptions are Python ones. It lives in `python/`; CI installs the wheel on Python 3.10
+  and 3.13 and tests it, and the release attaches the wheel and publishes it to PyPI once the project is set up there
+  (`RELEASE.md`).
+- `Coefficients.Rationals` and `Coefficients.Rational`: exact rational coefficients (`BigInt` numerator and denominator,
+  in lowest terms, a `Field`). `Persistence(..., coefficients = Coefficients.Rationals)` takes them in place of
+  `characteristic`, for every engine and both kinds of representative; the facades take `field = Q` (`--field Q`).
+  `PersistenceMap` refuses a map between a diagram over the rationals and one over the reals.
+- `Relative(stream, inSubcomplex)` and `Relative.ofVertices(stream, vertices)`: the pair `(X, A)` as a stream, so that
+  `Persistence` and every engine compute relative persistent homology `H(X_t, A_t)`. Its cells are `RelativeCell`s, the
+  cells of `X` outside `A` with a boundary that drops the faces in `A`. `A` must be closed under faces (not checked).
+- Relative persistence of the Vietoris-Rips complex from every interface: `TDA4j.computeRelativeFromPoints` and
+  `computeRelativeFromDistanceMatrix` (MATLAB, Java), `relativePersistence` and `relativePersistenceFromDistances`
+  (JavaScript), `--relative-to` (command line). A saved result records the points it was relative to (`relativeTo`).
+- Perea's sparse circular coordinates: the loop is found on the nerve of the balls around a few landmarks, and every
+  point gets an angle by a partition of unity over those balls, so circular and toroidal coordinates scale to many
+  points (20,000 points from 50 landmarks in a few seconds). `numLandmarks` on `CircularCoordinates.h1Bars`, `compute`
+  and `computeToroidal` chooses maxmin landmarks; `CircularCoordinates.sparse(diagram, relation)` and `sparseToroidal`
+  take the Dowker diagram of your own landmarks or cover. MATLAB `h1Bars`, `circularCoordinates` and
+  `toroidalCoordinates` take `numLandmarks` as one more argument, Python `num_landmarks`, JavaScript the option
+  `numLandmarks`.
+- `Figure.withOpaqueBackground()` and `Scene.withOpaqueBackground()` (MATLAB: `fig.withOpaqueBackground()`) draw the
+  background in a saved `.svg` too (#253).
+- `Relative.ofBoundary(grid)`: an image or volume modulo its boundary, so that a curve from edge to edge is a cycle of the
+  pair, and `CubicalGridStream.onBoundary(cube)`, the set of cubes it divides out.
+- The demo REPL runs in a browser tab: a page that needs nothing installed, with the same imports and session as
+  `tda4j-demo-<version>.jar` and each plot under the line that drew it. It is published on the docs site under
+  `/playground/`; `sbt webSite` in `demo/` builds it for another host. It starts in 20 to 30 seconds and computes
+  roughly ten times slower than a Java runtime (`demo/README.md`, "In a web page").
+- The demo REPL as a container image, `ghcr.io/appliedtopology/tda4j-demo`, for a machine with Docker and no Java:
+  `docker run --rm -p 127.0.0.1:7681:7681 -p 127.0.0.1:8337:8337 ghcr.io/appliedtopology/tda4j-demo` serves the REPL as
+  a terminal in a web page on port 7681 and the plots on port 8337 (`demo/README.md`, "In a container").
+- `Plot.viewWith(target) { ... }` hands every plot that the block `view()`s to `target` instead of the live viewer,
+  for a program that hosts a session and has its own place for plots.
+- The live viewer listens on another address than `127.0.0.1` when the system property `tda4j.plot.host` or the
+  environment variable `TDA4J_PLOT_HOST` names one (`0.0.0.0` for every address), which a container that publishes the
+  viewer's port needs. The default is unchanged: only the machine itself can reach the page.
+- `ZigzagPersistence`: the persistent homology of a sequence of complexes in which each is included in the next or the
+  next in it, as intervals over the positions of the sequence, with a representative cycle at each bar's birth. The input
+  is a list of `ZigzagStep`s (`Add`, `Remove`) from a starting complex, or a list of complexes (`ofComplexes`, with
+  `Link.Union` or `Link.Intersection` between complexes that are not nested, for a changing point cloud).
+- `zigzagFromSteps` and `zigzagFromComplexes` in the MATLAB/Java interface and in JavaScript, `tda4j.zigzag_from_steps` and
+  `tda4j.zigzag_from_complexes` in Python.
 
 ### Changed
 
@@ -317,6 +623,126 @@ Entries since the last release that are not listed below are the files of [`chan
   1 32 s to 1.0 s, sparse Rips of 96 points to degree 2 38 s to 1.1 s. A `keepCriterion` must keep the edges of every
   simplex it keeps, and the default one (`CofaceSimplexStream.keepAll`) is what lets a stream skip building a `Simplex`
   to ask it.
+- `Persistence(points, complex = AlphaShapes)` and the MATLAB, CLI, Python and JavaScript `complex=alpha` build the alpha
+  complex with the DQP backend, instead of a Delaunay triangulation, when the points have at least 8 coordinates and
+  `maxDimension` is at most 2 below that (`AlphaShapes.prefersDQPAtEnclosingRadius`, `AlphaShapes.dqpMinAmbientDimension`).
+  DQP builds only the simplices up to dimension `maxDimension + 1`, a triangulation every dimension. For 40 uniform points
+  and `maxDimension = 4` it is 3 times faster in 8 dimensions, 8 times in 10 and 28 times in 12 (with a fifth of the
+  memory), and in 15 dimensions the only backend that finishes (66 s; the triangulations were stopped after an hour).
+  The top degree `d - 1` stays on the triangulation, where DQP needs up to 2.5 times the memory. The barcode is
+  the same in general position; `AlphaBackend` given explicitly, and the whole complex, are unchanged.
+- `EuclideanMetricSpace` takes a snapshot of its coordinates on construction, so changing the arrays passed in, or any
+  array it hands out, no longer changes its distances, its minimum enclosing radius or the filtrations built on it
+  (#276).
+- `BootstrapBand` builds and keeps no representatives, only the bar endpoints it compares (#281).
+- `Engine.Cohomology` on simplices with `Int` vertices (the Vietoris-Rips stream, alpha, Cech) finds a face by one `Long`
+  key where the vertices fit in it (one memory read per lookup instead of two), lays out each coboundary block on all
+  threads, and no longer reduces the degrees above the stream's `homologyDegreeLimit` only to discard their bars. The
+  bars and representatives are unchanged (`PackedSimplexCohomologySpec` compares them with the unpacked reduction term for
+  term, on one thread and on several). On the Vietoris-Rips stream of 250 uniform points in R^3 the call takes 7.8 to 9.1
+  s instead of 11.8 to 13.0 s, on 150 points on S^2 4.8 to 5.3 s instead of 6.5 to 7.2 s (4 cores, median of 5 trials, two
+  JVMs in each of two series). Peak memory is unchanged (#251).
+- The cohomology engine accepts a cell set with no cell in a dimension when the cells above that dimension have no
+  boundary, as a Morse complex can; a missing dimension under cells that do have a boundary is still refused.
+- The Dowker and Cech complexes build their layers faster, with the same cells, values and order. A Dowker candidate is
+  valued from the largest entry of each witness over its parent's rows, computed once per parent; building the layers of
+  a 300 by 100 relation (4.5M triangles) takes 3.4 s instead of 8.1 s, a 200 by 400 relation 2.2 s instead of 8.6 s, a
+  60 by 200 relation to dimension 3 0.5 s instead of 2.1 s. The Cech value of a simplex is computed from the vertices in
+  an array and the values of its facets are kept in a table keyed by vertex arrays instead of a `Simplex`-keyed map;
+  building the layers of 80 points in R^3 to dimension 3 takes 3.8 s instead of 15.2 s (median of three trials, one JVM
+  each, a 4-core sandbox; the reduction is not included) (#206).
+- The DQP alpha backend (`AlphaShapes` with `AlphaBackend.DQP`, and `Auto` when a radius is given) is several times faster
+  in high ambient dimension with a high degree cap: 60 uniform points in R^7 up to degree 6 take 5.5 s instead of 32.9 s,
+  in R^8 up to degree 7 23.5 s instead of 105 s, and the peak heap in R^8 halves. The complex, its order and its barcodes
+  are unchanged (#135).
+- The DQP alpha backend keeps its simplices and values in the same flat face tables as the triangulation backends
+  instead of two `Simplex`-keyed hash maps, and the alpha streams no longer keep a witness point per simplex. On 40
+  uniform points in R^9 up to degree 8, with 4 cores, the build takes 7.4 s instead of 11.1 s and the live data after it
+  is 390 MB instead of 540 MB. The complex, its order and its values are unchanged, to the last bit (#135).
+- `EdgeCollapse.collapse` is about ten times faster on dense graphs, with the same graph: up to 4,096 points it keeps
+  the graph as a matrix and bit sets and tests the dominators of an edge incrementally. Collapsing 1,200 uniform points
+  in R^3 at their enclosing radius takes 10 s instead of 98 s, 800 points 2.8 s instead of 29 s (median of trials, one
+  JVM each, a 4-core sandbox) (#256).
+- `FastCubicalHomologyEngine` (and so `Persistence` on an image) is much faster at writing representatives for an image
+  with many equal maxima, such as a tiling or a distance image of a pattern: of two components born at the same value
+  the smaller dies, so the regions it walks to write cycles stay small. The bars are the same; a bar whose two
+  components were born at the same value may now have the other component's boundary as its cycle (still a valid cycle,
+  born and dying with the bar). A Truchet pattern of 1024 x 1024 pixels in a frame took 87 s and takes 4 s (#290).
+- DTM-Rips, sparse Rips and the edge-collapsed Vietoris-Rips complex build their layers from a weighted edge list with
+  the layered in-order generator (`LayeredInorderSimplexStream.FlagGenerator`), so the cells above the edges are
+  produced in filtration order and are never sorted. Same cells, values and order as before (`FlatLayersSpec` compares
+  each with the complex built from cells); building the layers, median of three trials, one JVM each, takes 2.2 to 2.5
+  times less for DTM-Rips (100 to 160 points) and sparse Rips (300 to 600 points), and an edge-collapsed complex of 2,500
+  to 4,000 points takes 5 to 7 times less because the pairs the collapse removed are no longer scanned (#190).
+- Degree 0 is paired by union-find over the edges in `PackedRipserCohomologyEngine`, `CellularCohomologyEngine`,
+  `PackedCubicalCohomologyEngine` and the parallel Ripser engine (`Engine.ParallelRipser`), not by reducing the vertices'
+  coboundaries as columns. The bars and representatives are the same, term for term. H0 of 4,000 random points in the
+  unit cube takes 2.7 s instead of 12.3 s and runs in a 400 MB heap, where 800 MB was not enough. `CellularCohomologyEngine`
+  does it when every edge is `c·(v - u)` between two cells of the stream or has no boundary, and reduces degree 0 by
+  columns on any other complex (#194).
+- `PackedRipserCohomologyEngine.apparentPairCount` and `emergentPairCount` count the simplices of degrees 1 and up: a
+  vertex is no longer paired as an apparent or an emergent pair (#194).
+- `HarmonicRepresentatives.ofDiagram` refuses a diagram with a bar of length zero with a message that says why: such a
+  bar is not a class of the persistence module and has no harmonic representative (#307).
+- `Plot.filtration`'s `maxCells` default is 200,000, with the canvas above 20,000 cells (#331).
+- A scene with `withAxes`, and the canvas of a large `Plot.filtration`, draws gridlines at the numbers, as a figure does
+  (#344). `Scale.x(grid = false)`, `Scale.y(grid = false)` or `Style(grid = false)` takes them away.
+- On a brushable canvas a key that moves the cross, steps to an item or lets go redraws the picture once, not twice (#344).
+- `Persistence` with the default `Representatives.Cycles` on a Vietoris-Rips complex of points (`Engine.Ripser`) takes
+  1.4 to 1.9 times less: the pass that derives the cycles no longer reduces the boundary of an apparent pair that is not
+  reported, which is most of the pairs. The bars and cycles are unchanged, term for term. (Torus of 1,000 points in R^3,
+  degrees 0..2: 1.8 s to 1.0 s on one thread.) The cocycles run is untouched (#223, #194).
+- `Persistence(points, ...)` on a large point cloud finds the longest edge for the diagram's `lastFiltrationValue` much
+  faster. The serial pass over all pairs became `FiniteMetricSpace.longestDistanceWithin(threshold)`;
+  `EuclideanMetricSpace` answers it by one neighbour query per point on all threads above 8,192 points, and falls back to
+  the pass over all pairs on all threads where the threshold keeps so many pairs that the queries would not pay. The value
+  is the same. On 100,000 uniform points in the unit cube with a threshold keeping about ten neighbours per point the
+  pass takes 0.37 s instead of 15.7 s; on 50,000 points of a torus, 0.45 s instead of 6.1 s; where almost every pair is an
+  edge, 3.0 s instead of 15.5 s (median of three trials, one JVM each, a 4-core sandbox) (#312).
+- A Euclidean point cloud above the distance cache (8,192 points) gets its neighbour lists, and the longest edge the
+  verb reports, from one vantage-point-tree query per point on all threads, instead of a serial pass over all pairs, in
+  `Engine.Ripser` and `Engine.ParallelRipser`. The lists are the same to the last bit; where a query would measure more
+  than a quarter of the points, the pass runs as before (#313).
+- `Engine.ParallelRipser` (what `Auto` picks with several threads or `blockOrder = SmallerIndexFirst`) is much faster and
+  needs much less memory when it asks for cocycles or bars. It finds the columns of the coboundary matrices from the
+  maximal-facet forest of the edge order instead of listing every simplex, and keeps a working column as lazily generated
+  cofacet streams instead of a heap of every entry of every added coboundary.
+  The bars, the cocycles and the reduction are the same: on one thread a 32 x 32 lattice to degree 3 takes 0.06 s instead
+  of 6 s, 192 points on a sphere to degree 2 0.1 s instead of 0.7 s, and a torus of 1,000 points to degree 2 2 s in 315 MB
+  where the heap ran out of 3 GB. A run that asks for cycles keeps its pairing and lists the simplices as before. The edge
+  ranking sorts the lengths with a primitive merge sort (the order of equal lengths is unchanged).
+- The rank of the persistent Laplacian's factor is cut at a singular value of at least `1e-9`, as well as relative to the
+  largest one: a Laplacian that is zero up to rounding no longer counts its noise as rank (#307).
+- `PackedRipserCohomologyEngine` (the engine behind `Persistence` for Vietoris-Rips on points) decodes each simplex once
+  when it tests for an apparent or emergent pair, and finds the youngest facet of a cofacet that has its diameter from the
+  cofacet's longest edges instead of recomputing every facet's diameter. The bars and cocycles are unchanged (same digests
+  over F_2 and F_17). Runs take 1.2 times less on 1,000 points in R^3 (degrees 0..2, threshold 0.4), 1.3 to 1.5 times less on
+  1,000 points on S^2, 1.5 to 1.7 times less on 40 to 60 points in 10 and 16 dimensions (4 cores, median of 5 to 7
+  trials, two JVMs per variant) (#194).
+- `SimplexIndexing.cofacetCursor`/`facetCursor` (and the two-word `WideSimplexIndexing` ones) accept the already decoded
+  vertices of the simplex, and `FacetCursor.position` says where in the simplex the removed vertex was.
+- The Vietoris-Rips stream (`VietorisRips(...)`, the default construction) builds its dimensions with the layered in-order
+  generator instead of the coface loop and a sort of each dimension, for up to 2^15 points. Same cells, values and order
+  (`FlatLayersSpec` compares the layers bit for bit); building the layers takes 2.3 to 4 times less on uniform clouds (100
+  to 250 points, median of 9 trials), and `Engine.Cohomology` on such a stream takes 1.5 to 2 times less end to end (150
+  points on S^2: 9.8 s to 6.4 s; 250 points in R^3: 23 s to 12 s). On a lattice whose distances take a handful of values
+  the layers take about as long as before. The stream keeps 4 bytes more per simplex of its top dimension (#251).
+- `LayeredInorderSimplexStream.sortIndices` merges only the overlap of neighbouring blocks, so a nearly sorted sequence is
+  sorted faster; it is an `inline` method now (same signature, same stable result).
+- The MATLAB, CLI and JavaScript `engine=cohomology` and `engine=naive` on a Vietoris-Rips complex build the complex
+  the way `Persistence` does, instead of by the older per-simplex enumeration: the same bars and representatives,
+  about 50 times sooner (100 uniform points in R^3, degrees 0..2: 22 s to 0.4 s on the JVM; 60 s to 1.0 s in
+  JavaScript, which runs this about 2.5 to 3 times slower than the JVM).
+- The layered in-order generator, `ParallelRipser` and the Euler characteristic curve read the edges of a Euclidean or
+  explicit metric space without boxing and along a row of the distance cache: the edge pass of a Vietoris-Rips
+  stream takes 2 to 7 times less (3,000 points in R^3: 125 ms to 31 ms; 8,000 points: 900 ms to 130 ms; an explicit
+  matrix of 3,000 points: 145 ms to 76 ms). Bars, cells and their order are unchanged (#268).
+- A `keepCriterion` of a Vietoris-Rips, DTM-Rips or sparse Rips coface stream is now forwarded to the layered in-order
+  generator (it was only honoured by the coface loop): the stream's layers are built in filtration order whatever the
+  criterion, so experiments that restrict the complex keep the fast path. The criterion must be closed under faces
+  (every face of a simplex it keeps is kept, vertices and edges included), which was only said of edges before; it is
+  not checked, and a criterion that breaks it has no defined answer. Listing a stream's vertices or edges with
+  `iterateDimension` now applies the criterion to them too, as the engines' array layers already did (#268).
 
 ### Fixed
 
@@ -367,6 +793,60 @@ Entries since the last release that are not listed below are the files of [`chan
 - Through MATLAB, the CLI and the JavaScript API the engines no longer build representatives for zero-length bars that
   `includeZeroLength = false` drops afterwards (about 6 times the bars of a noisy image, 3 GB against 730 MB of heap for a
   2048² image on the JVM).
+- `EuclideanMetricSpace` rejects ragged coordinate arrays, naming the point and the dimension, instead of silently
+  dropping coordinates from the distance (#275).
+- `ParallelPackedCohomology` expands cocycle logs iteratively, avoiding stack overflow on deep substitution chains, and
+  reports a cyclic log as an error (#277).
+- `PersistenceMap` converts integer coefficients in logarithmic time, and `Int.MinValue` no longer becomes zero (#280).
+- `Persistence` with `Engine.Cohomology` (what `Auto` picks off Vietoris-Rips complexes and grids) and
+  `representatives = Representatives.Cocycles` no longer builds a bar and a cocycle for every cell of the stream's top
+  degree only to drop them: 150 points on a sphere, degrees 0 to 2, took 45 s and over 8 GB of heap and now take 9 s in a
+  1 GB heap, with the same 190 bars. `CellularCohomologyEngine.persistentCohomology` and
+  `PackedCubicalCohomologyEngine.persistentCohomology` leave out the bars above a truncated stream's
+  `homologyDegreeLimit`, as `persistentHomology` and `Involution.cocycleBars` do (#199).
+
+- Every engine that reads a stream now stops at the stream's `homologyDegreeLimit`, whatever degree it was asked for.
+  `CellularPersistenceInChunksEngine` (default `maxDim = 5`, `PersistenceEngine.chunks(5)`) and the one-argument naive
+  cursor `CellularHomologyEngine.persistentHomology(stream)` used to report the unpaired cells of a truncated stream's top
+  dimension as essential classes of a degree the stream was not built for; the explicit-degree naive cursor now takes the
+  smaller of its argument and the limit. A hand-built complex that really wants its top degree must not be a
+  `Truncated`/`LimitedCofaceSimplexStream` (use `ExplicitStreamBuilder`).
+- `FastCubicalHomologyEngine.persistentHomology` takes a `maxDimension` like `FastAlphaHomologyEngine`: below the top
+  degree of an image it no longer walks the dual graph or builds the top degree's representatives only to drop them;
+  `Persistence(image, maxDimension = k, engine = FastCubical)` and the MATLAB facade pass it.
+- `Engine.Chunks`, `Engine.Naive` and the other users of a Vietoris-Rips stream's `filtrationOrdering` no longer throw
+  `binomial(...) overflows Long` on a complex whose vertex sets are indexed past 2^63 (1,000 points with a cell of 8
+  vertices is enough): ties are broken by `SimplexIndexing.colexOrdering`, the order of the combinatorial index without
+  its width limit (#198).
+- The DQP alpha backend no longer drops valid simplices of large circumradius. In high ambient dimension (7 and up) it ruled
+  out simplices whose active-set pivot was small, and every coface with them: 40 points in R^9 up to radius 20 lost up to
+  106 cells, and the barcode of the whole complex in R^10 had spurious classes that never die (15 in degree 9 where the
+  true barcode has none). Such a candidate is now solved again with a smaller tolerance and kept only if its multipliers
+  satisfy the optimality conditions against the data. Every bar born within 3.5 times the enclosing radius now equals
+  GUDHI's, in every degree, for 40 points in R^10. Simplices of circumradius above about a hundred times the point spacing
+  still have approximate values; give `maxRadius` rather than building the whole complex with DQP (#135).
+- `PersistenceResult.cycleVertices(i)` and `cycleCoefficients(i)` read a bar's chain in two separate steps and could
+  pair a coefficient with another cell's vertices when the chain's storage reordered between the two reads. They read the
+  chain in cell order now. (Seen with the harmonic chains; the chains of the other engines were not seen to be affected.)
+- `Engine.ParallelRipser` with two-word simplex indices on Scala.js sorted the keys of each block with
+  `java.util.Arrays.sort(a, from, to)`, which allocates a scratch array as long as the whole key array on every call (a
+  spec shows it on Scala.js), so the sort took time quadratic in the number of blocks. It now sorts each range in place
+  (`Parallel.sortLongs(keys, from, to)`, #229).
+- `Barcode.image`, `kernel` and `cokernel` were wrong for many maps of barcodes. On 150 random legal maps the image was
+  wrong 28 times, the kernel 10 and the cokernel 3, and the kernel and cokernel crashed on 61 each. They are rebuilt on
+  `MapAlgebra`, checked against the ranks of the structure maps of the modules.
+- On a machine with one processor the library counted two threads, so `Persistence` chose its parallel engine and
+  shared every step with a second thread that had no processor of its own. It counts one thread there now, and
+  `Engine.Auto` chooses `Ripser`, as it does with `threads = 1`. The bars are the same; a representative may differ
+  where tied simplices give a choice (#339).
+- `-Djava.util.concurrent.ForkJoinPool.common.parallelism=0` gives the one-thread computation the documentation
+  promises. It used to choose the parallel engine and run it on the calling thread (#339).
+- A one-thread computation (`threads = 1`, `--threads 1`) stays on its thread. Inside it the alpha complexes and the
+  cohomology engine still handed their larger tables to as many as four threads of the common pool, so a time measured
+  with `threads = 1` could be shorter than one thread's (#339).
+- Python: a relative path means the directory Python is in. After `os.chdir` (a notebook does it) `result.save("r.json")` and
+  `plot.save("p.svg")` wrote into the directory the JVM had started in, and `tda4j.load_result("r.json")` then did not find the
+  file. The package now makes the path absolute before it reaches Java.
 
 ### Build, CI and Documentation
 
@@ -389,7 +869,77 @@ Entries since the last release that are not listed below are the files of [`chan
   job (most visibly `mima` and `test-js`) in setup-sbt's post-job cache step, after every step of the job had passed.
 - The Scala.js test run is shorter: `APISpec` (a scratchpad for call syntax, its checks covered by other specs) is gone,
   and the alpha complex properties that search for rare inputs run all their cases on the JVM and a tenth on Scala.js.
-
+- `PaperBenchmarkDriver` takes `facade=true`: the call the Scala.js worker makes, through `matlab.TDA4j` with the same
+  option strings, so the benchmark can set a JavaScript row against the JVM doing the same work and not only against the
+  `Persistence` verb. `bench/bench.py` has a `tda4j-facade*` row for each `tda4j-js*` row (run when `--tools` names them),
+  the summary compares the bar counts of the JS, the facade and the verb rows, and the alpha and cubical sweeps take the
+  facade rows too (#232).
+- `bench/run.sh count-work` (`bench/count_work.py`) counts the work of the Vietoris-Rips reductions: the columns each tool
+  reduces and skips, and its column additions, per degree, for the forks of ripser.cpp and RedZeD that `run.sh setup`
+  builds with counters (`<variable>_COUNT_BIN`), for ripser-forest and the hybrid's own counters, and for TDA4j's
+  block-parallel engine under every `edgeTies` and `blockOrder` (`PaperBenchmarkDriver work=true`). A benchmark run never
+  counts. Two tie-heavy `experiment` cases, `lattice32` and `equilateral60`, are the default inputs (left out of a run
+  unless `--cases` names them), and three `experiment` rows time the engine under other orders
+  (`tda4j-parallelverb-1t-ripser-edge`, `-hybrid`, `-lex-smaller`; `PaperBenchmarkDriver ties=.. order=..`) (#349).
+- The logo, icons and badges use a brighter gold, `#d6a20a` (was `#a67f07`, which printed khaki-brown on the first
+  stickers). The gold sticker is a bright gold field (`#f2b705`) with teal and white. Stickers, badges and the logo are on
+  white, not the docs site's cream. `brand/DECISIONS.md` has the colors of each use, charts included.
+- A pull request adds its changelog entry as a file in `changelog.d/` instead of a line in `CHANGELOG.md`, so two pull
+  requests no longer conflict on the changelog and drop out of the merge queue. The release folds the files into the
+  version's section (`python3 changelog.d/assemble.py release X.Y.Z`, `RELEASE.md`), and CI's new `changelog` job checks
+  the files and fails a pull request that adds an entry to `CHANGELOG.md` itself.
+- `Persistence.computeAllRepresentatives` documents that cycle representatives are assembled together on first read
+  (#278).
+- The developer's guide has six new pages: extending the facades (MATLAB, command line, JavaScript, Python), contracts,
+  adding an engine or a complex, JVM and Scala.js, testing conventions, and the pull request workflow. The performance
+  page gains an A/B recipe, steady-state profiling and the live-data rule for memory.
+- The Dowker pages no longer say that the Dowker complex of landmark-to-witness distances is the witness complex with
+  `nu = 0`. It is the Čech complex of the landmarks with the balls' common point required to be a data point: inside
+  every witness complex at every scale, but none of them (the lazy `Witness(nu = 0)` is its flag complex, with the same
+  edges). Build it with `Dowker(WitnessGeometry(metricSpace, landmarks).D)`.
+- `bench/final_run.sh` runs the paper's final benchmark in stages on one frozen commit (smoke test, anchor rows, TDA4j's
+  rows, a Scala.js subset, merge with the earlier run's rows for the other tools, the sweeps), and `bench/bench.py` gains
+  `merge`, `anchors`, `check` and `constraints` commands, `--resume`, and `--tools` patterns. Every TDA4j row of the
+  benchmark now runs on one thread, as ripser.cpp and GUDHI do, with `tda4j-parallelverb-1t` and `-mt` as the rows for the
+  shipped parallel engine; alpha cases without a radius give every tool the enclosing radius; `setup tda4j-js` records the
+  commit its npm package was built from (#202).
+- The bars-only parallel experiment of `PaperBenchmarkDriver` takes up to 60,000 points instead of 46,340, so it runs on
+  `clifford50000` (its table of distances is 8 n² bytes of heap).
+- The benchmark compares with FlashCubical (`flashcubical`, installed by `bench/run.sh setup flashcubical`). It reads the
+  array as vertex values (the V-construction), so every cubical case has a `_v` twin on the same array; GUDHI
+  (`vertices=`) and CubicalRipser read it that way too, and TDA4j, which has no vertex-valued input (#245), runs on the
+  refined image of the same persistent homology (`PaperBenchmarkDriver construction=V`). `bench.py run --cases` takes
+  patterns like `--tools`, and `bench/final_run.sh` gains a `cubicalv` stage and a V-construction smoke test.
+- The interactive pages are checked in Chromium, Firefox and WebKit on every pull request: the new `interactive-pages` job
+  writes the plot gallery and compares each page's state with the still the library draws for it, including the touch
+  gestures (Chromium only), the keyboard and the canvas (#330, #333).
+- The demo's web page is published as two jars, the library and the demo's classes (6 MB, new with every publish) and the
+  rest (66 MB, the same bytes on every build until a dependency changes), so that `gh-pages` stores the big half once
+  (#335).
+- The "Coming from JavaPlex, Ripser or GUDHI" page is checked against JavaPlex 4's source, `ripser.cpp` and GUDHI 3.13: JavaPlex has no alpha complex and no integer coefficients, zero-length bars and the default threshold are stated for JavaPlex and GUDHI, `--modulus` needs Ripser's `USE_COEFFICIENTS` build, and the Ripser `dipha` format is listed. The Euler curve section says when a persistence diagram gives the curve: a complete one does (the alternating count of the bars alive at each scale), one cut at a degree does not (#159, #248).
+- The tutorials show their code in a Python tab beside the Scala and MATLAB ones (finding a loop, choosing a complex, noise and
+  outliers, scaling up, networks and relations, comparing barcodes, images, circular and toroidal coordinates), and so do the
+  vectorization and plotting pages. "All the ways to call TDA4j" has a Python section. The installation, Python and
+  troubleshooting pages say how to install the wheel while the package is not on PyPI, and what the usual start-up errors mean.
+  `python/tests/test_docs.py` runs every Python example in the docs and checks the numbers around it.
+- `sbt test`, `sbt "clean ; test"` and `sbt release` at the root work again. The root project had compiled the library's
+  sources a third time, without the libraries and compiler flags of the two platform builds, and failed with "Not found:
+  cats" and "Illegal context bound" before it reached a spec; it now has no sources of its own, and `RELEASE.md`'s
+  pre-flight and `release.sbt`'s test step run as written.
+- Use the large-ring horizontal tda4j wordmark in the documentation header, with matching light and dark variants.
+- `bench/run.sh sweep-alpha` gives every tool that takes a radius the same one, the draw's enclosing radius, as the main
+  run does (GUDHI had none, TDA4j stopped there by default), and none to the tools that take none; the enclosing radius is
+  found without a matrix of distances, so the plane sweep's draws of up to 3,000,000 points still run (#242).
+- `bench/run.sh sweep-merge` builds one sweep directory from several (`sweep-threads`, `sweep-cubical`, `sweep-alpha`): a
+  rerun of some tools replaces their series in an earlier sweep, and `bench/final_run.sh` with `SWEEPS_BASE` reruns only
+  TDA4j's rows of each sweep. The sweeps take `--tools` (`--engines`) patterns like `bench.py`, and the alpha and cubical
+  sweeps write an `env.json`; a rerun that replays an earlier sweep's arguments keeps only the TDA4j names of its `--tools`
+  and drops its `--baselines` and `--out`, and `sweep-merge` reads an alpha `sweep.csv` from before the `radius` column (#243).
+- A tutorial, "Curves in a Truchet pattern": a random tiling of arcs, whose curves, closed or running off the edge, are
+  the long bars of its homology relative to the boundary, checked against a trace of the tiles, and how to get those bars
+  from the fast cubical engine for a large image.
+- A workflow, `demo.yml`, builds the demo's web page and container image, uses both in a headless browser, publishes
+  them, and uses the page once more where it is published; a release runs it, and it can be run by hand for a branch.
 
 ## 0.6.2 (2026-10-15)
 
