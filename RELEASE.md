@@ -104,10 +104,12 @@ a snapshot after 90 days.
 
 ### 1. Pre-flight
 
-- On `scala` (or whatever branch is being released from), working tree clean, `sbt "clean ; test"` (both the JVM and
-  the Scala.js specs; the latter needs Node.js 20.16 or newer), `sbt tda4j/mimaReportBinaryIssues` and `sbt
-  tda4jJS/npmPack` all green — same as CI (`test.yml`), run locally first so the interactive `sbt-release` sequence
-  doesn't fail partway through.
+- On `scala` (or the branch the release pull request is made from), up to date with `origin`, working tree clean, and
+  the commit you start from green in CI. The merge queue has run the whole suite on it (the Test workflow: `test`,
+  `test-js`, `mima`, `npm-package`, `python-package`, `docs-build`; the Lint workflow), so none of that is repeated by hand:
+  `sbt "clean ; test"` alone is 7 to 10 minutes. `sbt release` runs the JVM and Scala.js specs itself (the latter needs
+  Node.js 20.16 or newer) before it commits or tags anything. That is the one local test run of a release: a failure there
+  costs nothing, and it is the last check before the publication to Central, which cannot be undone.
 - `sbt scalafmtCheck scalafmtSbtCheck` clean (`lint.yml`'s own check).
 - **The changelog.** `python3 changelog.d/assemble.py release X.Y.Z` folds the fragments of `changelog.d/` into the
   entries under `Unreleased` in `CHANGELOG.md`, writes them as `## X.Y.Z (today's date)` (`--date YYYY-MM-DD` for another),
@@ -215,6 +217,11 @@ on a branch of `scala`: `release.yml` starts at the tag push and stops at its ch
 from `scala`, publishing nothing. Merge the pull request with a merge commit (a squash or rebase makes new commits, and
 the tagged one never becomes reachable), then re-run that run from the Actions tab, or run "Release" by hand with the
 tag.
+
+The suite runs three times for a release made this way: once in `sbt release`, once for the pull request, once in the
+merge queue. Pushing the branch starts nothing (the Test and Lint workflows run on pull requests, the merge queue and
+pushes to `scala` only), and the push to `scala` that follows the merge skips the build jobs when the queue has passed that
+very commit, which it does for every merge through the queue.
 
 **Do not run `sbt release` twice for the same version** — `sonaRelease` on an already-released coordinate
 will fail, and a duplicate tag push is rejected by git. If a step fails partway (e.g. `sonaRelease` rejected

@@ -51,6 +51,10 @@ val checkTags: ReleaseStep = ReleaseStep(
   }
 )
 
+// `runTest` is the release's one local run of the suite, and it stays: it runs on the checkout that is about to be
+// published, before any commit or tag, and what comes after it (Central) cannot be undone. The pre-flight in RELEASE.md
+// therefore does not run the suite by hand, and CI skips the push to `scala` that the merge queue has already tested.
+//
 // `sonaRelease` uploads the staged bundle itself and waits until Central has published it. A `sonaUpload` before it
 // uploads the same bundle a first time (and stops at "validated", to be published by hand in the Portal), which leaves
 // a second deployment waiting there.
