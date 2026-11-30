@@ -53,6 +53,12 @@ import scala.jdk.CollectionConverters.ListHasAsScala
   *     (`bench/count_work.py`). The engine is the one `Engine.ParallelRipser` runs, on the same ranks and keys. Every
   *     simplex is a column unless `forest=true`, which counts the leaves of the maximal-facet forest as the engine
   *     finds them (`ForestColumns`; the apparent columns are never visited, so `apparent` is 0).
+  *   - `task=vr engine=ripser reps=none`: the default one-thread engine (`PackedRipserCohomologyEngine`, what
+  *     `Engine.Auto` picks on one thread) without representatives: the pairing alone, with no reduction log kept and no
+  *     cocycle expanded (`pairedCohomology(cocycles = false)`), through the same metric space the verb builds, so its
+  *     time set beside `engine=auto reps=cocycles` is what the representatives cost, and beside `engine=parallel` the
+  *     cost of the block order (that one tabulates its distances before the timed region; this one reads them from the
+  *     points as the verb does). No other engine takes `reps=none` on this task.
   *   - `task=vr collapse=true`: Vietoris-Rips after `EdgeCollapse.collapse` (the collapse is inside the timed region);
   *     the cross-tool twin of GUDHI's edge collapse.
   *   - `task=sparse eps=0.3`: Sheehy's sparse Rips (`SparseRips`, Cavanna-Jahanseir-Sheehy); points or a distance
@@ -80,11 +86,12 @@ import scala.jdk.CollectionConverters.ListHasAsScala
   *     would reduce, count its cells by dimension (up to `dim + 1`, all a barcode up to degree `dim` needs) and print
   *     one JSON line with `cells`; no engine runs (`bench/count_cells.py`).
   *
-  * Times cover the whole `Persistence(...)` call: building the complex, the reduction and the representatives. For
-  * `task=cubical`, `read=true` also reads every representative's terms inside the timed region (the JSON line reports
-  * how many), `hold=N` keeps the last diagram reachable for N seconds after the trials (for a heap histogram), and
-  * `digest=true` adds a SHA-256 of the last diagram's bars with their representatives (to compare two builds term for
-  * term).
+  * Times cover the whole `Persistence(...)` call: building the complex, the reduction and the representatives.
+  * `read=true` (every task that goes through `Persistence`, and the facade) also reads every representative's terms
+  * inside the timed region, as a caller that uses them all would (the JSON line reports how many as `terms_read`: a run
+  * that built no representative says 0), `hold=N` keeps the last diagram reachable for N seconds after the trials (for
+  * a heap histogram), and `digest=true` adds a SHA-256 of the last diagram's bars with their representatives (to
+  * compare two builds term for term).
   */
 object PaperBenchmarkDriver:
   given Epsilon = Epsilon(1e-5)
@@ -116,6 +123,13 @@ object PaperBenchmarkDriver:
       case "cycles" | "none" => Representatives.Cycles
       case "cocycles"        => Representatives.Cocycles
       case other             => throw IllegalArgumentException(s"reps=$other (cycles|cocycles|none)")
+    // reps=none is a bars-only run, which only these two engines of the vr task have: any other would silently run the verb
+    // with cycles and be read as a bars-only time.
+    require(
+      !(task == "vr" && repsName == "none") || Set("parallel", "ripser").contains(engineName) ||
+        opts.get("facade").contains("true"),
+      s"reps=none on task=vr is for engine=ripser or engine=parallel, not engine=$engineName"
+    )
     val warmup = opts.getOrElse("warmup", "2").toInt
     val trials = opts.getOrElse("trials", "5").toInt
     val readReps = opts.get("read").contains("true")
@@ -140,6 +154,14 @@ object PaperBenchmarkDriver:
     var termsRead = 0L
     var coefficientsRead = 0L // facade runs only: the terms read through `cycleCoefficients`
     var held: AnyRef = null
+
+    // read=true: every representative's terms once, inside the timed region, as a caller that uses them all would. The
+    // engines build the representatives before `Persistence` returns (the block-parallel engine too, unless
+    // `computeAllRepresentatives = false`), so this costs the walk over the terms; what it adds is the proof, in
+    // `terms_read`, that the time includes them, whichever way an engine builds them.
+    def readBack[CellT](diagram: PersistenceDiagram[CellT]): List[(Int, Double, Double)] =
+      if readReps then termsRead = diagram.bars.iterator.map(_.representative.terms.size.toLong).sum
+      diagram.triples
 
     def engine: Persistence.Engine = engineName match
       case "auto"         => Persistence.Engine.Auto
@@ -216,47 +238,66 @@ object PaperBenchmarkDriver:
             .withThreads(threads)(ParallelPackedCohomology.persistence(space, threads, 8, cocycles = false))
             .bars
             .toList
+      case "vr" if engineName == "ripser" && repsName == "none" =>
+        // The default engine's bars alone: `pairedCohomology(cocycles = false)` keeps no reduction log and expands no
+        // cocycle (what the cycles' pairing pass already does), and the bars are not decoded to simplices. The metric
+        // space is the one the verb builds, and the engine finds the enclosing radius itself, as it does for the verb.
+        val ms = metricSpaceOf(opts)
+        val ff = FiniteField(p)
+        import ff.given
+        () =>
+          PackedRipserCohomologyEngine[ff.Fp](ms, dim, maxFiltrationValue = threshold)
+            .pairedCohomology(cocycles = false, zeroLengthCocycles = false)
+            .map(_._1)
+            .filterNot(_.isZeroLength)
+            .map(_.toTriple)
       case "vr" if opts.get("collapse").contains("true") =>
         val ms = metricSpaceOf(opts)
         () =>
-          Persistence(
-            EdgeCollapse.collapse(ms, threshold),
-            maxDimension = dim,
-            maxFiltrationValue = threshold,
-            characteristic = p,
-            engine = engine,
-            representatives = reps,
-            edgeTies = edgeTies,
-            blockOrder = blockOrder
-          ).triples
+          readBack(
+            Persistence(
+              EdgeCollapse.collapse(ms, threshold),
+              maxDimension = dim,
+              maxFiltrationValue = threshold,
+              characteristic = p,
+              engine = engine,
+              representatives = reps,
+              edgeTies = edgeTies,
+              blockOrder = blockOrder
+            )
+          )
       case "vr" =>
         opts.getOrElse("format", "points") match
           case "points" =>
             val pts = readMatrix(input)
             () =>
-              Persistence(
-                pts,
-                maxDimension = dim,
-                maxFiltrationValue = threshold,
-                characteristic = p,
-                engine = engine,
-                representatives = reps,
-                edgeTies = edgeTies,
-                blockOrder = blockOrder
-              ).triples
+              readBack(
+                Persistence(
+                  pts,
+                  maxDimension = dim,
+                  maxFiltrationValue = threshold,
+                  characteristic = p,
+                  engine = engine,
+                  representatives = reps,
+                  edgeTies = edgeTies,
+                  blockOrder = blockOrder
+                )
+              )
           case "distance" =>
             val ms: FiniteMetricSpace[Int] = ExplicitMetricSpace(readMatrix(input).map(_.toSeq).toSeq)
             () =>
-              Persistence(
-                ms,
-                maxDimension = dim,
-                maxFiltrationValue = threshold,
-                characteristic = p,
-                engine = engine,
-                representatives = reps,
-                edgeTies = edgeTies,
-                blockOrder = blockOrder
-              ).triples
+              readBack(
+                Persistence(
+                  ms,
+                  maxDimension = dim,
+                  maxFiltrationValue = threshold,
+                  characteristic = p,
+                  engine = engine,
+                  representatives = reps,
+                  edgeTies = edgeTies,
+                  blockOrder = blockOrder
+                )
+              )
           case other => throw IllegalArgumentException(s"format=$other (points|distance)")
       case "cubical" =>
         val (values, shape) = readNpy(input)
@@ -313,44 +354,55 @@ object PaperBenchmarkDriver:
           // The radius reaches the backend: DQP only builds the simplices within it, the triangulations are filtered.
           // Without a threshold it is the enclosing radius, as for the default row.
           () =>
-            Persistence(
-              Truncated(AlphaShapes.upToEnclosingRadius(pts, backend, maxRadius = threshold, maxDimension = dim), dim),
-              characteristic = p,
-              engine = engine,
-              representatives = reps
-            ).triples
+            readBack(
+              Persistence(
+                Truncated(
+                  AlphaShapes.upToEnclosingRadius(pts, backend, maxRadius = threshold, maxDimension = dim),
+                  dim
+                ),
+                characteristic = p,
+                engine = engine,
+                representatives = reps
+              )
+            )
         else
           () =>
-            Persistence(
-              pts,
-              maxDimension = dim,
-              maxFiltrationValue = threshold,
-              complex = AlphaShapes,
-              characteristic = p,
-              engine = engine,
-              representatives = reps
-            ).triples
+            readBack(
+              Persistence(
+                pts,
+                maxDimension = dim,
+                maxFiltrationValue = threshold,
+                complex = AlphaShapes,
+                characteristic = p,
+                engine = engine,
+                representatives = reps
+              )
+            )
       case "cech" =>
         // Same barcode as alpha for points in general position (persistent nerve lemma): an independent oracle.
         val pts = readMatrix(input)
         () =>
-          Persistence(
-            pts,
-            maxDimension = dim,
-            maxFiltrationValue = threshold,
-            complex = Cech,
-            characteristic = p,
-            engine = engine,
-            representatives = reps
-          ).triples
+          readBack(
+            Persistence(
+              pts,
+              maxDimension = dim,
+              maxFiltrationValue = threshold,
+              complex = Cech,
+              characteristic = p,
+              engine = engine,
+              representatives = reps
+            )
+          )
       case "sparse" | "dtm" | "witness" | "dowker" =>
         () =>
-          Persistence(
-            streamFor(task, opts, dim, threshold),
-            characteristic = p,
-            engine = engine,
-            representatives = reps
-          ).triples
+          readBack(
+            Persistence(
+              streamFor(task, opts, dim, threshold),
+              characteristic = p,
+              engine = engine,
+              representatives = reps
+            )
+          )
       case other => throw IllegalArgumentException(s"task=$other (vr|cubical|alpha|cech|sparse|dtm|witness|dowker)")
     val loadSeconds = (System.nanoTime() - loadStart) / 1e9
     // `engine=parallelverb threads=N` runs the verb on N threads (a pool made for the call); without `threads` the

@@ -316,7 +316,7 @@ The MATLAB facade and the CLI do the same through `threads`, and send an unset `
 `Z/p` (no `includeZeroLength`, no `edgeCollapse`) to this engine when `Parallel.threads > 1` (`parallelVR`); `engine=ripser`
 stays `PackedRipserCohomologyEngine`. The benchmark harness runs the engine directly as `engine=parallel` (`tda4j-parallel-1t/-mt`, bars only, with `threads`
 and `wide`; it tabulates the distances, so it takes up to 60,000 points) and through `Persistence` as `engine=parallelverb`
-(`tda4j-parallelverb-1t/-mt`, with representatives).
+(`tda4j-parallelverb-1t/-mt`, with representatives). `engine=ripser reps=none` (`tda4j-ripser-bars`) runs the default one-thread engine for its pairing alone, to set beside the bars-only block-parallel row, and `read=true` (the `-read` rows) also reads every representative's terms inside the timed region.
 
 ## 6. `FastCubicalHomologyEngine` — dual-graph union-find
 

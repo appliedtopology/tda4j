@@ -232,6 +232,10 @@ TOOLS = [
     ("tda4j-parallel-1t", "tda4j", "vr", {"engine": "parallel", "reps": "none", "threads": "1", "experiment": True}),
     ("tda4j-parallel-mt", "tda4j", "vr",
      {"engine": "parallel", "reps": "none", "threads": "ALL", "multithreaded": True, "experiment": True}),
+    # The default one-thread engine without representatives: its pairing alone (`pairedCohomology(cocycles = false)`). Set
+    # beside `tda4j-cocycles` it is what the representatives cost in one engine; beside `tda4j-parallel-1t` it is the cost of
+    # the block order, the representatives being absent from both (`bench/final_run.sh ablation`).
+    ("tda4j-ripser-bars", "tda4j", "vr", {"engine": "ripser", "reps": "none", "experiment": True}),
     ("ripser.cpp", "ripser", "vr", {}),
     # A fork or patched branch of ripser.cpp, built by `run.sh setup ripser` from RIPSER_PATCHED_REPO / RIPSER_PATCHED_REF
     # (README, "Forked builds"): a row of its own beside the stock one, left out ("missing") when the variable is unset. It
@@ -330,6 +334,13 @@ TOOLS = [
     ("dowker-nerves", "py", "dowker", {}),
     ("dowker-yoon", "julia", "dowker", {"julia_tool": "dowker_yoon", "variant": "bars", "only_p": 2, "max_dim": 1}),
 ]
+# The same four rows with `read=true`: the driver also reads every representative's terms inside the timed region and
+# reports how many (`terms_read` in runs.csv), so a row says that its time includes representatives that exist and were
+# read, not only that the engine built them. `experiment` rows under their own names (`tda4j-read`, `tda4j-cocycles-read`,
+# ...): the paper's rows keep their keys, and `final_run.sh reps` and `threads-cocycles` run these.
+READ_TWINS = ("tda4j", "tda4j-cocycles", "tda4j-parallelverb-1t", "tda4j-parallelverb-mt")
+TOOLS += [(name + "-read", kind, task, dict(opts, read="true", experiment=True))
+          for name, kind, task, opts in TOOLS if name in READ_TWINS and task == "vr"]
 # The Scala.js build of TDA4j (the npm package, on Node.js) beside each JVM variant above. A tool named `tda4j-js...`
 # is the JavaScript twin of `tda4j...`: summarize pairs them.
 TOOLS += [
@@ -759,7 +770,7 @@ def command(kind, name, opts, case, data, p, threshold, warmup, trials, out, arg
                  f"engine={opts['engine']}", f"reps={opts['reps']}"] +
                 ([f"backend={opts['backend']}"] if "backend" in opts else []) +
                 [f"threads={t}" for t in threads] + sequential +
-                [f"{k}={opts[k]}" for k in ("collapse", "wvariant", "dual", "nu", "ties", "order") if k in opts] +
+                [f"{k}={opts[k]}" for k in ("collapse", "wvariant", "dual", "nu", "ties", "order", "read") if k in opts] +
                 (["facade=true"] if opts.get("facade") else []) + common)
     if kind == "tda4j-js":
         heap = args.node_heap or args.jvm_heap
@@ -1065,7 +1076,7 @@ def significant_counts(bars, tol):
 # run
 # ---------------------------------------------------------------------------------------------------------
 RUNS_COLUMNS = ["case", "task", "p", "tool", "mode", "status", "wall_s", "times_s", "median_s", "maxrss_mb", "bars",
-                "threshold", "multithreaded", "info", "reason", "rss_src", "heap_peak_mb", "old_peak_mb"]
+                "threshold", "multithreaded", "info", "reason", "rss_src", "heap_peak_mb", "old_peak_mb", "terms_read"]
 
 
 def resume_state(runs_csv):
@@ -1196,7 +1207,8 @@ def run_one(w, f, data, out, case, p, threshold, name, kind, opts, args):
                     "median_s": med if med == "" else f"{med:.6f}", "maxrss_mb": f"{rss:.1f}",
                     "bars": json.dumps(bars) if bars else "", "threshold": threshold, "multithreaded": mt,
                     "info": info, "reason": proc.reason, "rss_src": proc.rss_src,
-                    "heap_peak_mb": j.get("heap_peak_mb", ""), "old_peak_mb": j.get("old_peak_mb", "")})
+                    "heap_peak_mb": j.get("heap_peak_mb", ""), "old_peak_mb": j.get("old_peak_mb", ""),
+                    "terms_read": j.get("terms_read", "") if opts.get("read") else ""})
         f.flush()
         print(f"    {mode:4s} {proc.status:10s} wall={wall:.2f}s median={med if med == '' else f'{med:.3f}s'} "
               f"rss={rss:.0f}MB {info} {proc.reason}".rstrip(), flush=True)
