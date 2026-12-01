@@ -70,12 +70,40 @@ class PaperBenchmarkDriverSpec extends Specification:
     }
   }
 
+/** What the driver specs share: the driver run on a file, with one JSON line out, which is what the harness reads. */
+private trait DriverRuns:
+  protected def tempFile(name: String, write: java.io.File => Unit): java.io.File =
+    val file = java.io.File.createTempFile("facade-spec-", name)
+    file.deleteOnExit()
+    write(file)
+    file
+
+  protected def writeText(lines: Seq[String])(file: java.io.File): Unit =
+    java.nio.file.Files.write(file.toPath, lines.mkString("\n").getBytes("UTF-8"))
+
+  protected case class Run(bars: List[String], json: String)
+
+  protected def run(input: java.io.File, args: String*): Run =
+    val out = java.io.File.createTempFile("facade-spec-", ".tsv")
+    out.deleteOnExit()
+    val captured = new java.io.ByteArrayOutputStream
+    Console.withOut(captured) {
+      PaperBenchmarkDriver.main(
+        Array(s"input=${input.getPath}", s"out=${out.getPath}", "warmup=0", "trials=1", "sequential=true") ++ args
+      )
+    }
+    val bars = java.nio.file.Files.readAllLines(out.toPath).asScala.toList.sorted
+    Run(bars, captured.toString("UTF-8").linesIterator.next())
+
+  protected def field(json: String, key: String): String =
+    s""""$key":(\\{[^}]*\\}|[^,}]*)""".r.findFirstMatchIn(json).map(_.group(1)).getOrElse("")
+
 /** `facade=true`: the driver makes the call the Scala.js worker makes, through `matlab.TDA4j`, with the option strings
   * the worker's options object becomes. Two things are checked: that the option strings are the worker's (the
   * discriminating failure is a facade run that quietly does other work than the JavaScript one it is compared with),
   * and that on every task the facade run reports the bars the verb run reports, with the representatives read.
   */
-class PaperBenchmarkDriverFacadeSpec extends Specification:
+class PaperBenchmarkDriverFacadeSpec extends Specification with DriverRuns:
   sequential
 
   private def options(
@@ -128,16 +156,6 @@ class PaperBenchmarkDriverFacadeSpec extends Specification:
     }
   }
 
-  // The driver on a file, one JSON line out: what the harness reads.
-  private def tempFile(name: String, write: java.io.File => Unit): java.io.File =
-    val file = java.io.File.createTempFile("facade-spec-", name)
-    file.deleteOnExit()
-    write(file)
-    file
-
-  private def writeText(lines: Seq[String])(file: java.io.File): Unit =
-    java.nio.file.Files.write(file.toPath, lines.mkString("\n").getBytes("UTF-8"))
-
   /** A version 1 `.npy` file: float64, little-endian, C order. */
   private def writeNpy(values: Array[Double], shape: Seq[Int])(file: java.io.File): Unit =
     val shapeText = if shape.size == 1 then s"(${shape.head},)" else shape.mkString("(", ", ", ")")
@@ -149,23 +167,6 @@ class PaperBenchmarkDriverFacadeSpec extends Specification:
     buffer.put(padded.getBytes("ASCII"))
     values.foreach(buffer.putDouble)
     java.nio.file.Files.write(file.toPath, buffer.array())
-
-  private case class Run(bars: List[String], json: String)
-
-  private def run(input: java.io.File, args: String*): Run =
-    val out = java.io.File.createTempFile("facade-spec-", ".tsv")
-    out.deleteOnExit()
-    val captured = new java.io.ByteArrayOutputStream
-    Console.withOut(captured) {
-      PaperBenchmarkDriver.main(
-        Array(s"input=${input.getPath}", s"out=${out.getPath}", "warmup=0", "trials=1", "sequential=true") ++ args
-      )
-    }
-    val bars = java.nio.file.Files.readAllLines(out.toPath).asScala.toList.sorted
-    Run(bars, captured.toString("UTF-8").linesIterator.next())
-
-  private def field(json: String, key: String): String =
-    s""""$key":(\\{[^}]*\\}|[^,}]*)""".r.findFirstMatchIn(json).map(_.group(1)).getOrElse("")
 
   // Twelve points on a circle of radius 1, then three noise points: a loop at scale about 0.5 and some small bars.
   private val circle: Seq[String] =
@@ -245,5 +246,81 @@ class PaperBenchmarkDriverFacadeSpec extends Specification:
         ).flatten
       yield problem
       wrong must beEmpty
+    }
+  }
+
+/** `read=true` and `engine=ripser reps=none` on `task=vr`. A run with `read=true` reads every representative's terms
+  * inside the timed region and reports how many; the count is checked against the terms of the library's own diagram
+  * (the discriminating failure is a flag that is parsed and does nothing, which reports 0, or a count of another
+  * computation). The bars-only run of the default engine must have the verb's bars, in each field, and read nothing.
+  */
+class PaperBenchmarkDriverRepresentativesSpec extends Specification with DriverRuns:
+  sequential
+
+  private val circle: Seq[String] =
+    (0 until 12).map(k => s"${math.cos(2 * math.Pi * k / 12)} ${math.sin(2 * math.Pi * k / 12)}") ++
+      Seq("0.13 0.07", "-0.4 0.21", "0.3 -0.62")
+  private val points: Array[Array[Double]] = circle.map(_.split(" ").map(_.toDouble)).toArray
+
+  // The terms of the representatives of the diagram the verb gives (what `read=true` has to count), on one thread.
+  private def termsOf(p: Int, reps: Representatives, engine: Persistence.Engine): Long =
+    Parallel.sequentially {
+      Persistence(points, maxDimension = 2, characteristic = p, engine = engine, representatives = reps).bars.iterator
+        .map(_.representative.terms.size.toLong)
+        .sum
+    }
+
+  "read=true on a Vietoris-Rips run" should {
+    "count the terms of the representatives the verb returns, for cycles and cocycles, on both engines, in two fields" in {
+      val input = tempFile(".txt", writeText(circle))
+      val wrong = for
+        p <- List(2, 17)
+        (engine, engineName) <- List(
+          Persistence.Engine.Auto -> "auto",
+          Persistence.Engine.ParallelRipser -> "parallelverb"
+        )
+        (reps, repsName) <- List(Representatives.Cycles -> "cycles", Representatives.Cocycles -> "cocycles")
+        args = List("task=vr", "dim=2", "format=points", s"p=$p", s"engine=$engineName", s"reps=$repsName")
+        read = run(input, (args :+ "read=true")*)
+        plain = run(input, args*)
+        expected = termsOf(p, reps, engine)
+        problem <- List(
+          Option.when(plain.bars.isEmpty)(s"$args: no bars"),
+          Option.when(read.bars != plain.bars)(s"$args: reading changed the bars"),
+          Option.when(expected <= 0L)(s"$args: the oracle has no terms"),
+          Option.when(field(read.json, "terms_read") != expected.toString)(
+            s"$args: terms_read ${field(read.json, "terms_read")}, the diagram has $expected"
+          ),
+          Option.when(field(plain.json, "terms_read") != "0")(s"$args: a run without read=true reports terms")
+        ).flatten
+      yield problem
+      wrong must beEmpty
+    }
+  }
+
+  "engine=ripser reps=none" should {
+    "give the bars of the verb's default engine, in both fields, with and without a threshold, and read nothing" in {
+      val input = tempFile(".txt", writeText(circle))
+      val wrong = for
+        p <- List(2, 17)
+        threshold <- List(Nil, List("threshold=0.7"))
+        common = List("task=vr", "dim=2", "format=points", s"p=$p") ++ threshold
+        verb = run(input, (common :+ "engine=auto")*)
+        barsOnly = run(input, (common ++ List("engine=ripser", "reps=none", "read=true"))*)
+        problem <- List(
+          Option.when(verb.bars.isEmpty)(s"$common: the verb run has no bars"),
+          Option.when(barsOnly.bars != verb.bars)(s"$common: bars ${barsOnly.bars} against ${verb.bars}"),
+          Option.when(field(barsOnly.json, "bars") != field(verb.json, "bars"))(s"$common: counts differ"),
+          Option.when(field(barsOnly.json, "terms_read") != "0")(s"$common: a bars-only run read terms")
+        ).flatten
+      yield problem
+      wrong must beEmpty
+    }
+    "be the only bars-only engine of the task besides the block-parallel experiment" in {
+      val input = tempFile(".txt", writeText(circle))
+      val refused = List("auto", "cohomology", "parallelverb").map { engine =>
+        scala.util.Try(run(input, "task=vr", "dim=2", "format=points", s"engine=$engine", "reps=none")).isFailure
+      }
+      refused === List(true, true, true)
     }
   }

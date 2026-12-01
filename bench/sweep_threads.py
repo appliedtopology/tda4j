@@ -118,7 +118,9 @@ def plan(args, cpus):
     counts = thread_counts(args.threads, cpus)
     return ([(b, vr[b][0], dict(vr[b][1]), [1]) for b in baselines] +
             [(name, kind, dict(opts), counts) for name, (kind, opts) in vr.items()
-             if opts.get("multithreaded") and bench.tool_selected(name, args.tools)])
+             if opts.get("multithreaded") and bench.tool_selected(name, args.tools)
+             # a `read=true` twin (`tda4j-parallelverb-mt-read`) only by its own name: it would double the default sweep
+             and (not opts.get("read") or bench.experiment_wanted(name, args.tools))])
 
 
 def sweep(args, out, cpus, pin):

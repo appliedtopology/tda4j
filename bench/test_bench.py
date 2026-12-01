@@ -3404,5 +3404,75 @@ class WorkCountTests(unittest.TestCase):
 
 
 
+class ReadRowsTests(unittest.TestCase):
+    """The rows of the representatives review: `-read` twins and the default engine without representatives."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.tmp = Path(self.dir.name)
+        (self.tmp / "cp.txt").write_text("classes")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def row(self, name):
+        return next(o for n, k, task, o in bench.TOOLS if n == name and task == "vr")
+
+    def command(self, name):
+        args = Namespace(jvm_heap="1g", jvm_opts="")
+        case = bench.Case("c", "vr", "c.txt", "points", 2)
+        with mock.patch.dict(os.environ, {"TDA4J_CP": str(self.tmp / "cp.txt")}):
+            return bench.command("tda4j", name, self.row(name), case, self.tmp, 2, 0.75, 0, 1, self.tmp / "o.tsv", args)
+
+    def test_the_read_twins_are_the_rows_they_are_named_for_with_read_and_only_by_name(self):
+        twins = {"tda4j-read": "tda4j", "tda4j-cocycles-read": "tda4j-cocycles",
+                 "tda4j-parallelverb-1t-read": "tda4j-parallelverb-1t", "tda4j-parallelverb-mt-read": "tda4j-parallelverb-mt"}
+        for twin, plain in twins.items():
+            a, b = self.row(twin), self.row(plain)
+            self.assertEqual({k: v for k, v in a.items() if k not in ("read", "experiment")},
+                             {k: v for k, v in b.items() if k not in ("read", "experiment")}, twin)
+            self.assertEqual((a["read"], a["experiment"]), ("true", True), twin)
+            self.assertIn("read=true", self.command(twin))
+            self.assertFalse([x for x in self.command(plain) if x.startswith("read=")], plain)
+            self.assertTrue(bench.experiment_wanted(twin, f"{plain},{twin}"))
+            self.assertFalse(bench.experiment_wanted(twin, "tda4j*"), "a pattern does not run an experiment row")
+        self.assertEqual(sorted(n for n, k, task, o in bench.TOOLS if n.endswith("-read")), sorted(twins))
+
+    def test_the_default_engine_without_representatives_is_a_one_thread_experiment_row(self):
+        row = self.row("tda4j-ripser-bars")
+        self.assertEqual((row["engine"], row["reps"], row["experiment"]), ("ripser", "none", True))
+        cmd = self.command("tda4j-ripser-bars")
+        self.assertTrue({"engine=ripser", "reps=none", "sequential=true"} <= set(cmd), cmd)
+        self.assertFalse([x for x in cmd if x.startswith(("threads=", "read="))], "one thread, nothing to read")
+
+    def test_the_sweep_runs_a_read_twin_only_by_its_own_name(self):
+        def names(tools):
+            return [t[0] for t in sweep_threads.plan(Namespace(tools=tools, baselines="", threads="1,2"), 2)]
+        self.assertNotIn("tda4j-parallelverb-mt-read", names(""))
+        self.assertNotIn("tda4j-parallelverb-mt-read", names("tda4j*"))
+        self.assertEqual(names("tda4j-parallelverb-mt-read"), ["tda4j-parallelverb-mt-read"])
+        self.assertIn("tda4j-parallelverb-mt", names("tda4j*"), "the plain row stays in the default sweep")
+
+    def test_runs_csv_carries_the_terms_read_of_a_read_row_only(self):
+        self.assertIn("terms_read", bench.RUNS_COLUMNS)
+        out = self.tmp / "out"
+        (out / "bars").mkdir(parents=True)
+        cmd_json = '{"tool":"tda4j","times_s":[0.5],"bars":{"0":3},"heap_peak_mb":1,"old_peak_mb":1,"terms_read":42}'
+        proc = bench.Proc("ok", 1.0, 10.0, cmd_json, "")
+        for name, expected in (("tda4j-read", "42"), ("tda4j", "")):
+            with open(out / f"{name}.csv", "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=bench.RUNS_COLUMNS)
+                w.writeheader()
+                case = bench.Case("c", "vr", "c.txt", "points", 2)
+                args = Namespace(jvm_heap="1g", jvm_opts="", warmup=0, trials=1, warm_cap=60, timeout=60, python="python3")
+                with mock.patch.dict(os.environ, {"TDA4J_CP": str(self.tmp / "cp.txt")}), \
+                        mock.patch.object(bench, "run_proc", return_value=proc), \
+                        mock.patch.object(bench, "command", return_value=["true"]):
+                    bench.run_one(w, f, self.tmp, out, case, 2, None, name, "tda4j", self.row(name), args)
+            with open(out / f"{name}.csv", newline="") as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual({r["terms_read"] for r in rows}, {expected}, name)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
