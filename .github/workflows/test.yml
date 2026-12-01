@@ -37,11 +37,17 @@ concurrency:
 # A new sbt step keeps the flag.
 jobs:
   # Decides whether the build jobs below run. A job skipped by `if` reports as passed, so a required check never hangs
-  # the way it does under a workflow-level `paths-ignore`; a PR that only touches `.github/` or `.claude/` skips the
-  # build, a merge-queue batch and a push always run it.
+  # the way it does under a workflow-level `paths-ignore`. Two cases skip the build: a PR that only touches `.github/` or
+  # `.claude/`, and a push to `scala` of a commit that this workflow has already passed in the merge queue (the queue
+  # fast-forwards `scala` to the commit its `merge_group` run tested, so the push would repeat that run to the minute). A
+  # merge-queue batch always runs it, and so does a push the queue did not test (a bypassed merge, a direct push), and so
+  # does a push when the lookup fails: the run's result stays on every commit of `scala`, for the README badge, either way.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the merge-queue lookup below
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
@@ -52,11 +58,21 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           code=true
           if [ "$EVENT" = pull_request ] && \
              ! git diff --name-only "origin/$BASE...HEAD" | grep -qvE '^(\.github|\.claude)/'; then
             code=false
+          fi
+          if [ "$EVENT" = push ]; then
+            tested=$(gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&event=merge_group&status=success" \
+              --jq .total_count || echo 0)
+            if [ "${tested:-0}" -gt 0 ]; then
+              code=false
+              echo "::notice::the merge queue passed test.yml on $GITHUB_SHA already: no second run"
+            fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
 

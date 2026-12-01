@@ -96,8 +96,8 @@ has one in its companion; cats' `Show` is invariant, so a hierarchy's instance i
 
 ## Commands
 
-Java 21, Scala 3.9.0 LTS (`WORKLOG-scala-3.9-lts-upgrade.md`). `.jvmopts` sets `-Xmx2G` (the 1024MB default caused test-suite OOMs:
-`WORKLOG-test-suite-memory-and-benchmark-gating.md`).
+Java 21, Scala 3.9.0 LTS (`WORKLOG-scala-3.9-lts-upgrade.md`). `.jvmopts` sets `-Xmx2G` (1024MB OOMed the suite:
+`WORKLOG-test-suite-memory-and-benchmark-gating.md`); an IDE's sbt ignores it: `release.sbt` refuses under 2000 MB (`WORKLOG-release-heap.md`).
 
 ```
 sbt tda4j/testFull              # JVM specs (plain `test` is disk-cached in sbt 2 and can run 0 specs)
