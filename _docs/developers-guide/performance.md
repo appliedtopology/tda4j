@@ -65,8 +65,9 @@ Each documents its arguments in its scaladoc. Run one inside sbt with
 `sbt "Test/runMain org.appliedtopology.tda4j.CubicalProfileDriver 2 512"`, or
 outside sbt, which an A/B across worktrees needs. To run outside sbt, get the
 classpath with `sbt "export Test/fullClasspath"`. sbt 2 prints it with
-placeholders: replace `${OUT}` with the checkout's `target/out` and
-`${CSR_CACHE}` with the coursier cache, and drop the `>sha256-...` suffixes.
+placeholders: replace `${OUT}` with the checkout's `target/out`,
+`${CSR_CACHE}` with the coursier cache and `${SBT_BOOT}` with the directory sbt
+boots from (`~/.sbt/boot`), and drop the `>sha256-...` suffixes.
 
 For where the time goes inside a run, record it with Java Flight Recorder
 (`-XX:StartFlightRecording`). The scripts `run-single-engine-jfr.sh` and

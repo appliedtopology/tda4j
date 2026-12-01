@@ -3474,5 +3474,61 @@ class ReadRowsTests(unittest.TestCase):
             self.assertEqual({r["terms_read"] for r in rows}, {expected}, name)
 
 
+class ClasspathExportTests(unittest.TestCase):
+    """`run.sh setup tda4j` turns the classpath `sbt export` prints into the file the JVM rows read. sbt 2.1 prints the
+    Scala library as `${SBT_BOOT}/scala-3.9.0/lib/scala-library.jar`: a placeholder the setup has to resolve too."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.tmp = Path(self.dir.name)
+        script = (HERE_BENCH / "run.sh").read_text()
+        body = script[script.index("setup_tda4j() {"):]
+        self.snippet = re.search(r"<<'PY'\n(.*?)\nPY\n", body, re.S).group(1)
+        for d in ("classes", "test-classes"):
+            (self.tmp / "repo/target/out/jvm/scala-3.9.0/tda4j" / d).mkdir(parents=True)
+        (self.tmp / "csr/https/repo1").mkdir(parents=True)
+        (self.tmp / "csr/https/repo1/lib.jar").write_text("")
+        self.log = self.tmp / "sbt-export.log"
+        self.log.write_text("[info] x\nList(${OUT}/jvm/scala-3.9.0/tda4j/tda4j_3-tests.jar>sha256-aa/1, "
+                            "${CSR_CACHE}/https/repo1/lib.jar>sha256-bb/2, "
+                            "${SBT_BOOT}/scala-3.9.0/lib/scala-library.jar)\n")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def boot(self, root):
+        (root / "scala-3.9.0/lib").mkdir(parents=True)
+        (root / "scala-3.9.0/lib/scala-library.jar").write_text("")
+
+    def export(self, **env):
+        e = {**os.environ, "COURSIER_CACHE": str(self.tmp / "csr"), "HOME": str(self.tmp / "home")}
+        e.pop("SBT_BOOT", None)
+        e.update(env)
+        dest = self.tmp / "tda4j.classpath"
+        r = subprocess.run([sys.executable, "-", str(self.tmp / "repo"), str(self.log), str(dest)], input=self.snippet,
+                           capture_output=True, text=True, env=e)
+        return r, (dest.read_text().split(os.pathsep) if dest.exists() else [])
+
+    def test_the_boot_directory_placeholder_is_resolved(self):
+        self.boot(self.tmp / "boot")
+        r, cp = self.export(SBT_BOOT=str(self.tmp / "boot"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(str(self.tmp / "boot/scala-3.9.0/lib/scala-library.jar"), cp)
+        self.assertFalse([e for e in cp if "${" in e], "no placeholder is left")
+        self.assertEqual(cp[0].rsplit("/", 1)[1], "classes", "the class directories come first")
+
+    def test_the_default_boot_directory_is_under_home(self):
+        self.boot(self.tmp / "home/.sbt/boot")
+        r, cp = self.export()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(str(self.tmp / "home/.sbt/boot/scala-3.9.0/lib/scala-library.jar"), cp)
+
+    def test_a_missing_boot_directory_is_named(self):
+        r, _ = self.export()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("scala-library.jar", r.stderr)
+        self.assertIn("SBT_BOOT", r.stderr, "the message says where the entry is looked for")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
