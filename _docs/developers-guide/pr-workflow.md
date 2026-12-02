@@ -84,8 +84,9 @@ queue has habits worth knowing.
 - **The queue's run is the run.** The Test and Lint workflows run on a pull request, in the merge queue, and on a push to
   `scala`. The queue fast-forwards `scala` to the commit its run tested, so the push to `scala` that follows a merge looks up
   a successful queue run of the same workflow on the same commit and, when there is one, skips the build jobs (the run still
-  reports, so the badge stays green). A merge the queue did not test, such as a bypassed merge, gets the full run. Pushing
-  to any other branch starts nothing until a pull request is opened.
+  reports, so the badge stays green). The queue merges once the required checks have passed, so its own run can still be
+  going when the push starts; the push waits for it, up to 20 minutes. A merge the queue did not test, such as a bypassed
+  merge, or whose run failed, gets the full run. Pushing to any other branch starts nothing until a pull request is opened.
 
 ## Snapshots and releases
 
