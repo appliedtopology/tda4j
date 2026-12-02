@@ -194,7 +194,7 @@
    <li><code>UnionFindEdgeDriver</code> for the chunks engine's union-find;</li>
    <li>the <code>...ParallelProfileDriver</code>s for the opt-in parallel filtration values.</li>
   </ul>
-  <p>Each documents its arguments in its scaladoc. Run one inside sbt with <code>sbt "Test/runMain org.appliedtopology.tda4j.CubicalProfileDriver 2 512"</code>, or outside sbt, which an A/B across worktrees needs. To run outside sbt, get the classpath with <code>sbt "export Test/fullClasspath"</code>. sbt 2 prints it with placeholders: replace <code>${OUT}</code> with the checkout's <code>target/out</code> and <code>${CSR_CACHE}</code> with the coursier cache, and drop the <code>&gt;sha256-...</code> suffixes.</p>
+  <p>Each documents its arguments in its scaladoc. Run one inside sbt with <code>sbt "Test/runMain org.appliedtopology.tda4j.CubicalProfileDriver 2 512"</code>, or outside sbt, which an A/B across worktrees needs. To run outside sbt, get the classpath with <code>sbt "export Test/fullClasspath"</code>. sbt 2 prints it with placeholders: replace <code>${OUT}</code> with the checkout's <code>target/out</code>, <code>${CSR_CACHE}</code> with the coursier cache and <code>${SBT_BOOT}</code> with the directory sbt boots from (<code>~/.sbt/boot</code>), and drop the <code>&gt;sha256-...</code> suffixes.</p>
   <p>For where the time goes inside a run, record it with Java Flight Recorder (<code>-XX:StartFlightRecording</code>). The scripts <code>run-single-engine-jfr.sh</code> and <code>jfr-summarize.sh</code> in <code>.claude/scripts/</code> wrap a driver run and summarize the hot methods.</p>
  </section>
  <section id="a-worked-ab">
