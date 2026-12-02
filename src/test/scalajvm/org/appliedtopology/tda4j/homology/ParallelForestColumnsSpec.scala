@@ -10,7 +10,9 @@ import org.specs2.execute.Result as TestResult
   * itself against the definition evaluated by brute force on the engine's keys (every simplex that is neither the facet
   * of an apparent pair nor the cofacet of one in the degree below), and a whole run against the run that lists the
   * simplices: bars, cocycles, essential columns, additions and columns left to reduce, in every combination of edge
-  * order and direction in a block, over F_17, F_3 and F_2, on one thread and on several.
+  * order and direction in a block, over F_17, F_3 and F_2, on one thread and on several; each both with one-word keys
+  * and with two-word keys (`forceWide`: the block beside the index, which is what a run needs where block and index do
+  * not fit one `Long` together).
   */
 class ParallelForestColumnsSpec extends Specification:
   private val orders = BlockOrder.values.toSeq
@@ -38,7 +40,8 @@ class ParallelForestColumnsSpec extends Specification:
     maxDim: Int,
     threshold: Double,
     p: Int = 17,
-    forest: Boolean = true
+    forest: Boolean = true,
+    wide: Boolean = false
   ) =
     Space(
       metricSpace.size,
@@ -46,6 +49,7 @@ class ParallelForestColumnsSpec extends Specification:
       threshold,
       maxDim,
       p,
+      forceWide = wide,
       edgeTies = edgeTies,
       blockOrder = blockOrder,
       forestColumns = forest
@@ -54,32 +58,39 @@ class ParallelForestColumnsSpec extends Specification:
   private def run(sp: Space, threads: Int, unitsPerThread: Int): Result =
     Parallel.withThreads(threads)(persistence(sp, threads, unitsPerThread, cocycles = true))
 
-  // Every simplex of `size` vertices with all its edges within the threshold: (vertices, key).
-  private def simplices(sp: Space, size: Int): Seq[(Array[Int], Long)] =
+  // A simplex in the engine's order: its block, then its key (a two-word key does not hold its block).
+  private type Cell = (Int, Long)
+
+  // Every simplex of `size` vertices with all its edges within the threshold: (vertices, cell).
+  private def simplices(sp: Space, size: Int): Seq[(Array[Int], Cell)] =
     (0 until sp.n).combinations(size).map(_.toArray).toSeq.collect {
       case vs if vs.indices.forall(i => (i + 1 until size).forall(j => sp.rankOf(vs(i), vs(j)) >= 0)) =>
-        (vs, sp.key(blockOf(sp, vs, size), sp.indexOf(vs, size)))
+        (vs, cellOf(sp, vs))
     }
 
-  private def keyOf(sp: Space, vs: Array[Int]): Long = sp.key(blockOf(sp, vs, vs.length), sp.indexOf(vs, vs.length))
+  private def cellOf(sp: Space, vs: Array[Int]): Cell =
+    val block = blockOf(sp, vs, vs.length)
+    (block, sp.key(block, sp.indexOf(vs, vs.length)))
 
   private def vertices(sp: Space, key: Long, size: Int): Array[Int] =
     val vs = new Array[Int](size)
     sp.decode(sp.index(key), size, vs)
     vs
 
-  // The apparent pairs of degree `d >= 1` by their definition on the engine's keys: the oldest cofacet of the column, if
+  private def cellOfKey(sp: Space, key: Long, size: Int): Cell = (blockOf(sp, vertices(sp, key, size), size), key)
+
+  // The apparent pairs of degree `d >= 1` by their definition on the engine's cells: the oldest cofacet of the column, if
   // it is in the column's block and the column is its youngest facet. Clearing is not applied.
-  private def apparentPairs(sp: Space, d: Int): Set[(Long, Long)] =
+  private def apparentPairs(sp: Space, d: Int): Set[(Cell, Cell)] =
     val k = d + 1
     simplices(sp, k).flatMap { (_, column) =>
-      val cofacets = coboundaryOf(sp, k, Map(column -> 1)).keys
+      val cofacets = coboundaryOf(sp, k, Map(column._2 -> 1)).keys.map(cellOfKey(sp, _, k + 1))
       Option
         .when(cofacets.nonEmpty) {
           val oldest = cofacets.min
-          val tau = vertices(sp, oldest, k + 1)
-          val youngestFacet = tau.indices.map(i => keyOf(sp, tau.patch(i, Nil, 1))).max
-          Option.when(sp.block(oldest) == sp.block(column) && youngestFacet == column)((column, oldest))
+          val tau = vertices(sp, oldest._2, k + 1)
+          val youngestFacet = tau.indices.map(i => cellOf(sp, tau.patch(i, Nil, 1))).max
+          Option.when(oldest._1 == column._1 && youngestFacet == column)((column, oldest))
         }
         .flatten
     }.toSet
@@ -107,27 +118,56 @@ class ParallelForestColumnsSpec extends Specification:
 
   "ForestColumns" should {
     "find the simplices that are neither apparent facets nor the minimal child of an apparent pair" in
-      TestResult.foreach(inputs) { (name, metric, maxDim, threshold) =>
-        TestResult.foreach(combinations) { (t, o) =>
-          val sp = space(metric, t, o, maxDim, threshold)
-          val found = ForestColumns.compute(sp, 1)
-          TestResult.foreach(1 to maxDim) { d =>
-            val below = if d == 1 then Set.empty[Long] else apparentPairs(sp, d - 1).map(_._2)
-            val apparent = apparentPairs(sp, d).map(_._1)
-            val expected = simplices(sp, d + 1).map(_._2).filterNot(c => apparent(c) || below(c)).sorted
-            firstDifference(found(d).toSeq, expected).aka(s"$name, $t, $o, degree $d") must beNone
+      TestResult.foreach(Seq(false, true)) { wide =>
+        TestResult.foreach(inputs) { (name, metric, maxDim, threshold) =>
+          TestResult.foreach(combinations) { (t, o) =>
+            val sp = space(metric, t, o, maxDim, threshold, wide = wide)
+            val found = ForestColumns.columns(sp, 1)
+            TestResult.foreach(1 to maxDim) { d =>
+              val below = if d == 1 then Set.empty[Cell] else apparentPairs(sp, d - 1).map(_._2)
+              val apparent = apparentPairs(sp, d).map(_._1)
+              val expected = simplices(sp, d + 1).map(_._2).filterNot(c => apparent(c) || below(c)).sorted
+              // The cells found: with two-word keys the blocks come beside the keys, else the key holds its block.
+              val cells = found.keys(d).indices.map { i =>
+                (if wide then found.blocks(d)(i) else sp.block(found.keys(d)(i)), found.keys(d)(i))
+              }
+              firstDifference(cells, expected).aka(s"$name, $t, $o, wide = $wide, degree $d") must beNone
+            }
           }
         }
       }
 
     "find the same columns in tasks over ranges of edges" in
+      TestResult.foreach(Seq(false, true)) { wide =>
+        TestResult.foreach(inputs) { (name, metric, maxDim, threshold) =>
+          TestResult.foreach(combinations) { (t, o) =>
+            val sp = space(metric, t, o, maxDim, threshold, wide = wide)
+            val whole = ForestColumns.columns(sp, 1)
+            val split = ForestColumns.columns(sp, 3, splitAt = 1)
+            TestResult.foreach(1 to maxDim) { d =>
+              (firstDifference(split.keys(d).toSeq, whole.keys(d).toSeq)
+                .aka(s"$name, $t, $o, wide = $wide, degree $d") must beNone)
+                .and(
+                  (if wide then firstDifference(split.blocks(d).toSeq, whole.blocks(d).toSeq) else None)
+                    .aka(s"$name, $t, $o, wide = $wide, degree $d: blocks") must beNone
+                )
+            }
+          }
+        }
+      }
+
+    "give the same cells with one-word and two-word keys" in
       TestResult.foreach(inputs) { (name, metric, maxDim, threshold) =>
         TestResult.foreach(combinations) { (t, o) =>
-          val sp = space(metric, t, o, maxDim, threshold)
-          val whole = ForestColumns.compute(sp, 1)
-          val split = ForestColumns.compute(sp, 3, splitAt = 1)
+          val one = space(metric, t, o, maxDim, threshold)
+          val two = space(metric, t, o, maxDim, threshold, wide = true)
+          val a = ForestColumns.columns(one, 1)
+          val b = ForestColumns.columns(two, 1)
           TestResult.foreach(1 to maxDim) { d =>
-            firstDifference(split(d).toSeq, whole(d).toSeq).aka(s"$name, $t, $o, degree $d") must beNone
+            // the index is the same in both; the one-word key holds the block above it
+            val oneWord = a.keys(d).map(key => (one.block(key), one.index(key)))
+            val twoWord = b.keys(d).indices.map(i => (b.blocks(d)(i), two.index(b.keys(d)(i))))
+            firstDifference(twoWord, oneWord.toSeq).aka(s"$name, $t, $o, degree $d") must beNone
           }
         }
       }
@@ -145,21 +185,23 @@ class ParallelForestColumnsSpec extends Specification:
 
     "equal the run that lists the simplices, in every combination, over F_17, F_3 and F_2, on one thread and several" in
       TestResult.foreach(Seq(17, 3, 2)) { p =>
-        TestResult.foreach(inputs) { (name, metric, maxDim, threshold) =>
-          TestResult.foreach(combinations) { (t, o) =>
-            val listed = space(metric, t, o, maxDim, threshold, p, forest = false)
-            val forest = space(metric, t, o, maxDim, threshold, p)
-            val expected = summary(listed, run(listed, 1, 1))
-            val one = summary(forest, run(forest, 1, 1))
-            val several = summary(forest, run(forest, 3, 4))
-            val label = s"$name, $t, $o, p = $p"
-            (same(one._1, expected._1).aka(s"$label: bars and cocycles") must beNone)
-              .and(same(one._2, expected._2).aka(s"$label: essential") must beNone)
-              .and(same(one._3, expected._3).aka(s"$label: additions") must beNone)
-              .and(same(one._4, expected._4).aka(s"$label: columns left") must beNone)
-              .and(same(several._1, expected._1).aka(s"$label: bars and cocycles, 3 threads") must beNone)
-              .and(same(several._2, expected._2).aka(s"$label: essential, 3 threads") must beNone)
-              .and(same(several._4, expected._4).aka(s"$label: columns left, 3 threads") must beNone)
+        TestResult.foreach(Seq(false, true)) { wide =>
+          TestResult.foreach(inputs) { (name, metric, maxDim, threshold) =>
+            TestResult.foreach(combinations) { (t, o) =>
+              val listed = space(metric, t, o, maxDim, threshold, p, forest = false, wide = wide)
+              val forest = space(metric, t, o, maxDim, threshold, p, wide = wide)
+              val expected = summary(listed, run(listed, 1, 1))
+              val one = summary(forest, run(forest, 1, 1))
+              val several = summary(forest, run(forest, 3, 4))
+              val label = s"$name, $t, $o, p = $p, wide = $wide"
+              (same(one._1, expected._1).aka(s"$label: bars and cocycles") must beNone)
+                .and(same(one._2, expected._2).aka(s"$label: essential") must beNone)
+                .and(same(one._3, expected._3).aka(s"$label: additions") must beNone)
+                .and(same(one._4, expected._4).aka(s"$label: columns left") must beNone)
+                .and(same(several._1, expected._1).aka(s"$label: bars and cocycles, 3 threads") must beNone)
+                .and(same(several._2, expected._2).aka(s"$label: essential, 3 threads") must beNone)
+                .and(same(several._4, expected._4).aka(s"$label: columns left, 3 threads") must beNone)
+            }
           }
         }
       }

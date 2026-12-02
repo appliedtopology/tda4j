@@ -221,7 +221,7 @@ tag.
 The suite runs three times for a release made this way: once in `sbt release`, once for the pull request, once in the
 merge queue. Pushing the branch starts nothing (the Test and Lint workflows run on pull requests, the merge queue and
 pushes to `scala` only), and the push to `scala` that follows the merge skips the build jobs when the queue has passed that
-very commit, which it does for every merge through the queue.
+very commit (it waits for the queue's run if that is still going).
 
 **Do not run `sbt release` twice for the same version** — `sonaRelease` on an already-released coordinate
 will fail, and a duplicate tag push is rejected by git. If a step fails partway (e.g. `sonaRelease` rejected

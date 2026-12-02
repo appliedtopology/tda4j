@@ -39,7 +39,9 @@ private[tda4j] object RankedNeighbours:
     RankedNeighbours(start, vertex, rank)
 
 /** The cofacets of one column of a coboundary matrix, taken one at a time in the filtration order, times a coefficient,
-  * from a key `startKey` on (exclusive).
+  * from a key `startKey` of block `startBlock` on (exclusive; `startBlock` -1 and `startKey` `Long.MinValue` for none).
+  * With two-word keys (`Space.wide`) a key names the simplex but does not hold its block, so the stream keeps the block
+  * of its current cofacet beside the key (`headBlock`), and the order is by block, then key.
   *
   * A cofacet `sigma + u` is completed by the last of the edges from `u` to `sigma`, which gives its block. The cofacets
   * in the column's own block (`u` in the lune of `sigma`) come first, ordered by `u`; the others follow, one to a
@@ -54,12 +56,13 @@ private[tda4j] final class CofacetStream(
   val vs: Array[Int],
   blockSigma: Int,
   factor: Int,
-  startKey: Long
+  startKey: Long,
+  startBlock: Int
 ):
   import CofacetStream.*
   private val k = vs.length
   private val p = space.p
-  private val startBlock: Int = if startKey == Long.MinValue then -1 else space.block(startKey)
+  private val wide = space.wide
   // The index of `sigma + u`, with `u` after `pp` of the vertices of `sigma`: lower(pp) + C(u, pp + 1) + upper(pp).
   private val lower = new Array[Long](k + 1)
   private val upper = new Array[Long](k + 1)
@@ -73,8 +76,15 @@ private[tda4j] final class CofacetStream(
   /** The state: `Bound` (the head is a lower bound, the lune is not computed), `InStep`, `Out` or `Done`. */
   var phase: Int = Bound
 
-  /** The key of the current cofacet, or, in the `Bound` phase, a key no larger than any of the stream's. */
+  /** The key of the current cofacet, or, in the `Bound` phase, a key no larger than any of the stream's (with two-word
+    * keys: -1, below every key of the block).
+    */
   var headKey: Long = 0L
+
+  /** The block of the current cofacet (the column's own block while `Bound`); read only with two-word keys, whose keys
+    * do not hold it.
+    */
+  var headBlock: Int = 0
 
   /** The coefficient of the current cofacet in the working column (the sign times the factor, mod p). */
   var headCoef: Int = 0
@@ -88,7 +98,9 @@ private[tda4j] final class CofacetStream(
     while i >= 0 do
       upper(i) = upper(i + 1) + space.binom(i + 2)(vs(i))
       i -= 1
-    if startBlock <= blockSigma then headKey = blockSigma.toLong << space.bits
+    if startBlock <= blockSigma then
+      headKey = if wide then -1L else blockSigma.toLong << space.bits
+      headBlock = blockSigma
     else startOut()
   }
 
@@ -99,6 +111,10 @@ private[tda4j] final class CofacetStream(
   private inline def keyOf(block: Int, u: Int, pp: Int): Long =
     space.key(block, lower(pp) + space.binom(pp + 1)(u) + upper(pp))
   private inline def coefOf(pp: Int): Int = if (pp & 1) == 0 then factor else (p - factor) % p
+
+  // Whether a cofacet of this block and key comes after the start: a one-word key holds its block.
+  private inline def afterStart(block: Int, key: Long): Boolean =
+    if wide then block > startBlock || block == startBlock && key > startKey else key > startKey
 
   /** Computes the lune and moves to the first cofacet of the column's own block after the start, or beyond them. */
   def expand(): Unit =
@@ -127,7 +143,7 @@ private[tda4j] final class CofacetStream(
           i += 1
         if ok then
           val key = keyOf(blockSigma, u, pp)
-          if key > startKey then
+          if afterStart(blockSigma, key) then
             if count == keys.length then
               keys = java.util.Arrays.copyOf(keys, 2 * count)
               coefs = java.util.Arrays.copyOf(coefs, 2 * count)
@@ -142,6 +158,7 @@ private[tda4j] final class CofacetStream(
       inAt = 0
       phase = InStep
       headKey = keys(0)
+      headBlock = blockSigma
       headCoef = coefs(0)
       // `inKeys` is read up to `count`: keep the length in the array
       if count < keys.length then
@@ -234,8 +251,9 @@ private[tda4j] final class CofacetStream(
             var pp = 0
             while pp < k && vs(pp) < u do pp += 1
             val key = keyOf(bestRank + 1, u, pp)
-            if key > startKey then
+            if afterStart(bestRank + 1, key) then
               headKey = key
+              headBlock = bestRank + 1
               headCoef = coefOf(pp)
               found = true
 
@@ -247,16 +265,21 @@ private[tda4j] object CofacetStream:
 
 /** A working column as a set of [[CofacetStream]]s in a binary heap by the key of their current cofacets: the column is
   * their sum, and its pivot is the smallest key whose coefficients do not cancel. Nothing is generated beyond the
-  * entries the reduction asks for.
+  * entries the reduction asks for. With two-word keys (`wide`) a key does not hold its block: the heap keeps each
+  * stream's block beside its key and orders by block, then key, and `pivotBlock` is the pivot's block.
   */
-private[tda4j] final class StreamColumn(p: Int):
+private[tda4j] final class StreamColumn(p: Int, wide: Boolean = false):
   private var keys = new Array[Long](16)
+  private var blocks: Array[Int] = if wide then new Array[Int](16) else null
   private var items = new Array[CofacetStream](16)
   private var stack = new Array[Int](16)
   var size = 0
 
   /** The coefficient of the pivot `pivot()` last returned. */
   var pivotCoefficient = 0
+
+  /** The block of the pivot `pivot()` last returned (two-word keys only: a one-word key holds its block). */
+  var pivotBlock = -1
 
   def clear(): Unit =
     var i = 0
@@ -267,16 +290,21 @@ private[tda4j] final class StreamColumn(p: Int):
 
   // A bound comes before a cofacet of the same key, so that the lune is computed before a key is summed.
   private inline def before(i: Int, j: Int): Boolean =
-    keys(i) < keys(j) || keys(i) == keys(j) && items(i).isBound && !items(j).isBound
+    if wide then
+      blocks(i) < blocks(j) || blocks(i) == blocks(j) &&
+      (keys(i) < keys(j) || keys(i) == keys(j) && items(i).isBound && !items(j).isBound)
+    else keys(i) < keys(j) || keys(i) == keys(j) && items(i).isBound && !items(j).isBound
 
   def add(stream: CofacetStream): Unit =
     if stream.alive then
       if size == keys.length then
         keys = java.util.Arrays.copyOf(keys, 2 * size)
         items = java.util.Arrays.copyOf(items, 2 * size)
+        if wide then blocks = java.util.Arrays.copyOf(blocks, 2 * size)
       var i = size
       size += 1
       keys(i) = stream.headKey
+      if wide then blocks(i) = stream.headBlock
       items(i) = stream
       while i > 0 && before(i, (i - 1) / 2) do
         swap(i, (i - 1) / 2)
@@ -286,6 +314,10 @@ private[tda4j] final class StreamColumn(p: Int):
     val k = keys(i)
     keys(i) = keys(j)
     keys(j) = k
+    if wide then
+      val b = blocks(i)
+      blocks(i) = blocks(j)
+      blocks(j) = b
     val s = items(i)
     items(i) = items(j)
     items(j) = s
@@ -295,6 +327,7 @@ private[tda4j] final class StreamColumn(p: Int):
     size -= 1
     if size > 0 then
       keys(0) = keys(size)
+      if wide then blocks(0) = blocks(size)
       items(0) = items(size)
       items(size) = null
       var i = 0
@@ -311,7 +344,8 @@ private[tda4j] final class StreamColumn(p: Int):
     else items(0) = null
     top
 
-  // Moves every stream whose current cofacet has this key to its next one.
+  // Moves every stream whose current cofacet has this key to its next one. (Equal keys are one simplex, so one block,
+  // also with two-word keys.)
   private def advanceKey(key: Long): Unit =
     while size > 0 && keys(0) == key do
       val s = pop()
@@ -348,6 +382,7 @@ private[tda4j] final class StreamColumn(p: Int):
         val sum = (total % p).toInt
         if sum != 0 then
           pivotCoefficient = sum
+          if wide then pivotBlock = blocks(0)
           result = key
         else advanceKey(key)
     result
@@ -366,10 +401,12 @@ private[tda4j] final class StreamColumn(p: Int):
       i += 1
 
 /** Sums of `factor * value` over keys mod p, in open addressing over primitive arrays: the reduction column `V` of a
-  * column, from the columns it added.
+  * column, from the columns it added. With two-word keys (`wide`) each key's block is kept beside it, as the key does
+  * not hold it.
   */
-private[tda4j] final class ModMap(p: Int):
+private[tda4j] final class ModMap(p: Int, wide: Boolean = false):
   private var keys = Array.fill(64)(-1L)
+  private var blocks: Array[Int] = if wide then new Array[Int](64) else null
   private var values = new Array[Int](64)
   private var count = 0
 
@@ -384,29 +421,33 @@ private[tda4j] final class ModMap(p: Int):
     while ks(s) != -1L && ks(s) != key do s = (s + 1) & mask
     s
 
-  def add(key: Long, delta: Int): Unit =
+  /** Adds `delta` at `key`, whose block is `block` (read only for two-word keys). */
+  def add(key: Long, block: Int, delta: Int): Unit =
     if 4 * (count + 1) > 3 * keys.length then grow()
     val s = slot(key, keys)
     if keys(s) == -1L then
       keys(s) = key
+      if wide then blocks(s) = block
       values(s) = delta % p
       count += 1
     else values(s) = ((values(s).toLong + delta) % p).toInt
 
   private def grow(): Unit =
-    val (oldKeys, oldValues) = (keys, values)
+    val (oldKeys, oldBlocks, oldValues) = (keys, blocks, values)
     keys = Array.fill(2 * oldKeys.length)(-1L)
+    if wide then blocks = new Array[Int](2 * oldKeys.length)
     values = new Array[Int](2 * oldKeys.length)
     var i = 0
     while i < oldKeys.length do
       if oldKeys(i) != -1L then
         val s = slot(oldKeys(i), keys)
         keys(s) = oldKeys(i)
+        if wide then blocks(s) = oldBlocks(i)
         values(s) = oldValues(i)
       i += 1
 
-  /** The entries with a non-zero value: keys and values. */
-  def nonZero(): (Array[Long], Array[Int]) =
+  /** The entries with a non-zero value: keys, values and (two-word keys only, else `null`) blocks. */
+  def nonZero(): (Array[Long], Array[Int], Array[Int]) =
     var m = 0
     var i = 0
     while i < keys.length do
@@ -414,12 +455,14 @@ private[tda4j] final class ModMap(p: Int):
       i += 1
     val ks = new Array[Long](m)
     val vs = new Array[Int](m)
+    val bs = if wide then new Array[Int](m) else null
     m = 0
     i = 0
     while i < keys.length do
       if keys(i) != -1L && values(i) != 0 then
         ks(m) = keys(i)
         vs(m) = values(i)
+        if wide then bs(m) = blocks(i)
         m += 1
       i += 1
-    (ks, vs)
+    (ks, vs, bs)

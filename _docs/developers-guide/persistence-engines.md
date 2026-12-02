@@ -236,9 +236,11 @@ never visited. A working column is a set of `CofacetStream`s: the cofacets of on
 its own block first (ordered by the added vertex), then one to a block in the order of the edge that completes them, found by
 walking the neighbour lists of its vertices (sorted by edge rank) together and only as far as the reduction asks. A reduced
 column is stored as the column `V` of what was added to it, and its reduced column is the coboundary of that. Both are on by
-default (`Space.forestColumns`, `Space.streams`); with either off the engine does what it did before, and the specs hold the
-two equal pair for pair, addition for addition and cocycle for cocycle (`ParallelCofacetStreamsSpec`,
-`ParallelForestColumnsSpec`). A run that keeps its pairs, which is what cycles need, lists the simplices, because the
+default (`Space.forestColumns`, `Space.streams`), with one-word and two-word keys alike (a key is two words when the block
+and the combinatorial index need more than 63 bits together, as for 4,096 points to degree 3 and up: the index stays one `Long`
+and the block is carried beside it, and the order is by block, then key); with either off the engine does what it did before,
+and the specs hold the two equal pair for pair, addition for addition and cocycle for cocycle, in both layouts
+(`ParallelCofacetStreamsSpec`, `ParallelForestColumnsSpec`). A run that keeps its pairs, which is what cycles need, lists the simplices, because the
 pairing must hold the apparent pairs.
 
 ## 5. `CellularCohomologyEngine` — generic cohomology, for every cell type
