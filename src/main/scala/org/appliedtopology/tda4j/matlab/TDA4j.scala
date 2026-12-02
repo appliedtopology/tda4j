@@ -1911,13 +1911,13 @@ object TDA4j:
     if smallerFirst && !parallelFits then
       throw new IllegalArgumentException(
         "option 'blockOrder' = smaller-index-first runs on the block-parallel engine, which needs complex=vr, field=Z, " +
-          "includeZeroLength=false, edgeCollapse=false, a prime up to 46000 and fewer than 46341 points whose simplex " +
+          "includeZeroLength=false, edgeCollapse=false, a prime up to 10^6 and fewer than 46341 points whose simplex " +
           s"indices fit 63 bits (got ${metricSpace.size} points, maxDimension $maxDimension, prime $prime)"
       )
     if parallelRequested && !parallelFits then
       throw new IllegalArgumentException(
-        "engine=parallel-ripser needs complex=vr, field=Z, includeZeroLength=false, edgeCollapse=false, a prime up " +
-          s"to 46000 and fewer than 46341 points whose simplex indices fit 63 bits (got ${metricSpace.size} points, " +
+        "engine=parallel-ripser needs complex=vr, field=Z, includeZeroLength=false, edgeCollapse=false, a prime " +
+          s"up to 10^6 and fewer than 46341 points whose simplex indices fit 63 bits (got ${metricSpace.size} points, " +
           s"maxDimension $maxDimension, prime $prime); use engine=ripser"
       )
     if parallelFits && (parallelRequested || (!userOpts.contains("engine") && (Parallel.threads > 1 || smallerFirst)))

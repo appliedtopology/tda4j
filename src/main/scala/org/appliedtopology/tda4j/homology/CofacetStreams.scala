@@ -391,7 +391,7 @@ private[tda4j] final class ModMap(p: Int):
       keys(s) = key
       values(s) = delta % p
       count += 1
-    else values(s) = (values(s) + delta) % p
+    else values(s) = ((values(s).toLong + delta) % p).toInt
 
   private def grow(): Unit =
     val (oldKeys, oldValues) = (keys, values)
