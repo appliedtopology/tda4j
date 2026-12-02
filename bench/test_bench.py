@@ -2644,6 +2644,15 @@ class ResumeTests(unittest.TestCase):
         calls, _ = self.run_resumed(rows, tools=("a",), fields="2", resume=False)
         self.assertEqual(calls, [(2, "a")])
 
+    def test_a_missing_tool_runs_again(self):
+        """`missing` says the tool was not there when the earlier run began (an unbuilt classpath, an uninstalled
+        binary); a resumed run, which may be the one after the fix, must not take it for a finished result."""
+        rows = [result_row("pts", "a"), result_row("pts", "a", "warm", median="1"),
+                result_row("pts", "b", mode="-", status="missing")]
+        calls, kept = self.run_resumed(rows, tools=("a", "b"), fields="2")
+        self.assertEqual(calls, [(2, "b")], "a is finished and is skipped; b was only missing and runs")
+        self.assertEqual([r["status"] for r in kept], ["ok", "ok"], "the stale missing row is gone")
+
     def test_resuming_where_nothing_ran_runs_everything(self):
         calls, _ = self.run_resumed(None, tools=("a", "b"), fields="2")
         self.assertEqual(calls, [(2, "a"), (2, "b")])
