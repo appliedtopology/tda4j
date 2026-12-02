@@ -310,7 +310,7 @@ reductions then run in order, one death dimension to a thread). Keys of one dime
 ascend with age, which is the order `Involution` is given, reversed. Cycles need one-word keys; two-word keys give
 cocycles only. `computeAllRepresentatives` forces the chains before returning (cocycles on all threads).
 `Engine.Auto` chooses the engine when `Parallel.threads > 1`, the input is a Vietoris-Rips metric space, there is no
-`includeZeroLength`, and `ParallelRipser.supports` (a prime up to 46,000, indices that fit 63
+`includeZeroLength`, and `ParallelRipser.supports` (a prime up to 1,000,000, indices that fit 63
 bits). Edge ranks are a dense `n x n` table up to `DenseRankLimit` (4,096) points and sorted neighbour lists above it, so memory
 follows the edges within the threshold. The edge list comes from the space's `neighbourListsWithin`: a Euclidean cloud above the distance cache (`MaxCachedPoints`, 8,192 points) answers with one vantage-point-tree query per point on all threads, and the lists, and the longest edge the verb reads off them, are those of the pass over all pairs bit for bit; where a query would measure more than a quarter of the points (a threshold that keeps most pairs), or for any other space, the `n`-squared pass builds them. `Persistence`'s `threads` option runs the call in `Parallel.withThreads(n)` (a fork-join pool of that size on the
 JVM, none in JavaScript), and the lazy chains keep the count they were made under (`Parallel.limit`, `Parallel.limited`).

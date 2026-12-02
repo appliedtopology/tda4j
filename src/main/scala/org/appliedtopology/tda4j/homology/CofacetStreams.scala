@@ -430,7 +430,7 @@ private[tda4j] final class ModMap(p: Int, wide: Boolean = false):
       if wide then blocks(s) = block
       values(s) = delta % p
       count += 1
-    else values(s) = (values(s) + delta) % p
+    else values(s) = ((values(s).toLong + delta) % p).toInt
 
   private def grow(): Unit =
     val (oldKeys, oldBlocks, oldValues) = (keys, blocks, values)

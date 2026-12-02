@@ -270,8 +270,32 @@ class ParallelPackedCohomologySpec extends Specification with ScalaCheck:
         .and(bars.count(_._1 == 1) must beGreaterThan(0))
     }
 
+    // Above 46340 an Int product of two residues overflows; above InverseTableLimit the inverse is not a table.
+    "invert every residue by the Euclidean algorithm, up to 2^31 - 1" in {
+      val rng = scala.util.Random(5)
+      TestResult.foreach(Seq(17, 65537, 2147483629, Int.MaxValue)) { p =>
+        val samples = Seq(1, 2, p - 1, p - 2, p / 2) ++ Seq.fill(300)(1 + rng.nextInt(p - 1))
+        samples.filter(a => a >= 1 && a < p).map(a => ParallelPackedCohomology.euclidInverse(a, p).toLong * a % p) must
+          contain(be_==(1L)).forall
+      }
+    }
+
+    "give the same bars at a prime near 2^31 as at 999983, sequentially and in parallel" in {
+      val rng = scala.util.Random(8)
+      val cloud = EuclideanMetricSpace(Array.fill(25)(Array(rng.nextDouble(), rng.nextDouble())))
+      // generic points have no torsion, so the bars do not depend on the prime: the reference (a table of p entries
+      // inside FiniteField) runs only up to 10^6
+      val reference = reduce(space(cloud, 2, Double.PositiveInfinity, 999983), 1, 1).bars
+      TestResult.foreach(Seq(2147483647, 2147483629)) { p =>
+        val sp = space(cloud, 2, Double.PositiveInfinity, p)
+        val sequential = reduce(sp, 1, 1).bars
+        (firstDifference(sequential, reference) must beNone)
+          .and(firstDifference(reduce(sp, 3, 4).bars, sequential) must beNone)
+      }
+    }
+
     "keep cocycles whose coboundary is the reduced column" in
-      TestResult.foreach(Seq(17, 3)) { p =>
+      TestResult.foreach(Seq(17, 3, 65537, 1048583, 2147483629, 2147483647)) { p =>
         cocyclesValid(grid, p)
           .and(cocyclesValid(grid, p, wide = true))
           .and(cocyclesValid(integerMetric(9, 7L), p, wide = true))

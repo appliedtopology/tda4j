@@ -113,7 +113,7 @@ object Persistence:
     *     in degree 2 and up on Vietoris-Rips and Čech complexes, which have many cells of the top dimension.
     *   - `Naive`: the reference algorithm, one cell at a time. Cycles or cocycles.
     *   - `ParallelRipser`: Ripser's reduction cut into blocks that run on every processor, for the Vietoris-Rips
-    *     complex of points or a metric space with `Z/p` coefficients (p a prime up to 46,000), and bars of positive
+    *     complex of points or a metric space with `Z/p` coefficients (p a prime up to 1,000,000), and bars of positive
     *     length only. `Auto` chooses it instead of `Ripser` when there is more than one thread and it applies. Cocycles
     *     are native; cycles cost one more (sequential) reduction. Its representatives are computed when first read
     *     unless `computeAllRepresentatives` is true (the default). On JavaScript it runs on its one thread. It ranks
@@ -325,7 +325,7 @@ object Persistence:
           require(
             ParallelRipser.supports(ms.size, maxDimension, characteristic, cycles),
             s"Persistence: engine = ParallelRipser cannot take ${ms.size} points to degree $maxDimension over " +
-              s"Z/$characteristic${if cycles then " with cycles" else ""} (a prime up to 46,000 and simplex " +
+              s"Z/$characteristic${if cycles then " with cycles" else ""} (a prime up to 1,000,000 and simplex " +
               "indices that fit 63 bits); use Engine.Ripser"
           )
           import coefficients.given
