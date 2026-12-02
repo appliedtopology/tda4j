@@ -21,43 +21,69 @@ import scala.collection.mutable
   */
 // Restricted: a public top-level `ForestColumns` would join every user's `import org.appliedtopology.tda4j.*`.
 private[tda4j] object ForestColumns:
-  /** Whether the columns of `space` can be found this way: one-word keys, the dense table of edge ranks (the bit matrix
-    * has `n^2` bits, a quarter of a megabyte at 1,024 points and two at 4,096), and apparent pairs found from the
-    * block's edge (Ripser's way is the other path's own check).
+  /** Whether the columns of `space` can be found this way: the dense table of edge ranks (the bit matrix has `n^2`
+    * bits, a quarter of a megabyte at 1,024 points and two at 4,096), and apparent pairs found from the block's edge
+    * (Ripser's way is the other path's own check). Two-word keys (`Space.wide`) are found too, with their blocks.
     */
   def applies(space: ParallelPackedCohomology.Space): Boolean =
-    !space.wide && !space.sparseRanks && !space.ripserApparent && space.maxDim >= 1
+    !space.sparseRanks && !space.ripserApparent && space.maxDim >= 1
+
+  /** The columns of each degree `1 .. maxDim` (index 0 is unused): `keys(d)` ascending, which is the filtration order,
+    * oldest first, and for two-word keys (`Space.wide`) `blocks(d)` beside it, ordered by block and then by key (else
+    * `blocks` is `null`).
+    */
+  class Found(val keys: Array[Array[Long]], val blocks: Array[Array[Int]])
 
   /** The keys of the columns of each degree `1 .. maxDim`, ascending (the filtration order, oldest first): index 0 is
     * unused. Apparent pairs and their minimal children are not among them, and the columns cleared by a pivot of the
-    * degree below are.
+    * degree below are. With two-word keys, the keys are in the order of `compute(..).blocks` (by block, then key).
     */
-  def compute(
+  def compute(space: ParallelPackedCohomology.Space, threads: Int, splitAt: Int = 4096): Array[Array[Long]] =
+    columns(space, threads, splitAt).keys
+
+  /** `compute`, with the blocks of two-word keys. */
+  def columns(
     space: ParallelPackedCohomology.Space,
     threads: Int,
     // Fewer edges than this are one task: each task builds the adjacency of its first edge, which costs one pass.
     splitAt: Int = 4096
-  ): Array[Array[Long]] =
+  ): Found =
     val edges = space.edgeA.length
+    val wide = space.wide
     val tasks = if threads <= 1 || edges < splitAt then 1 else math.min(edges, threads * 4)
-    val parts = new Array[Array[Array[Long]]](tasks)
+    val parts = new Array[Found](tasks)
     val run = (t: Int) =>
       parts(t) = sweep(space, (t.toLong * edges / tasks).toInt, ((t + 1).toLong * edges / tasks).toInt)
     if tasks == 1 then run(0) else Parallel.tasks(tasks)(run)
-    Array.tabulate(space.maxDim + 1) { d =>
-      if d == 0 then Array.emptyLongArray
-      else
-        val merged = new Array[Long](parts.map(_(d).length).sum)
-        var at = 0
-        for part <- parts do
-          System.arraycopy(part(d), 0, merged, at, part(d).length)
-          at += part(d).length
-        java.util.Arrays.sort(merged)
-        merged
-    }
+    val keys = new Array[Array[Long]](space.maxDim + 1)
+    val blocks = if wide then new Array[Array[Int]](space.maxDim + 1) else null
+    keys(0) = Array.emptyLongArray
+    if wide then blocks(0) = Array.emptyIntArray
+    var d = 1
+    while d <= space.maxDim do
+      val merged = new Array[Long](parts.map(_.keys(d).length).sum)
+      val mergedBlocks = if wide then new Array[Int](merged.length) else null
+      var at = 0
+      for part <- parts do
+        System.arraycopy(part.keys(d), 0, merged, at, part.keys(d).length)
+        if wide then System.arraycopy(part.blocks(d), 0, mergedBlocks, at, part.keys(d).length)
+        at += part.keys(d).length
+      if wide then
+        // The tasks cover consecutive ranges of edges and a task emits by edge, so the blocks ascend: sort each run.
+        var from = 0
+        while from < merged.length do
+          var until = from + 1
+          while until < merged.length && mergedBlocks(until) == mergedBlocks(from) do until += 1
+          java.util.Arrays.sort(merged, from, until)
+          from = until
+        blocks(d) = mergedBlocks
+      else java.util.Arrays.sort(merged)
+      keys(d) = merged
+      d += 1
+    Found(keys, blocks)
 
   // The columns of the steps of the edges of rank `from` until `until`, by degree.
-  private def sweep(space: ParallelPackedCohomology.Space, from: Int, until: Int): Array[Array[Long]] =
+  private def sweep(space: ParallelPackedCohomology.Space, from: Int, until: Int): Found =
     import space.*
     val words = (n + 63) >>> 6
     val adj = new Array[Long](n * words)
@@ -70,6 +96,8 @@ private[tda4j] object ForestColumns:
       join(q)
       q += 1
     val out = Array.fill(maxDim + 1)(mutable.ArrayBuilder.ofLong())
+    // The blocks of the keys, for two-word keys only.
+    val outBlocks = if wide then Array.fill(maxDim + 1)(mutable.ArrayBuilder.ofInt()) else null
     // The candidates for children of the node at depth t: the common neighbours, in the lune graph, of its residual
     // vertices that precede all of them.
     val sets = Array.fill(maxDim + 1)(new Array[Long](words))
@@ -117,6 +145,7 @@ private[tda4j] object ForestColumns:
         add(residual(j))
         j += 1
       out(degree) += key(block, indexOf(vs, size))
+      if wide then outBlocks(degree) += block
     // The node with `t` residual vertices, whose candidate set `sets(t)` is not empty.
     def node(t: Int, a: Int, b: Int, block: Int): Unit =
       val candidates = sets(t)
@@ -162,7 +191,12 @@ private[tda4j] object ForestColumns:
         vs(0) = a
         vs(1) = b
         out(1) += key(r + 1, indexOf(vs, 2))
+        if wide then outBlocks(1) += r + 1
       else if maxDim >= 2 then node(0, a, b, r + 1)
       join(r)
       r += 1
-    Array.tabulate(maxDim + 1)(d => if d == 0 then Array.emptyLongArray else out(d).result())
+    Found(
+      Array.tabulate(maxDim + 1)(d => if d == 0 then Array.emptyLongArray else out(d).result()),
+      if wide then Array.tabulate(maxDim + 1)(d => if d == 0 then Array.emptyIntArray else outBlocks(d).result())
+      else null
+    )

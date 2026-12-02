@@ -1,3 +1,4 @@
+import com.typesafe.tools.mima.core.{DirectMissingMethodProblem, ProblemFilters}
 import org.scalajs.linker.interface.{ModuleInitializer, ModuleSplitStyle, OutputPatterns}
 
 // One library, two platforms. `tda4j` is the JVM build (artifact `tda4j_3`), `tda4jJS` the Scala.js build (artifact
@@ -211,6 +212,18 @@ val jvmSettings: Seq[Setting[?]] = Seq(
   mimaPreviousArtifacts := mimaBaselineVersions(version.value, releaseTags(checkout.value))
     .map(v => organization.value %% name.value % v)
     .toSet,
+  // Deliberate breaks inside the 0.7 series (each is also a line under Breaking in the changelog).
+  mimaBinaryIssueFilters ++= Seq(
+    // `ParallelRipser` runs its forest columns and cofacet streams with two-word keys too, so a stream is told the block
+    // of the key it starts after, and an `Owner` keeps the blocks of its V column's keys: one more constructor parameter
+    // each. `CofacetStream` is `private[tda4j]` machinery that escapes only through `Deferred.streamsOf_=`.
+    ProblemFilters.exclude[DirectMissingMethodProblem](
+      "org.appliedtopology.tda4j.CofacetStream.this"
+    ),
+    ProblemFilters.exclude[DirectMissingMethodProblem](
+      "org.appliedtopology.tda4j.ParallelPackedCohomology#Owner.this"
+    )
+  ),
   // Tutorial pages are tests: every `_docs/tutorials/*.md` with a "## The whole script" section has that section's first
   // `scala` fence copied into a generated `object <Page>Script` (package `tutorial`), which `src/test/.../tutorial/*Spec`
   // asserts on -- the page's code and the code the test runs are one and the same text. The page's narrative
@@ -400,6 +413,5 @@ lazy val root = (project in file("."))
     Test / unmanagedResourceDirectories := Nil
   )
 
-// No `mimaBinaryIssueFilters`: 0.7.0 starts a fresh series, whose baseline is empty (see mimaBaselineVersions). A
-// deliberate break INSIDE a series is a commented `ProblemFilters.exclude` entry in `jvmSettings`, and a line under
-// Breaking in the changelog.
+// `mimaBinaryIssueFilters` is in `jvmSettings`: an entry there is a deliberate break since 0.7.0, with a comment saying
+// why and a line under Breaking in the changelog (see mimaBaselineVersions).
