@@ -1083,7 +1083,8 @@ def resume_state(runs_csv):
     """What a resumed run keeps of an interrupted one's runs.csv: the (case, p, tool) groups that finished, which it
     skips, and the timeouts and out-of-memory runs among them, which still stop the later fields and the slower
     variants. A group is finished once it has a warm row or a cold row that did not end ok (a failure, a timeout or
-    `unsupported` has no warm row); one that stopped after its cold row is dropped from the file and rerun. Returns
+    `unsupported` has no warm row); one that stopped after its cold row is dropped from the file and rerun, and so is a
+    `missing` one (a tool that was not installed, or whose classpath did not exist, when the earlier run began). Returns
     (done, timed_out, gave_up), the last two as `run` keeps them."""
     with open(runs_csv, newline="") as f:
         rows = list(csv.DictReader(f))
@@ -1094,6 +1095,8 @@ def resume_state(runs_csv):
     for key, rs in groups.items():
         modes = {r["mode"]: r for r in rs}
         cold = modes.get("cold") or modes.get("-")
+        if cold is not None and cold["status"] == "missing" and "warm" not in modes:
+            continue  # a fact about the machine at that time, not a result: the tool may be installed now, so it runs again
         if "warm" in modes or (cold is not None and cold["status"] != "ok"):
             done.add(key)
             if cold is not None and cold["status"] in ("timeout", "oom") and not cold["reason"].startswith("not run"):

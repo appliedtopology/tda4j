@@ -349,7 +349,7 @@ setup_tda4j() {
   # `tda4j` is the JVM build (the project matrix also has `tda4jJS`; the root only aggregates).
   (cd "$REPO" && sbt "tda4j/Test/compile" "export tda4j/Test/fullClasspath") > "$TOOLS/sbt-export.log" 2>&1 \
     || { tail -40 "$TOOLS/sbt-export.log"; exit 1; }
-  # sbt 2 prints the classpath with ${OUT}/${CSR_CACHE} placeholders and content hashes; resolve them, and use
+  # sbt 2 prints the classpath with ${OUT}/${CSR_CACHE}/${SBT_BOOT} placeholders and content hashes; resolve them, and use
   # the class directories rather than the packaged jars.
   "$VENV/bin/python" - "$REPO" "$TOOLS/sbt-export.log" "$TOOLS/tda4j.classpath" <<'PY'
 import os, re, sys, glob
@@ -366,12 +366,15 @@ csr = os.environ.get("COURSIER_CACHE") or next(
     (p for p in [os.path.expanduser("~/.cache/coursier/v1"), os.path.expanduser("~/Library/Caches/Coursier/v1")]
      if os.path.isdir(p)), os.path.expanduser("~/.cache/coursier/v1"))
 out = os.path.join(repo, "target", "out")
+# sbt 2.1 takes the Scala library from its boot directory (${SBT_BOOT}/scala-3.9.0/lib/scala-library.jar); SBT_BOOT names it
+# where it is not ~/.sbt/boot
+boot = os.environ.get("SBT_BOOT") or os.path.expanduser("~/.sbt/boot")
 scala_dirs = sorted(glob.glob(os.path.join(out, "jvm", "scala-*", "tda4j")))
 cp = []
 for e in entries:
     e = e.strip()
     e = re.sub(r'>sha256-.*$', '', e)
-    e = e.replace("${CSR_CACHE}", csr).replace("${OUT}", out)
+    e = e.replace("${CSR_CACHE}", csr).replace("${OUT}", out).replace("${SBT_BOOT}", boot)
     if not e or "tda4j_3-" in os.path.basename(e):
         continue
     cp.append(e)
@@ -379,7 +382,8 @@ target = [d for d in scala_dirs if os.path.isdir(os.path.join(d, "test-classes")
 if not target: sys.exit("no compiled classes under " + out)
 cp = [os.path.join(target[-1], "classes"), os.path.join(target[-1], "test-classes")] + cp
 missing = [p for p in cp if not os.path.exists(p)]
-if missing: sys.exit("classpath entries not found: " + ", ".join(missing[:5]))
+if missing: sys.exit("classpath entries not found: " + ", ".join(missing[:5]) +
+                     " (a ${SBT_BOOT} entry is under the directory sbt boots from, ~/.sbt/boot unless SBT_BOOT names another)")
 open(dest, "w").write(os.pathsep.join(cp))
 print(f"classpath: {len(cp)} entries -> {dest}")
 PY
