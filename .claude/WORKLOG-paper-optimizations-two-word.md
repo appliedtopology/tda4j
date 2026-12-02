@@ -1,5 +1,7 @@
 # Forest columns and cofacet streams with two-word keys (2026-12-02)
 
+PR #373; what it leaves open: #372.
+
 Request (Mikael, relaying a benchmark of the edge-block paper's patches on a 64 x 64 lattice): TDA4j was not faster there (546 s
 against 581 s), because the patch (`WORKLOG-paper-optimizations.md`) applied only where a simplex key fits one 64-bit word, and
 4,096 points to degree 4 need more. Can the optimizations also run with the two-word keys? Timings below are local (4 cores,
