@@ -454,12 +454,14 @@ object ParallelPackedCohomology:
     // Inverses: a table up to `InverseTableLimit` (one lookup in the inner loop), the extended Euclidean algorithm in
     // Long above it (a table of p entries would not fit for p near 2^31; the inverse is needed once per column added).
     require(p <= MaxPrime, s"ParallelPackedCohomology: coefficients are Ints, so p <= $MaxPrime, got $p")
-    private val inverseTable: Array[Int] =
-      if p > InverseTableLimit then null
+
+    /** The inverse of each residue, as a table; empty above `InverseTableLimit` (use `inverseOf`). */
+    val inverse: Array[Int] =
+      if p > InverseTableLimit then Array.emptyIntArray
       else Array.tabulate(p)(a => if a == 0 then 0 else euclidInverse(a, p))
 
     /** The inverse of `a` mod `p` (`a` in `1 until p`); 0 for 0. */
-    def inverse(a: Int): Int = if inverseTable != null then inverseTable(a) else euclidInverse(a, p)
+    def inverseOf(a: Int): Int = if p > InverseTableLimit then euclidInverse(a, p) else inverse(a)
 
     /** A one-word key's block; a two-word key carries its block beside it. */
     def block(key: Long): Int =
@@ -1000,7 +1002,7 @@ object ParallelPackedCohomology:
     val p = space.p
     val a = s.heap.topCoefficient
     if owner.keys != null then
-      val f = ((p - a).toLong * space.inverse(owner.coefs(0)) % p).toInt
+      val f = ((p - a).toLong * space.inverseOf(owner.coefs(0)) % p).toInt
       var i = 0
       val blocks = owner.blocks
       while i < owner.keys.length do
@@ -1015,7 +1017,7 @@ object ParallelPackedCohomology:
       while i < count do
         if s.cofKey(i) == row then lead = s.cofCoef(i)
         i += 1
-      val f = ((p - a).toLong * space.inverse(lead) % p).toInt
+      val f = ((p - a).toLong * space.inverseOf(lead) % p).toInt
       i = 0
       while i < count do
         s.heap.push(s.cofKey(i), s.cofBlock(i), (s.cofCoef(i).toLong * f % p).toInt)
@@ -1101,7 +1103,7 @@ object ParallelPackedCohomology:
             result = row
             s.rowBlock = rowBlock
           else
-            val f = ((p - s.col.pivotCoefficient).toLong * space.inverse(owner.lead) % p).toInt
+            val f = ((p - s.col.pivotCoefficient).toLong * space.inverseOf(owner.lead) % p).toInt
             s.col.cancel(row)
             if owner.vKeys == null then s.col.add(streamOf(space, owner.column, owner.columnBlock, k, f, row))
             else
