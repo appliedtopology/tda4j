@@ -425,8 +425,10 @@ object ParallelPackedCohomology:
     /** Whether the smaller combinatorial index is the older one (`BlockOrder.SmallerIndexFirst`). */
     val smallerFirst: Boolean = blockOrder == BlockOrder.SmallerIndexFirst
 
-    /** Whether a working column is a set of cofacet streams: one-word keys and apparent pairs from the block's edge. */
-    val byStreams: Boolean = streams && !wide && !ripserApparent
+    /** Whether a working column is a set of cofacet streams: apparent pairs from the block's edge (one-word or two-word
+      * keys alike).
+      */
+    val byStreams: Boolean = streams && !ripserApparent
 
     /** The neighbours of every vertex by the rank of their edges, which the streams walk (made when first needed). */
     lazy val rankedNeighbours: RankedNeighbours = RankedNeighbours.of(this)
@@ -572,10 +574,11 @@ object ParallelPackedCohomology:
     val pivotBlock: Int = -1,
     // With cofacet streams, the reduced column is not stored: it is the coboundary of the column `V` of what was added
     // to it (`vKeys`, `vCoefs`; `null` when nothing was, then V is the column alone), and `lead` is its coefficient at
-    // the pivot.
+    // the pivot. `vBlocks` holds the blocks of `vKeys`, for two-word keys only.
     val vKeys: Array[Long] = null,
     val vCoefs: Array[Int] = null,
-    val lead: Int = 0
+    val lead: Int = 0,
+    val vBlocks: Array[Int] = null
   )
 
   /** A column whose pivot left its unit: its working column (`blocks` as in `Owner`) and its reduction log so far. */
@@ -623,7 +626,7 @@ object ParallelPackedCohomology:
     val cofBlock = new Array[Int](space.n)
     val cofCoef = new Array[Int](space.n)
     val heap = Heap(space.wide, space.bits)
-    val col = StreamColumn(space.p)
+    val col = StreamColumn(space.p, space.wide)
     var added = 0
     var rowBlock = -1 // the block of the pivot `run` returned last
     // The coefficient of a row in the coboundary of its apparent facet, as `apparentFacet` last found it.
@@ -1045,11 +1048,20 @@ object ParallelPackedCohomology:
           if log != null then log.add(owner.column, f)
     result
 
-  // A stream of the cofacets of `column` (size k), times `factor`, from the key `start` on (exclusive).
-  private def streamOf(space: Space, column: Long, columnBlock: Int, k: Int, factor: Int, start: Long): CofacetStream =
+  // A stream of the cofacets of `column` (size k), times `factor`, from the key `start`, of block `startBlock`, on
+  // (exclusive).
+  private def streamOf(
+    space: Space,
+    column: Long,
+    columnBlock: Int,
+    k: Int,
+    factor: Int,
+    start: Long,
+    startBlock: Int
+  ): CofacetStream =
     val vs = new Array[Int](k)
     space.decode(space.index(column), k, vs)
-    CofacetStream(space, vs, columnBlock, factor, start)
+    CofacetStream(space, vs, columnBlock, factor, start, startBlock)
 
   // `run` on cofacet streams: the working column is the sum of the streams, the pivot its smallest non-cancelling key.
   // To cancel an owned pivot, the owner's reduced column, the coboundary of its V column, is added as one stream for
@@ -1072,7 +1084,7 @@ object ParallelPackedCohomology:
       val row = s.col.pivot()
       if row < 0 then result = -1L
       else
-        val rowBlock = space.block(row)
+        val rowBlock = if space.wide then s.col.pivotBlock else space.block(row)
         if rowBlock > highBlock then result = DEFER
         else
           val known = lookup(row, rowBlock)
@@ -1087,13 +1099,14 @@ object ParallelPackedCohomology:
           else
             val f = (p - s.col.pivotCoefficient) * space.inverse(owner.lead) % p
             s.col.cancel(row)
-            if owner.vKeys == null then s.col.add(streamOf(space, owner.column, owner.columnBlock, k, f, row))
+            if owner.vKeys == null then s.col.add(streamOf(space, owner.column, owner.columnBlock, k, f, row, rowBlock))
             else
               var i = 0
               while i < owner.vKeys.length do
                 val factor = f * owner.vCoefs(i) % p
                 if factor != 0 then
-                  s.col.add(streamOf(space, owner.vKeys(i), space.block(owner.vKeys(i)), k, factor, row))
+                  val vBlock = if space.wide then owner.vBlocks(i) else space.block(owner.vKeys(i))
+                  s.col.add(streamOf(space, owner.vKeys(i), vBlock, k, factor, row, rowBlock))
                 i += 1
             s.noteAdded(owner, f)
             s.added += 1
@@ -1105,20 +1118,20 @@ object ParallelPackedCohomology:
     val lead = s.col.pivotCoefficient
     if s.nAdded == 0 then Owner(column, columnBlock, null, null, null, rowBlock, null, null, lead)
     else
-      val v = ModMap(space.p)
-      v.add(column, 1)
+      val v = ModMap(space.p, space.wide)
+      v.add(column, columnBlock, 1)
       var i = 0
       while i < s.nAdded do
         val (o, f) = (s.addedOwners(i), s.addedFactors(i))
-        if o.vKeys == null then v.add(o.column, f)
+        if o.vKeys == null then v.add(o.column, o.columnBlock, f)
         else
           var j = 0
           while j < o.vKeys.length do
-            v.add(o.vKeys(j), f * o.vCoefs(j) % space.p)
+            v.add(o.vKeys(j), if space.wide then o.vBlocks(j) else 0, f * o.vCoefs(j) % space.p)
             j += 1
         i += 1
-      val (ks, cs) = v.nonZero()
-      Owner(column, columnBlock, null, null, null, rowBlock, ks, cs, lead)
+      val (ks, cs, bs) = v.nonZero()
+      Owner(column, columnBlock, null, null, null, rowBlock, ks, cs, lead, bs)
 
   // The tasks run one after the other when `threads` is 1, else on the threads `Parallel` has here.
   private def parallel(threads: Int, tasks: Int)(body: Int => Unit): Unit =
@@ -1258,17 +1271,19 @@ object ParallelPackedCohomology:
     // the columns are neither apparent nor the minimal child of an apparent pair. The pairs of the apparent simplices are
     // not found, so a run that keeps its pairs lists the simplices.
     val byForest = forestColumns && !keepPairs && ForestColumns.applies(space)
-    val forestOf: Array[Array[Long]] =
+    val forestOf: ForestColumns.Found =
       if byForest then
         val started = System.nanoTime()
-        val found = ForestColumns.compute(space, threads)
+        val found = ForestColumns.columns(space, threads)
         assembleNanos = System.nanoTime() - started
         found
       else null
     val byStreams = space.byStreams
     for d <- 0 to maxDim do
       val k = d + 1
-      if byForest && d > 0 then level = forestOf(d)
+      if byForest && d > 0 then
+        level = forestOf.keys(d)
+        if wide then levelBlocks = forestOf.blocks(d)
       val isCleared = (c: Long) => java.util.Arrays.binarySearch(cleared, c) >= 0
       val stats = Stats(d, level.length, cleared.length)
       stats.nanosAssemble = assembleNanos
@@ -1310,7 +1325,7 @@ object ParallelPackedCohomology:
             else if byStreams then
               s.col.clear()
               s.nAdded = 0
-              s.col.add(streamOf(space, column, blk, k, 1, Long.MinValue))
+              s.col.add(streamOf(space, column, blk, k, 1, Long.MinValue, -1))
               s.added = 0
               val log = if cocycles then Log() else null
               val row = runStreams(space, s, k, lookup, unit.highBlock, log)

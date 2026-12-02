@@ -53,8 +53,12 @@ on tie-heavy input, is nil on generic input, and is within noise for `ParallelRi
   forest and stream results, `WORKLOG-paper-optimizations.md`). `Space.forestColumns` finds the columns of a degree without listing
   its simplices: the leaves of the forest that are not minimal children, in one depth-first pass per step over an adjacency bit
   matrix that grows with the edges (vertex order: label order for `SmallerIndexFirst`, reversed for `LargerIndexFirst`). It applies
-  with one-word keys, dense ranks and apparent pairs from the block's edge, and not when the run keeps its pairs (cycles need the
-  zero-length apparent pairs as pivots). `Space.streams` keeps a working column as lazy `CofacetStream`s in a heap (the cofacets of
+  with dense ranks and apparent pairs from the block's edge, and not when the run keeps its pairs (cycles need the
+  zero-length apparent pairs as pivots). **Two-word keys** (`Space.wide`: block and index together need more than 63 bits, as at
+  4,096 points to degree 3 and up; the index itself is still one 63-bit `Long`, the 126-bit index is the sequential engine's) are
+  covered: the block travels beside the key in `ForestColumns.Found.blocks`, in `StreamColumn` (heap order is block, then key),
+  in `CofacetStream.headBlock`/`startBlock` and in `Owner.vBlocks`, and the specs run every check with `forceWide` too
+  (`WORKLOG-paper-optimizations-two-word.md`). `Space.streams` keeps a working column as lazy `CofacetStream`s in a heap (the cofacets of
   a column in filtration order, by walking the neighbour lists sorted by edge rank), so a reduced column is stored as its `V`
   (`Owner.vKeys`, `lead`), never as `R`: read `R` as the coboundary of the cocycle (`coboundaryOf`), or from a `streams = false` run.
   The reduction is term for term the heap run's (pairs, logs, additions, cocycles: `ParallelCofacetStreamsSpec`, mutation-checked;
