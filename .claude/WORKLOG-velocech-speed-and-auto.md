@@ -65,7 +65,9 @@ different `complex`, never `Auto`'s to choose) it is the user's call; the table 
 | Gaussian R^8, R^12 | 0.47, 1.0 s | not built | Velocech |
 
 Cech stream (cohomology engine), 300 points: 3.0-3.4 s (gauss, sphere, R^2-R^8), 5.4-7.1 s (torus); Velocech 0.02-0.08 s.
-Unverified: Scala.js timings (the specs pass there), memory at 20,000 points (the table is 7 n^2 bytes, 2.8 GB).
+Scala.js (node, fast link, same clouds, same bar counts as the JVM): about twice the JVM time (1,000 Gaussian points: R^3 0.57 s
+against 0.29 s, R^6 0.76 against 0.35, R^8 1.17 against 0.48; 300 points 0.06-0.11 s). Unverified: memory at 20,000 points (the table
+is 7 n^2 bytes, 2.8 GB).
 
 ## Still open
 
