@@ -268,18 +268,6 @@ object Velocech:
         lists(a) = vals
       lists(a)
 
-    /** The position of `b` in the list of `a`: how many points are listed before it. */
-    private def rankIn(a: Int, b: Int): Int =
-      val list = listOf(a)
-      val target = d2(id(a, b))
-      var lo = 0
-      var hi = list.length - 1
-      while lo < hi do
-        val mid = (lo + hi) >>> 1
-        val v = d2(id(a, list(mid)))
-        if v < target || (v == target && list(mid) < b) then lo = mid + 1 else hi = mid
-      lo
-
     /** Sorts `vals` by (`keys`, `vals`) ascending, `keys` along. */
     private def sortPairs(keys: Array[Double], vals: Array[Int], len: Int): Unit =
       var srcK = keys
@@ -321,20 +309,32 @@ object Velocech:
       val known = witness(e)
       if known != Unknown then known else computeWitness(e)
 
+    /** A point strictly inside the ball on the edge is listed before `b` in the list of `a` and before `a` in the list
+      * of `b`: the two lists are read side by side until one of them reaches its edge's other end, so the work is twice
+      * the shorter of the two prefixes and no position has to be looked up.
+      */
     private def computeWitness(e: Int): Int =
       val b = edgeB(e)
       val a = e - tri(b)
       val dab = d2(e)
-      val (ra, rb) = (rankIn(a, b), rankIn(b, a))
-      val (list, limit) = if ra <= rb then (listOf(a), ra) else (listOf(b), rb)
+      val (la, lb) = (listOf(a), listOf(b))
       var found = -1
       var i = 0
-      while found < 0 && i < limit do
-        val q = list(i)
-        val s = d2(id(a, q)) + d2(id(b, q))
-        if s < dab * (1 - Tol) then found = q
-        else if s <= dab * (1 + Tol) then tied = true
-        i += 1
+      var reached = false
+      while found < 0 && !reached do
+        val qa = la(i)
+        val qb = lb(i)
+        if qa == b || qb == a then reached = true
+        else
+          var s = d2(id(a, qa)) + d2(id(b, qa))
+          if s < dab * (1 - Tol) then found = qa
+          else
+            if s <= dab * (1 + Tol) then tied = true
+            if qb != qa then
+              s = d2(id(a, qb)) + d2(id(b, qb))
+              if s < dab * (1 - Tol) then found = qb
+              else if s <= dab * (1 + Tol) then tied = true
+          i += 1
       witness(e) = found.toShort
       found
 
@@ -347,6 +347,19 @@ object Velocech:
 
     private val store = mutable.HashMap.empty[Int, Col]
 
+    /** An upper bound, rounded up to a `Float`, on `deadGrade` of each edge, kept for the edges the run has been
+      * through (infinity for the others). The true value never grows as columns are stored, so a bound taken earlier
+      * stays an upper bound; a crowded edge whose two shorter edges are bounded by its own grade needs no search.
+      */
+    private val bound = new Array[Float](pairs)
+    java.util.Arrays.fill(bound, Float.PositiveInfinity)
+
+    private def roundUp(x: Double): Float =
+      val f = x.toFloat
+      if f.toDouble >= x then f else math.nextUp(f)
+
+    private def boundOf(e: Int): Double = if witness(e) == MstEdge then 0.0 else bound(e).toDouble
+
     private def triangleIndex(a: Int, b: Int, c: Int): Long =
       val (x, y, z) =
         if a < b then if b < c then (a, b, c) else if a < c then (a, c, b) else (c, a, b)
@@ -354,6 +367,44 @@ object Velocech:
         else if b < c then (b, c, a)
         else (c, b, a)
       (x.toLong * n + y) * n + z
+
+    /** The triangles met so far, by number: open addressing on non-negative longs, which a boxed set would not stay
+      * small enough for.
+      */
+    private final class LongSet:
+      private var table = new Array[Long](1024)
+      private var count = 0
+      java.util.Arrays.fill(table, -1L)
+
+      private def slot(key: Long, size: Int): Int =
+        var h = key * -7046029254386353131L
+        h ^= h >>> 32
+        (h.toInt) & (size - 1)
+
+      def contains(key: Long): Boolean =
+        var i = slot(key, table.length)
+        while table(i) != -1L && table(i) != key do i = (i + 1) & (table.length - 1)
+        table(i) == key
+
+      def add(key: Long): Unit =
+        if 2 * (count + 1) > table.length then grow()
+        var i = slot(key, table.length)
+        while table(i) != -1L && table(i) != key do i = (i + 1) & (table.length - 1)
+        if table(i) == -1L then
+          table(i) = key
+          count += 1
+
+      private def grow(): Unit =
+        val old = table
+        table = new Array[Long](old.length * 2)
+        java.util.Arrays.fill(table, -1L)
+        var k = 0
+        while k < old.length do
+          if old(k) != -1L then
+            var i = slot(old(k), table.length)
+            while table(i) != -1L do i = (i + 1) & (table.length - 1)
+            table(i) = old(k)
+          k += 1
 
     /** The heap of a working column: the entries by edge, the later edge (longer, then larger number) first. */
     private final class Heap:
@@ -532,6 +583,26 @@ object Velocech:
           eliminateStored(sc, c)
       largest
 
+    /** `deadGrade(e)`, and the bound it gives for the edges that are to come. */
+    private def searchedGrade(e: Int): Double =
+      val g = deadGrade(e)
+      bound(e) = if g == Double.PositiveInfinity then Float.PositiveInfinity else roundUp(g)
+      g
+
+    /** `deadGrade(e)` of an edge of grade `grade`, or `grade` itself when the bounds show that nothing but `e` takes
+      * part: a crowded edge reduces to the two other edges of its triangle, which are shorter.
+      */
+    private def untilOf(e: Int, grade: Double): Double =
+      val w = witnessOf(e)
+      if w >= 0 then
+        val b = edgeB(e)
+        val a = e - tri(b)
+        if boundOf(id(a, w)) <= grade && boundOf(id(b, w)) <= grade then
+          bound(e) = roundUp(grade)
+          grade
+        else searchedGrade(e)
+      else searchedGrade(e)
+
     /** Reduces the boundary of the (not obtuse) triangle `x < y < z` and stores what is new; whether it stored. */
     private def processTriangle(x: Int, y: Int, z: Int, grade: Double): Boolean =
       work.clear()
@@ -633,12 +704,12 @@ object Velocech:
           i += 1
         e += 1
       sortPairs(keys, vals, count)
-      val seen = mutable.HashSet.empty[Long]
+      val seen = new LongSet
       var k = 0
       while k < count do
         val rho = vals(k)
         val gradeRho = math.sqrt(d2(rho))
-        var until = deadGrade(rho)
+        var until = untilOf(rho, gradeRho)
         checkTies()
         if until > gradeRho then
           val b = edgeB(rho)
@@ -653,8 +724,12 @@ object Velocech:
               if c != b then
                 val key = triangleIndex(a, b, c)
                 if !seen.contains(key) then
-                  val (x, y, z) = sorted(a, b, c)
-                  val (sxy, sxz, syz) = (d2(id(x, y)), d2(id(x, z)), d2(id(y, z)))
+                  val x = math.min(a, math.min(b, c))
+                  val z = math.max(a, math.max(b, c))
+                  val y = a + b + c - x - z
+                  val sxy = d2(id(x, y))
+                  val sxz = d2(id(x, z))
+                  val syz = d2(id(y, z))
                   var big = sxy
                   var rest = sxz + syz
                   if sxz > big then
@@ -667,8 +742,8 @@ object Velocech:
                     // triangle's circumdiameter can round down to that edge's own value: its faces come first.
                     val grade = math.max(triangleDiameter(sxy, sxz, syz), math.nextUp(math.sqrt(big)))
                     if grade < until && grade <= maxDiameter then
-                      seen += key
-                      if processTriangle(x, y, z, grade) then until = deadGrade(rho)
+                      seen.add(key)
+                      if processTriangle(x, y, z, grade) then until = searchedGrade(rho)
               checkTies()
               j += 1
         k += 1
