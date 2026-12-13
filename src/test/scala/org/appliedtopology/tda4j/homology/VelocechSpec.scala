@@ -123,6 +123,31 @@ class VelocechSpec extends mutable.Specification:
     failures must beEmpty
   }
 
+  // Points on a surface in a higher-dimensional space: past the spacing of the sample almost every triangle has a point
+  // inside its ball, and such a triangle is left out of the reduction because it cannot end a class.
+  "clouds on a surface, where most triangles have a point inside their ball" >> {
+    val rng = new scala.util.Random(21)
+    def noisy(x: Double) = x + 0.02 * rng.nextGaussian()
+    val torus = Array.fill(TestPlatform.perPlatform(jvm = 70, js = 40)) {
+      val (a, b) = (rng.nextDouble() * 2 * math.Pi, rng.nextDouble() * 2 * math.Pi)
+      Array(noisy(math.cos(a)), noisy(math.sin(a)), noisy(math.cos(b)), noisy(math.sin(b)))
+    }
+    val sphere = Array.fill(TestPlatform.perPlatform(jvm = 60, js = 35)) {
+      val v = Array.fill(4)(rng.nextGaussian())
+      val norm = math.sqrt(v.map(x => x * x).sum)
+      v.map(_ / norm)
+    }
+    val plane = Array.fill(TestPlatform.perPlatform(jvm = 60, js = 35))(
+      Array(rng.nextDouble(), rng.nextDouble(), 0.0, 0.0, 0.0)
+    )
+    val failures = for
+      (name, points) <- Seq("torus in R^4" -> torus, "sphere in R^4" -> sphere, "plane in R^5" -> plane)
+      p <- Seq(2, 17)
+      message <- agrees(points, p)
+    yield s"$name: $message"
+    failures must beEmpty
+  }
+
   // Degenerate positions: ties in lengths, points on the boundary of a diametral ball, cocircular and cospherical
   // sets, duplicates, collinear points. The algorithm's own argument assumes general position; the engine must not.
   private val degenerate: Seq[(String, Array[Array[Double]])] =

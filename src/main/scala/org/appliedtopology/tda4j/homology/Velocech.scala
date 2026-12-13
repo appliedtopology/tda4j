@@ -91,13 +91,15 @@ object Velocech:
       val solver = new Solver(used, points, prime, maxDiameter, maxDimension, relative != 0)
       try Some(solver.solve())
       catch case _: Solver.Degenerate => None
-    val perturbations = Seq(0.0, 1e-9, 1e-8, 1e-7)
+    // A move leaves a near-tie within `Tol` of an edge or a ball with a small chance, and a lattice has thousands of
+    // them to avoid, so the sizes come round again with other draws.
+    val perturbations = Seq(0.0, 1e-9, 1e-8, 1e-7, 1e-9, 1e-8, 1e-7)
     perturbations.iterator.zipWithIndex
       .map((relative, i) => attempt(relative, 20261213L + i))
       .collectFirst { case Some(done) => done }
       .getOrElse(
         throw new Velocech.DegenerateInput(
-          "Velocech: the points stayed degenerate when moved by a relative 1e-7; use Engine.Cohomology"
+          "Velocech: the points stayed degenerate when moved by a relative 1e-9 to 1e-7; use Engine.Cohomology"
         )
       )
 
@@ -386,18 +388,16 @@ object Velocech:
         h ^= h >>> 32
         (h.toInt) & (size - 1)
 
-      def contains(key: Long): Boolean =
-        var i = slot(key, table.length)
-        while table(i) != -1L && table(i) != key do i = (i + 1) & (table.length - 1)
-        table(i) == key
-
-      def add(key: Long): Unit =
+      /** Adds `key`; whether it was not there. */
+      def add(key: Long): Boolean =
         if 2 * (count + 1) > table.length then grow()
         var i = slot(key, table.length)
         while table(i) != -1L && table(i) != key do i = (i + 1) & (table.length - 1)
         if table(i) == -1L then
           table(i) = key
           count += 1
+          true
+        else false
 
       private def grow(): Unit =
         val old = table
@@ -596,6 +596,37 @@ object Velocech:
           eliminateStored(sc, c)
       largest
 
+    /** How many of the points nearest to a vertex of a triangle are tried for lying inside its ball. */
+    private val Probe = 6
+
+    /** Whether one of the `Probe` points nearest to the vertex `x` of the acute triangle `x y z` lies strictly inside
+      * its circumscribed ball. Such a triangle is the facet of a tetrahedron of its own value and no other facet of
+      * that one is as late, so the two are an apparent pair: the triangle's column reduces to zero, ends no class and
+      * need not be reduced. Not finding a point proves nothing, and a triangle that is crowded after all is only a
+      * column of work. (A distance from a point `q` to the circumcentre is
+      * `sum u_i |q v_i|^2 - sum u_i u_j |v_i v_j|^2` for the barycentric coordinates `u` of the circumcentre, so no
+      * coordinates are read.)
+      */
+    private def crowdedTriangle(x: Int, y: Int, z: Int, sxy: Double, sxz: Double, syz: Double): Boolean =
+      val area16 = 2 * (sxy * sxz + sxz * syz + syz * sxy) - sxy * sxy - sxz * sxz - syz * syz
+      val lx = syz * (sxz + sxy - syz)
+      val ly = sxz * (sxy + syz - sxz)
+      val lz = sxy * (syz + sxz - sxy)
+      val sum = lx + ly + lz
+      val (ux, uy, uz) = (lx / sum, ly / sum, lz / sum)
+      val limit = syz * sxz * sxy / area16 * (1 - Tol)
+      val constant = ux * uy * sxy + ux * uz * sxz + uy * uz * syz
+      val list = listOf(x)
+      var found = false
+      var i = 0
+      val upto = math.min(Probe, list.length)
+      while !found && i < upto do
+        val q = list(i)
+        if q != y && q != z && ux * d2(id(q, x)) + uy * d2(id(q, y)) + uz * d2(id(q, z)) - constant < limit then
+          found = true
+        i += 1
+      found
+
     /** `deadGrade(e)`, and the bound it gives for the edges that are to come. */
     private def searchedGrade(e: Int): Double =
       val g = deadGrade(e)
@@ -735,27 +766,27 @@ object Velocech:
             if distance >= until || distance > maxDiameter then j = neighbours.length
             else
               if c != b then
-                val key = triangleIndex(a, b, c)
-                if !seen.contains(key) then
-                  val x = math.min(a, math.min(b, c))
-                  val z = math.max(a, math.max(b, c))
-                  val y = a + b + c - x - z
-                  val sxy = d2(id(x, y))
-                  val sxz = d2(id(x, z))
-                  val syz = d2(id(y, z))
-                  var big = sxy
-                  var rest = sxz + syz
-                  if sxz > big then
-                    big = sxz; rest = sxy + syz
-                  if syz > big then
-                    big = syz; rest = sxy + sxz
-                  if math.abs(big - rest) <= Tol * big then tied = true
-                  if big < rest then
-                    // An acute triangle's ball is strictly larger than the ball on its longest edge, but a near-right
-                    // triangle's circumdiameter can round down to that edge's own value: its faces come first.
-                    val grade = math.max(triangleDiameter(sxy, sxz, syz), math.nextUp(math.sqrt(big)))
-                    if grade < until && grade <= maxDiameter then
-                      seen.add(key)
+                val x = math.min(a, math.min(b, c))
+                val z = math.max(a, math.max(b, c))
+                val y = a + b + c - x - z
+                val sxy = d2(id(x, y))
+                val sxz = d2(id(x, z))
+                val syz = d2(id(y, z))
+                var big = sxy
+                var rest = sxz + syz
+                if sxz > big then
+                  big = sxz; rest = sxy + syz
+                if syz > big then
+                  big = syz; rest = sxy + sxz
+                if math.abs(big - rest) <= Tol * big then tied = true
+                if big < rest then
+                  // An acute triangle's ball is strictly larger than the ball on its longest edge, but a near-right
+                  // triangle's circumdiameter can round down to that edge's own value: its faces come first.
+                  val edge = math.sqrt(big)
+                  val diameter = triangleDiameter(sxy, sxz, syz)
+                  val grade = if diameter > edge then diameter else math.nextUp(edge)
+                  if grade < until && grade <= maxDiameter then
+                    if !crowdedTriangle(x, y, z, sxy, sxz, syz) && seen.add(triangleIndex(x, y, z)) then
                       if processTriangle(x, y, z, grade) then until = searchedGrade(rho)
               checkTies()
               j += 1
