@@ -97,7 +97,8 @@ val loops = diagram.longest(3)
   (1,000 Gaussian points: 0.3 s in R^5 and R^6 against 5 s and 32 s; 1,000 points on a sphere in R^4: 0.3 s against 5.5 s);
   in two and three dimensions `AlphaShapes` is faster (3,000 points in R^3: 0.5 s against 3 s), and so it is on a torus in R^4
   (1,000 points: 0.8 s against 2 s). Pass `complex = AlphaShapes` for those.
-* Memory is one number per pair of points (about `7 n^2` bytes). Points in general position (no four on a sphere,
+* Memory is one number per pair of points (about `7 n^2` bytes: 450 MB at 8,000 points, which is as far as `Auto` goes; a
+  named `Velocech` takes up to 32,767 points if the heap holds them). Points in general position (no four on a sphere,
   no two equal distances) are what the method is proved for; a cloud with ties, such as a lattice or duplicated points,
   is detected and computed on a copy moved by a relative `1e-9` to `1e-7`, with the bars valued at the original
   points. If the ties survive that, `Engine.Velocech` by name says so and `Engine.Cohomology` is the way out; `Auto`

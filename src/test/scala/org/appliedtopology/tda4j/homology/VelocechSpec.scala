@@ -393,6 +393,16 @@ class VelocechSpec extends mutable.Specification:
       (cocycles.bars.nonEmpty must beTrue)
   }
 
+  "Auto leaves a cloud above the table budget to Cohomology, a named Velocech still takes it" >> {
+    def input(n: Int): Persistence.Input[Simplex[Int]] =
+      Array.tabulate(n)(i => Array(i.toDouble, (i * 7 % 13).toDouble))
+    def applies(n: Int) = input(n).velocechApplies(Cech, Some(1), 17, false, true)
+    (applies(Velocech.AutoMaxPoints) must beTrue) and
+      (applies(Velocech.AutoMaxPoints + 1) must beFalse) and
+      (Velocech.supports(Velocech.AutoMaxPoints + 1, 17) must beTrue) and
+      (Velocech.supports(Velocech.MaxPoints + 1, 17) must beFalse)
+  }
+
   "Auto hands a cloud that Velocech finds degenerate to Cohomology, a named Velocech reports it" >> {
     val points = cloud(10, 3, 9)
     val real: Persistence.Input[Simplex[Int]] = points

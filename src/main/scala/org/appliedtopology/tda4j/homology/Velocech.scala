@@ -41,6 +41,15 @@ object Velocech:
   def supports(points: Int, prime: Int): Boolean =
     points >= 1 && points <= MaxPoints && prime >= 2 && prime < (1 << 30) && isPrime(prime)
 
+  /** The most points `Engine.Auto` hands to the engine: the tables take `7 n^2` bytes, 450 MB at this size, and the
+    * Cech stream with a small `maxFiltrationValue` can be the smaller computation beyond it. A named `Engine.Velocech`
+    * goes up to [[MaxPoints]].
+    */
+  val AutoMaxPoints: Int = 8000
+
+  /** Whether `Engine.Auto` may choose the engine: [[supports]] and at most [[AutoMaxPoints]] points. */
+  def autoSupports(points: Int, prime: Int): Boolean = points <= AutoMaxPoints && supports(points, prime)
+
   private def isPrime(p: Int): Boolean =
     p >= 2 && (2 to math.sqrt(p.toDouble).toInt).forall(p % _ != 0)
 

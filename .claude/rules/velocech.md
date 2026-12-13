@@ -12,7 +12,8 @@ paths:
 paper alone). Points only, `Z/p` (p prime below 2^30, at most 32,767 points), degrees 0 and 1, cycles, no zero-length bars.
 **`Engine.Auto` picks it** for `complex = Cech` on points when `maxDimension` is *given* as 0 or 1 (no degree asked for means
 0..2, which it does not do) and falls back to `Cohomology` on `Velocech.DegenerateInput`; the MATLAB/CLI/Python facade does the same
-when no engine is named (`velocechAuto`). Contract and the algorithm: developers guide, `persistence-engines.md` section 8.
+when no engine is named (`velocechAuto`). `Auto` stops at `Velocech.AutoMaxPoints` = 8,000 points (the tables are `7 n^2` bytes;
+beyond it a small `maxFiltrationValue` can make the Cech stream the smaller computation; a sparse table is the open part of #376). Contract and the algorithm: developers guide, `persistence-engines.md` section 8.
 
 - **Invariant**: a crowded edge `ab` (a point `w` strictly inside its diametral ball) is never a pivot; it is replaced by the
   other two edges of the triangle `abw`, which has its ball. A stored pivot that is crowded or a tree edge means a tie the

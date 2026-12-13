@@ -105,8 +105,8 @@ object Persistence:
     *   - `Auto` (default): `Ripser` for the Vietoris-Rips complex of points or a metric space (`ParallelRipser` instead
     *     when there is more than one thread and it applies), `FastCubical` for an image (or cubical grid) of dimension
     *     2 and up when cycles are asked for, `Velocech` for the Čech complex of points when `maxDimension` is given as
-    *     0 or 1 and it applies (below; it hands a degenerate cloud over to `Cohomology`), `Cohomology` for everything
-    *     else.
+    *     0 or 1 and it applies (below; up to 8,000 points, and it hands a degenerate cloud over to `Cohomology`),
+    *     `Cohomology` for everything else.
     *   - `Ripser`: Bauer's Ripser, for the Vietoris-Rips complex of points or a metric space only; the fastest there.
     *     Cycles or cocycles.
     *   - `Cohomology`: persistent cohomology of any complex. Cycles or cocycles.
@@ -420,7 +420,7 @@ object Persistence:
           cycles: Boolean
         ): Boolean =
           (complex eq Cech) && maxDimension.exists(_ <= 1) && cycles && !includeZeroLength && characteristic != 0 &&
-            points.exists(cloud => Velocech.supports(cloud.size, characteristic))
+            points.exists(cloud => Velocech.autoSupports(cloud.size, characteristic))
 
         override def velocech(
           maxDimension: Int,

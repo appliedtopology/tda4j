@@ -1983,7 +1983,9 @@ object TDA4j:
         )
       }
       val cloud =
-        points.filter(c => velocechAuto && overZ && cycles && !includeZeroLength && Velocech.supports(c.length, prime))
+        points.filter(c =>
+          velocechAuto && overZ && cycles && !includeZeroLength && Velocech.autoSupports(c.length, prime)
+        )
       cloud match
         case Some(c) =>
           try velocechCech(c, maxDimension, maxFiltrationValue, prime, cycles, includeZeroLength)
