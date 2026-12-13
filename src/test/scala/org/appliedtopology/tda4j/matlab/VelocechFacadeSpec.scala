@@ -1,0 +1,59 @@
+package org.appliedtopology.tda4j.matlab
+
+import org.appliedtopology.tda4j.SpecThrows.throwWith
+import org.specs2.mutable.Specification
+
+/** The facade's `engine=velocech`: the bars of degrees 0 and 1 of the Cech filtration, the same as `engine=cohomology`
+  * on the Cech stream, with cycles that close, and a refusal (naming the option to change) wherever the engine does not
+  * apply. The engine itself is `VelocechSpec`'s.
+  */
+class VelocechFacadeSpec extends Specification:
+  private val prime = 17
+
+  private val cloud: Array[Array[Double]] =
+    val rng = new scala.util.Random(8)
+    Array.fill(12)(Array.fill(3)(rng.nextGaussian()))
+
+  private def compute(extra: String*): PersistenceResult =
+    TDA4j.computeFromPoints(cloud, Array("complex", "cech", "minPersistence", "0", "prime", prime.toString) ++ extra)
+
+  private def bars(r: PersistenceResult): List[(Int, Double, Double)] =
+    r.toArray().toList.map(row => (row(0).toInt, row(1), row(2))).sortBy(t => (t._1, t._2, t._3))
+
+  private def sameBars(actual: List[(Int, Double, Double)], expected: List[(Int, Double, Double)]): Boolean =
+    actual.size == expected.size && actual.zip(expected).forall { case ((d1, b1, e1), (d2, b2, e2)) =>
+      d1 == d2 && math.abs(b1 - b2) < 1e-9 && (e1 == e2 || math.abs(e1 - e2) < 1e-9)
+    }
+
+  "engine=velocech" should {
+    "give the bars of the cohomology engine on the Cech stream, in degrees 0 and 1 and with no degree asked for" >> {
+      val expected = bars(compute("engine", "cohomology", "maxDimension", "1"))
+      val actual = bars(compute("engine", "velocech"))
+      sameBars(actual, expected) must beTrue
+      actual.exists(_._1 == 1) must beTrue
+    }
+    "give cycles of edges that close, one for each bar of degree 1" >> {
+      val r = compute("engine", "velocech")
+      val loops = (0 until r.size()).filter(r.dimension(_) == 1)
+      loops must not(beEmpty)
+      loops.forall { i =>
+        val net = scala.collection.mutable.Map.empty[Int, Long].withDefaultValue(0L)
+        for (edge, c) <- r.cycleVertices(i).zip(r.cycleCoefficients(i)) do
+          net(edge(0)) -= c.round
+          net(edge(1)) += c.round
+        r.cycleVertices(i).nonEmpty && net.values.forall(v => ((v % prime) + prime) % prime == 0)
+      } must beTrue
+    }
+    "stop at maxFiltrationValue, a Cech radius, as the cohomology engine does" >> {
+      val expected = bars(compute("engine", "cohomology", "maxDimension", "1", "maxFiltrationValue", "0.7"))
+      sameBars(bars(compute("engine", "velocech", "maxFiltrationValue", "0.7")), expected) must beTrue
+    }
+    "refuse what it cannot do, naming what to change" >> {
+      (compute("engine", "velocech", "maxDimension", "2") must throwWith[IllegalArgumentException]("maxDimension")) and
+        (compute("engine", "velocech", "representativeType", "cocycles") must
+          throwWith[IllegalArgumentException]("cycles")) and
+        (compute("engine", "velocech", "field", "R") must throwWith[IllegalArgumentException]("prime")) and
+        (TDA4j.computeFromPoints(cloud, Array("complex", "vr", "engine", "velocech")) must
+          throwWith[IllegalArgumentException]("complex=cech"))
+    }
+  }

@@ -62,7 +62,7 @@ private object EngineKind:
       )
     case other =>
       throw new IllegalArgumentException(
-        s"unrecognized engine '$other'; expected 'ripser', 'parallel-ripser', 'naive', 'chunks', 'cohomology', " +
+        s"unrecognized engine '$other'; expected 'ripser', 'parallel-ripser', 'velocech', 'naive', 'chunks', 'cohomology', " +
           "'fast-cubical', or 'fast-alpha'"
       )
 
@@ -1740,11 +1740,20 @@ object TDA4j:
   ): PersistenceResult =
     // `engine=parallel-ripser` is `ripser` with the block-parallel engine; the rest of this method knows `ripser`.
     val parallelRequested = userOpts.get("engine").exists(_.equalsIgnoreCase("parallel-ripser"))
-    val opts = if parallelRequested then userOpts.updated("engine", "ripser") else userOpts
+    // `engine=velocech` is `cohomology` as far as the rest of this method is concerned; it has its own branch below.
+    val velocechRequested = userOpts.get("engine").exists(_.equalsIgnoreCase("velocech"))
+    val opts =
+      if parallelRequested then userOpts.updated("engine", "ripser")
+      else if velocechRequested then userOpts.updated("engine", "cohomology")
+      else userOpts
     val complex = ComplexKind.parse(opts.getOrElse("complex", "vr"))
     if parallelRequested && complex != ComplexKind.VR then
       throw new IllegalArgumentException(
         s"engine=parallel-ripser is only offered for complex=vr -- got complex=${opts.getOrElse("complex", "vr")}"
+      )
+    if velocechRequested && complex != ComplexKind.Cech then
+      throw new IllegalArgumentException(
+        s"engine=velocech is only offered for complex=cech -- got complex=${opts.getOrElse("complex", "vr")}"
       )
 
     // Parsed BEFORE the engine default below, since complex=witness's own default depends on it (lazy behaves
@@ -1822,7 +1831,9 @@ object TDA4j:
         )
       case _ => () // Witness's own refusals already enforced inside resolveWitnessEngine above.
 
-    val maxDimension = opts.get("maxdimension").map(parseIntOption("maxDimension", _)).getOrElse(2)
+    // `velocech` computes degrees 0 and 1, so that is what it does when no degree is asked for.
+    val maxDimension =
+      opts.get("maxdimension").map(parseIntOption("maxDimension", _)).getOrElse(if velocechRequested then 1 else 2)
     val maxFiltrationValue: Option[Double] =
       opts.get("maxfiltrationvalue").map(parseDoubleOption("maxFiltrationValue", _))
     val alphaBackend = opts.getOrElse("alphabackend", "default")
@@ -1920,7 +1931,26 @@ object TDA4j:
           s"to 46000 and fewer than 46341 points whose simplex indices fit 63 bits (got ${metricSpace.size} points, " +
           s"maxDimension $maxDimension, prime $prime); use engine=ripser"
       )
-    if parallelFits && (parallelRequested || (!userOpts.contains("engine") && (Parallel.threads > 1 || smallerFirst)))
+    if velocechRequested then
+      if !overZ then
+        throw new IllegalArgumentException(
+          "engine=velocech computes over Z/p for a prime p: leave field at Z and set prime, not field=R or Q"
+        )
+      velocechCech(
+        points.getOrElse(
+          throw new IllegalArgumentException(
+            "engine=velocech requires point coordinates -- use computeFromPoints, not computeFromDistanceMatrix"
+          )
+        ),
+        maxDimension,
+        maxFiltrationValue,
+        prime,
+        cycles,
+        includeZeroLength
+      )
+    else if parallelFits && (parallelRequested || (!userOpts.contains(
+        "engine"
+      ) && (Parallel.threads > 1 || smallerFirst)))
     then parallelVR(metricSpace, maxDimension, maxFiltrationValue, prime, cycles, edgeTies, blockOrder)
     else
       dispatchByField(opts) { [C] => (toDouble: C => Double) =>
@@ -2057,6 +2087,47 @@ object TDA4j:
     import diagram.given
     val toDouble: diagram.Coefficient => Double = summon[diagram.Coefficient is Field].toDouble(_)
     val stream = vrStream(metricSpace, maxFiltrationValue, maxDimension)
+    fromBars[Simplex[Int], diagram.Coefficient](
+      diagram.bars,
+      (_, cell) => cell.underlying.toArray,
+      toDouble,
+      maxDimension,
+      () =>
+        buildBoundaryMatrix[Simplex[Int], diagram.Coefficient](
+          stream.iterator.toIndexedSeq,
+          (_, cell) => cell.underlying.toArray,
+          toDouble,
+          stream.filtrationValue
+        )
+    )
+
+  /** The bars of degrees 0 and 1 of the Cech filtration by [[Velocech]]; the boundary matrix is built from the Cech
+    * stream when it is asked for. The verb refuses what the engine cannot do (cocycles, zero-length bars, degree 2).
+    */
+  private def velocechCech(
+    points: Array[Array[Double]],
+    maxDimension: Int,
+    maxFiltrationValue: Option[Double],
+    prime: Int,
+    cycles: Boolean,
+    includeZeroLength: Boolean
+  ): PersistenceResult =
+    val diagram = Persistence(
+      points,
+      maxDimension = maxDimension,
+      maxFiltrationValue = maxFiltrationValue,
+      complex = Cech,
+      characteristic = prime,
+      engine = Persistence.Engine.Velocech,
+      representatives = if cycles then Representatives.Cycles else Representatives.Cocycles,
+      includeZeroLength = includeZeroLength
+    )
+    import diagram.given
+    val toDouble: diagram.Coefficient => Double = summon[diagram.Coefficient is Field].toDouble(_)
+    val stream = LimitedCofaceSimplexStream(
+      CechCofaceSimplexStream(EuclideanMetricSpace(points), maxFiltrationValue = maxFiltrationValue),
+      maxDimension + 1
+    )
     fromBars[Simplex[Int], diagram.Coefficient](
       diagram.bars,
       (_, cell) => cell.underlying.toArray,
