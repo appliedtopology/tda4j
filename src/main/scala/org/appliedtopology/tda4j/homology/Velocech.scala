@@ -90,7 +90,8 @@ object Velocech:
           points.map(_.map(c => c + relative * extent * (2 * rng.nextDouble() - 1)))
       val solver = new Solver(used, points, prime, maxDiameter, maxDimension, relative != 0)
       try Some(solver.solve())
-      catch case _: Solver.Degenerate => None
+      catch
+        case _: Solver.Degenerate => None
     // A move leaves a near-tie within `Tol` of an edge or a ball with a small chance, and a lattice has thousands of
     // them to avoid, so the sizes come round again with other draws.
     val perturbations = Seq(0.0, 1e-9, 1e-8, 1e-7, 1e-9, 1e-8, 1e-7)
