@@ -23,7 +23,8 @@ and the algorithm: developers guide, `persistence-engines.md` section 8.
   loop keeps every non-tree edge and `deadGrade` decides.
 - Tests: the oracle is `Engine.Cohomology` on `Cech`. A sign mutation in the boundary or in `eliminateCrowded` only shows in
   the representatives example on noisy circles (cycles are closed by the tree path by construction, so "is a cycle" cannot
-  fail; "not a boundary before the death, a boundary at it" does). AlphaShapes is NOT an oracle: it reports extra short
-  bars on near-cospherical clouds (a torus).
+  fail; "not a boundary before the death, a boundary at it" does). A Bowyer-Watson alpha complex equals Cech now
+  (#378, `WORKLOG-alpha-gabriel-tolerance.md`); Helix still differs on near-cospherical clouds at the default epsilon (#380),
+  so use Velocech or the Cech stream as the oracle for alpha there.
 - Not done: degrees 2 and up, cocycles, `Q`/reals (#377); Lemma 4.2's lower threshold, memoised expansion of crowded
-  edges (the hot spot at low ambient dimension), `Auto` choosing it (#376). AlphaShapes extra bars: #378.
+  edges (the hot spot at low ambient dimension), `Auto` choosing it (#376).

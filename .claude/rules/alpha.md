@@ -17,12 +17,12 @@ triangulation is valid on grids and the SAME for every insertion order (`BowyerW
 Betti numbers). Exactly repeated points: smallest index kept, others joined by a value-0 edge. Refuses an affine span
 above 4-D (n! expansion); never raise the cap without a different determinant. Equal to Helix within 1e-9 in general
 position. Both triangulators extend `DelaunayAlphaShapes` (faces/values/sort on flat arrays, Householder circumspheres:
-never the Gram system, it lost 5e-5 on a 4-D sliver). A Gabriel value within relative `1e-12` of its smallest coface value is set
-to it (a vertex on the sphere = the same sphere; otherwise a ~1e-16 bar that depends on the diagonal chosen).
+never the Gram system, it lost 5e-5 on a 4-D sliver). The Gabriel test is up to rounding (`GabrielTolerance`), never `epsilon`: a vertex
+inside by 1e-5 of the extent made slivers take circumradii (#378, `WORKLOG-alpha-gabriel-tolerance.md`). A Gabriel value
+within it of its smallest coface value is set to it (same sphere; else a ~1e-16 bar).
 
 `WORKLOG-alpha-complex.md`, `HANDOFF-alpha-complex.md`. `AlphaShapes(points, backend)`: `Default` → BowyerWatson
-(width <= 4) or Helix; DQP only with a radius via `prefersDQP`, or explicitly. Alpha and VR/Ripser are separate sections with minimal interaction
-(project lead's standing call). Never resurrect the ripped-out Miniball-Delaunay backend.
+(width <= 4) or Helix; DQP only with a radius via `prefersDQP`, or explicitly. Alpha and VR/Ripser are separate sections (project lead's call). Never resurrect the ripped-out Miniball-Delaunay backend.
 
 `AlphaComplexDQP` implements Carlsson & Carlsson (Sci. Rep. 14:19824, 2024), DAQP-style dual active-set QP;
 `CholeskyWorkspace` hand-rolled incremental Cholesky. Filtration values are squared radii internally; `radiusOf`

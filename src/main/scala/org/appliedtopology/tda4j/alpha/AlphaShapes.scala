@@ -961,6 +961,8 @@ abstract class DelaunayAlphaShapes(using epsilon: Epsilon) extends AlphaShapes w
         val upperValues = values(k + 1)
         // A Gabriel simplex with a coface vertex exactly on its sphere has exactly that coface's value (the same
         // sphere); computed separately the two differ in the last bits and would leave a bar of length ~1e-16.
+        // "On the sphere" is up to rounding, not up to `epsilon`: a vertex inside by a few 1e-5 of the extent makes the
+        // simplex take the coface's value, which in a sliver is far from the circumradius (WORKLOG-velocech.md, #378).
         Parallel.ranges(m, DelaunayAlphaShapes.ParallelGrain) { (from, until) =>
           var f = from
           while f < until do
@@ -977,7 +979,7 @@ abstract class DelaunayAlphaShapes(using epsilon: Epsilon) extends AlphaShapes w
                 val x = q(r) - center(f * dim + r)
                 d2 += x * x
                 r += 1
-              if math.sqrt(d2) < radius(f) - epsilon.epsilon then gabriel = false
+              if math.sqrt(d2) < radius(f) * (1 - DelaunayAlphaShapes.GabrielTolerance) then gabriel = false
               e += 1
             vals(f) = if gabriel && radius(f) < cofaceMin * (1 - 1e-12) then radius(f) else cofaceMin
             f += 1
@@ -1434,6 +1436,11 @@ open class LimitedAlphaShapesStream(helix: DelaunayAlphaShapes, maxDim: Int)
   override def homologyDegreeLimit: Option[Int] = Some(maxDim - 1)
 
 object DelaunayAlphaShapes:
+  /** How far inside a circumsphere (relative to its radius) a coface vertex may lie and still count as on it: rounding
+    * in the circumcentre, not a geometric tolerance.
+    */
+  private[tda4j] val GabrielTolerance = 1e-12
+
   /** Faces handled by one task when the flat tables are filled in parallel (about 100 microseconds of work). */
   private[tda4j] val ParallelGrain = 512
 
