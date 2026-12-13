@@ -7,7 +7,7 @@ title: Which persistence engine?
 
 All engines compute the same bars; they differ in speed, in what they accept, and in their representatives.
 `Persistence` picks one for you (`Engine.Auto`): Ripser for the Vietoris-Rips complex of points or a metric space (its
-[parallel version](#parallel-ripser) where there is more than one thread), the fast cubical engine for images of two or more dimensions, and the cohomology engine for everything else. Ripser and the
+[parallel version](#parallel-ripser) where there is more than one thread), the fast cubical engine for images of two or more dimensions, [Velocech](#velocech) for the Čech complex of points when you ask for degrees 0 and 1 only, and the cohomology engine for everything else. Ripser and the
 cohomology engine compute cohomology, which is much faster than homology in degree 2 (most cells of the top dimension
 are cleared without work).
 
@@ -21,12 +21,12 @@ an alpha complex, `Persistence` uses the cohomology engine.
 |---|---|---|---|---|
 | chunks (`CellularPersistenceInChunksEngine`) | `Chunks` / `chunks` | any stream | **cycles**, cocycles | queries at intermediate scales (`diagramAt`); degrees 0 and 1 |
 | naive (`CellularHomologyEngine`) | `Naive` / `naive` | any stream | **cycles**, cocycles | stepping through a computation, reference results |
-| cohomology (`CellularCohomologyEngine`) | `Cohomology` / `cohomology` | any stream | cycles, **cocycles** | the default for everything but Vietoris-Rips and images |
+| cohomology (`CellularCohomologyEngine`) | `Cohomology` / `cohomology` | any stream | cycles, **cocycles** | the default for everything but Vietoris-Rips, images and the Čech complex in degrees 0 and 1 |
 | Ripser (`PackedRipserCohomologyEngine`) | `Ripser` / `ripser` | a metric space | cycles, **cocycles** | Vietoris-Rips: the fastest there, and the default |
 | fast cubical (`FastCubicalHomologyEngine`) | `FastCubical` / `fast-cubical` | a cubical grid, 2-D and up | cycles | large images ([details](fast-cubical.md)) |
 | fast alpha (`FastAlphaHomologyEngine`) | MATLAB `fast-alpha` | a Helix alpha complex | cycles | large planar point clouds ([details](fast-alpha-complexes.md)) |
 | parallel Ripser | `ParallelRipser` | a metric space, `Z/p` | **cocycles**, cycles | Vietoris-Rips on several threads; what `Auto` picks there ([below](#parallel-ripser)) |
-| Velocech | `Velocech` / `velocech` | points, `Z/p` | cycles | Cech homology of points in five or more dimensions, degrees 0 and 1 ([below](#velocech)) |
+| Velocech | `Velocech` / `velocech` | points, `Z/p` | cycles | the Čech complex of points in degrees 0 and 1; what `Auto` picks there ([below](#velocech)) |
 
 What each complex allows:
 
@@ -71,7 +71,9 @@ the command line `--threads` and `--engine parallel-ripser`, and an unset engine
 triangle can end a bar only where no other point lies inside its smallest ball, and an edge is in the reduction only
 where none lies inside the ball on it as diameter, so the reduction touches a small part of the complex that
 `Cech` with the cohomology engine would list (the method of Bjerkevik, Giunti, Schenfisch and Scolamiero,
-[arXiv:2612.07128](https://arxiv.org/abs/2612.07128)). Ask for it by name; `Auto` never chooses it.
+[arXiv:2612.07128](https://arxiv.org/abs/2612.07128)). `Auto` chooses it for `complex = Cech` on points when you give
+`maxDimension` as 0 or 1 (without a `maxDimension` the degrees are 0 to 2, which it does not compute), with cycles, `Z/p`
+and bars of positive length. A cloud it cannot order (see below) is handed to the cohomology engine.
 
 ```scala 3
 import scala.language.experimental.modularity
@@ -79,23 +81,29 @@ import org.appliedtopology.tda4j.*
 
 val rng = new scala.util.Random(1)
 val points = Array.fill(200)(Array.fill(8)(rng.nextGaussian()))  // 200 points in R^8
-val diagram = Persistence(points, complex = Cech, engine = Persistence.Engine.Velocech, characteristic = 17)
+val diagram = Persistence(points, maxDimension = 1, complex = Cech, characteristic = 17)
 val loops = diagram.longest(3)
 ```
 
 * The bars are the Cech filtration's, the same as `Engine.Cohomology` on `complex = Cech`, with no `maxDimension`
-  above 1 (an unset `maxDimension` is 1 for this engine). Each degree-1 bar carries a cycle of edges that is a boundary
-  from the bar's death on, and the bar's birth edge and death triangle (`birthCell`, `deathCell`).
+  above 1 (an unset `maxDimension` is 1 for `engine = Velocech` by name). Each degree-1 bar carries a cycle of edges that
+  is a boundary from the bar's death on, and the bar's birth edge and death triangle (`birthCell`, `deathCell`).
+  The cycles are not the ones the cohomology engine derives, so a program that reads them gets other (valid) cycles.
 * It works over `Z/p` for a prime `p` below 2^30, with up to 32,767 points, and gives cycles and no cocycles. Zero-length
-  bars are dropped (`includeZeroLength = true` is an error).
-* Use it for points in five or more dimensions, where the Cech complex is far too large to list and the alpha complex
-  too slow to build. In two or three dimensions `AlphaShapes` has the same barcode and is faster, and a point cloud on a
-  low-dimensional manifold in a high-dimensional space takes longer than its size suggests.
-* Memory is one number per pair of points (about `5 n^2` bytes). Points in general position (no four on a sphere,
+  bars are dropped (`includeZeroLength = true` is an error by name, and `Auto` uses the cohomology engine for it).
+* It is far faster than the Cech stream under the cohomology engine, which lists every triangle: 300 points take 0.02 to
+  0.08 s against 3 to 7 s in two to eight dimensions, and 1,000 points still run in under four seconds up to twelve
+  dimensions (4 cores). Against the alpha complex, which has the same barcode for points, it wins from five dimensions
+  (1,000 Gaussian points: 0.3 s in R^5 and R^6 against 5 s and 32 s; 1,000 points on a sphere in R^4: 0.3 s against 5.5 s);
+  in two and three dimensions `AlphaShapes` is faster (3,000 points in R^3: 0.5 s against 3 s), and so it is on a torus in R^4
+  (1,000 points: 0.8 s against 2 s). Pass `complex = AlphaShapes` for those.
+* Memory is one number per pair of points (about `7 n^2` bytes). Points in general position (no four on a sphere,
   no two equal distances) are what the method is proved for; a cloud with ties, such as a lattice or duplicated points,
   is detected and computed on a copy moved by a relative `1e-9` to `1e-7`, with the bars valued at the original
-  points. If the ties survive that, the engine says so and `Engine.Cohomology` is the way out.
-* MATLAB and the command line take `engine=velocech` / `--engine velocech` with `complex=cech`.
+  points. If the ties survive that, `Engine.Velocech` by name says so and `Engine.Cohomology` is the way out; `Auto`
+  takes it.
+* MATLAB and the command line take `engine=velocech` / `--engine velocech` with `complex=cech`, and use it without
+  naming an engine when `maxDimension` is 0 or 1 and the field is `Z/p`.
 
 ### Equal edge lengths: `edgeTies`
 

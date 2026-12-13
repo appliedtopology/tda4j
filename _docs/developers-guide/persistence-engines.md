@@ -392,7 +392,10 @@ repair.
 ([arXiv:2612.07128](https://arxiv.org/abs/2612.07128)) for degrees 0 and 1 over `Z/p`. `Persistence.Input.velocech`
 calls it from `Engine.Velocech` and turns its bars into a `PersistenceDiagram` (cycles as `LazyChain`s, the birth edge
 and the killing triangle as the bar's cells). It reads points, not a stream, so there is no `Simplex` stream to
-compare cell for cell: `VelocechSpec` compares the bars with `Engine.Cohomology` on `Cech`.
+compare cell for cell: `VelocechSpec` compares the bars with `Engine.Cohomology` on `Cech`. `Engine.Auto` chooses it
+(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is given as 0 or 1, with cycles, `Z/p` and
+no zero-length bars, and runs `Cohomology` instead when `run` throws `Velocech.DegenerateInput`; the MATLAB facade
+makes the same choice when no engine is named.
 
 An edge is *crowded* when a point lies strictly inside the ball on it as diameter. A crowded edge `ab` with such a
 point `w` is the apparent partner of the triangle `abw`, which has the same ball, so the reduction never keeps one as a
@@ -406,22 +409,42 @@ stored has no entry that another stored column could remove), and a column that 
 when it is the earlier one and carries on with the one displaced (`processTriangle`). Degree 0 is Kruskal over the
 spanning tree. A cycle is a stored column plus the tree path that closes it (`cycleOf`).
 
+Most edges of a cloud in a few dimensions are crowded, and most acute triangles have a point inside their ball, so three
+shortcuts carry the speed; none changes a bar.
+
+* **A bound on `deadGrade` for crowded edges** (`untilOf`, `bound`). The cascade for a crowded edge only matters if it
+  reaches something alive or a column of larger grade. A crowded edge whose two shorter edges `aw`, `bw` are bounded by
+  its own grade has `deadGrade` equal to its grade and gets no search. The bound is a `Float` rounded up, set when an edge
+  is searched or shortcut: it is an upper bound at that time, and the true value only falls as columns are stored, so
+  an old bound is never too small. Skipping the search for every crowded edge is wrong, the death of some classes is
+  found only through one.
+* **Triangles with a point inside their ball are left out** (`crowdedTriangle`). An acute triangle with a point strictly
+  inside its circumscribed ball is the youngest facet of a tetrahedron of its own value, so it is positive and its column
+  reduces to zero. The test looks at the six points nearest to one vertex, from the three squared distances of each to the
+  vertices (no coordinates); a miss proves nothing and only costs a reduction. A sample of a surface in R^4 otherwise
+  reduces millions of columns for a thousand stored ones.
+* **The witness scan** reads the neighbour lists of `a` and `b` side by side up to the first of the two endpoints, because
+  a point inside the ball is before `b` in the list of `a` and before `a` in that of `b`.
+
 * **Order of equal values.** A triangle's value is the diameter of its smallest ball, as a `Double`. A nearly right
   triangle's value can round to its longest edge's, so its value is raised to the next `Double` above that edge's:
   faces precede cofaces in the comparison and not only in exact arithmetic.
 * **Ties.** The argument needs a unique order. Equal squared distances, a point on a diametral ball (within a relative
   `1e-12`), a nearly right triangle, equal values with different simplices: each sets `tied`, the run throws
   `Solver.Degenerate`, and `Velocech.run` repeats on a copy moved by a relative `1e-9`, `1e-8`, `1e-7` of the cloud's
-  extent. Values and bars are computed from the original coordinates, so a perturbation only picks a tie-break
+  extent, then once more with other draws of each size (a lattice meets a near-tie within the tolerance in one move of
+  about 3,000). Values and bars are computed from the original coordinates, so a perturbation only picks a tie-break
   that is consistent for every simplex; it cannot change a bar unless two simplices differ by less than the move.
-  Generic clouds never set `tied` and are computed as they are. After the last attempt the run refuses and names
-  `Engine.Cohomology`. `VelocechSpec` has a list of degenerate inputs and a noisy-circle input whose representatives
+  Generic clouds never set `tied` and are computed as they are. In a moved run, equal values of two triangles are the
+  rounding of two nearly right triangles on one hypotenuse and no longer a reason to retry; they are ordered by number.
+  After the last attempt the run throws `Velocech.DegenerateInput` and names `Engine.Cohomology`. `VelocechSpec` has a
+  list of degenerate inputs (cube corners in two orders among them) and a noisy-circle input whose representatives
   fail where one coefficient of a crowded column has the wrong sign.
-* **Memory** is a triangular table of squared distances (`Double`) and one `Short` per pair (tree, unknown, uncrowded,
-  or the witness point), so `5 n^2` bytes; the neighbour lists are built when an edge first needs one.
-* **Not done** (#376, #377): degrees 2 and up, cocycles, `Q` and the reals, the paper's lower threshold (its Lemma 4.2),
-  and a table of the expansion of each crowded edge into uncrowded ones, which is where the time goes on low-dimensional
-  data.
+* **Memory** is a triangular table of squared distances (`Double`), one `Short` per pair (tree, unknown, uncrowded,
+  or the witness point) and one `Float` per pair (the bound), so `7 n^2` bytes; the neighbour lists are built when an
+  edge first needs one.
+* **Not done** (#377, #376): degrees 2 and up, cocycles, `Q` and the reals, and a sparse form of the tables for a small
+  `maxFiltrationValue`.
 
 ## Harmonic chains: `HarmonicChainBarcode` and `HarmonicRepresentatives`
 
@@ -592,7 +615,8 @@ The CLI prints representatives with `--representatives` (text output only).
 
 Most callers should not choose: `Persistence(...)` with `Engine.Auto` picks
 packed Ripser for Vietoris-Rips on points, fast cubical for images (when cycles
-are asked for) and cohomology for everything else. See
+are asked for), Velocech for the Cech complex of points in degrees 0 and 1 (section 8) and cohomology for everything
+else. See
 [The public API](public-api.md). The table is for building on an engine
 directly.
 

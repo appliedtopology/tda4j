@@ -8,23 +8,39 @@ paths:
 
 # Velocech: Cech degrees 0 and 1 from the uncrowded edges
 
-`Engine.Velocech`, `Velocech.run` (`WORKLOG-velocech.md`, arXiv:2612.07128, written from the paper alone). Points only, `Z/p`
-(p prime below 2^30, at most 32,767 points), degrees 0 and 1, cycles, no zero-length bars; `Auto` never picks it. Contract
-and the algorithm: developers guide, `persistence-engines.md` section 8.
+`Engine.Velocech`, `Velocech.run` (`WORKLOG-velocech.md`, `WORKLOG-velocech-speed-and-auto.md`, arXiv:2612.07128, written from the
+paper alone). Points only, `Z/p` (p prime below 2^30, at most 32,767 points), degrees 0 and 1, cycles, no zero-length bars.
+**`Engine.Auto` picks it** for `complex = Cech` on points when `maxDimension` is *given* as 0 or 1 (no degree asked for means
+0..2, which it does not do) and falls back to `Cohomology` on `Velocech.DegenerateInput`; the MATLAB/CLI/Python facade does the same
+when no engine is named (`velocechAuto`). Contract and the algorithm: developers guide, `persistence-engines.md` section 8.
 
 - **Invariant**: a crowded edge `ab` (a point `w` strictly inside its diametral ball) is never a pivot; it is replaced by the
   other two edges of the triangle `abw`, which has its ball. A stored pivot that is crowded or a tree edge means a tie the
   run did not see: it throws `IllegalStateException` after `checkTies()`, never returns bars.
-- **Ties are not resolved, they are detected** (`tied`, relative `1e-12`) and the run repeats on a moved copy (`1e-9`, `1e-8`,
-  `1e-7` of the extent), valued on the original points. A new comparison of two values needs the same: set `tied` on a
-  near-equal pair, except an edge and an acute triangle that has it (the triangle's value is raised one `Double` above the
-  edge's, so a nearly right triangle cannot round below its own face).
-- Skipping a *crowded* edge in the outer loop is not valid in general (its class can still be alive through the cascade): the
-  loop keeps every non-tree edge and `deadGrade` decides.
+- **Crowded triangles are left out**: an acute triangle with a point strictly inside its circumscribed ball is the youngest facet
+  of a tetrahedron of its own value (the other facets are strictly smaller unless the triangle is right, which is skipped
+  already), so it is an apparent pair and positive: its column reduces to zero. `crowdedTriangle` tries `Probe` points nearest
+  to one vertex; finding none proves nothing, so a miss only costs a reduction. Without it a noisy torus in R^4 reduced 3.4M
+  columns for 1,100 stored ones. Test strictly inside by `1 - Tol`, never on the boundary.
+- **Never skip a crowded *edge* in the outer loop**: its class can still be alive through the cascade (the fuzz shows a different
+  death). The loop keeps every non-tree edge; `untilOf` shortcuts only the ones whose two shorter edges are bounded by their own
+  grade (`bound`, a `Float` rounded UP). The bound is an upper bound on `deadGrade` at the time it was taken, and the true value
+  only falls as columns are stored, so a cached bound is never too small. Do not round it down or reset it to a smaller guess.
+- **Ties are detected, not resolved** (`tied`, relative `1e-12`) and the run repeats on a moved copy (`1e-9`, `1e-8`, `1e-7` of the
+  extent, the three sizes twice with other draws), valued on the original points. A new comparison of two values needs the same:
+  set `tied` on a near-equal pair, except an edge and an acute triangle that has it (the triangle's value is raised one `Double`
+  above the edge's). In a *moved* run two triangles on one nearly right hypotenuse still round to the same value; `tie()` then
+  takes the order by number (the rounding, not the geometry) where the first attempt would refuse. Lattices, cube corners and
+  polygons in any order run (12,000 random cases, 0 refusals) and equal the oracle.
+- **Witness scan**: the lists of `a` and `b` are read side by side until one reaches its other endpoint (a point inside the ball is
+  before `b` in `a`'s list and before `a` in `b`'s); scanning one list only misses witnesses. No rank is looked up.
 - Tests: the oracle is `Engine.Cohomology` on `Cech`. A sign mutation in the boundary or in `eliminateCrowded` only shows in
   the representatives example on noisy circles (cycles are closed by the tree path by construction, so "is a cycle" cannot
-  fail; "not a boundary before the death, a boundary at it" does). A Bowyer-Watson alpha complex equals Cech now
-  (#378, `WORKLOG-alpha-gabriel-tolerance.md`); Helix still differs on near-cospherical clouds at the default epsilon (#380),
-  so use Velocech or the Cech stream as the oracle for alpha there.
-- Not done: degrees 2 and up, cocycles, `Q`/reals (#377); Lemma 4.2's lower threshold, memoised expansion of crowded
-  edges (the hot spot at low ambient dimension), `Auto` choosing it (#376).
+  fail; "not a boundary before the death, a boundary at it" does). Compare bar lists by values rounded to `1e-8` and drop bars
+  shorter than `1e-9`: a one-`ULP` difference in a birth reorders two bars sorted by `(dim, birth, death)` and looks like a
+  mismatch. Auto's choice is read from the representatives (the engines have the same bars and different cycles). A Bowyer-Watson alpha
+  complex equals Cech now (#378, `WORKLOG-alpha-gabriel-tolerance.md`); Helix still differs on near-cospherical clouds at the
+  default epsilon (#380), so use Velocech or the Cech stream as the oracle for alpha there.
+- Memory is `7 n^2` bytes (`d2` 8, `witness` 2 and `bound` 4 per pair); `Velocech.MaxPoints` is the `Short` of the witness.
+- Not done: degrees 2 and up, cocycles, `Q`/reals (#377); the paper's lower threshold and k+2 column copies (the crowded-triangle
+  test took their place and the profile no longer asks for them); a sparse form for a small `maxFiltrationValue` (#376).

@@ -82,7 +82,7 @@ for data where a `NaN` can only be a bug.
 | option | values | default |
 |---|---|---|
 | `complex` | `vr`, `alpha`, `cech`, `witness`, `dtm-rips`, `dtm-alpha`, `sparse-rips` | `vr` |
-| `engine` | `ripser`, `parallel-ripser`, `velocech`, `chunks`, `naive`, `cohomology`, `fast-cubical`, `fast-alpha` | `ripser` for `vr` and the lazy witness complex (`parallel-ripser` instead for `vr` when there are several threads and it applies, see [Threads](#threads)), `fast-cubical` for images of dimension 2 and up, `cohomology` otherwise |
+| `engine` | `ripser`, `parallel-ripser`, `velocech`, `chunks`, `naive`, `cohomology`, `fast-cubical`, `fast-alpha` | `ripser` for `vr` and the lazy witness complex (`parallel-ripser` instead for `vr` when there are several threads and it applies, see [Threads](#threads)), `fast-cubical` for images of dimension 2 and up, `velocech` for `cech` with `maxDimension` 0 or 1 over `Z/p`, `cohomology` otherwise |
 | `threads` | integer, at least 1 | all the processors; `1` is the sequential computation |
 | `representativeType` | `cycles`, `cocycles` | `cycles` (every engine gives both except `fast-cubical` and `fast-alpha`, which give cycles; `ripser` and `cohomology` compute cocycles natively and cycles a little more slowly, the others the other way round) |
 | `maxDimension` | integer | `2`: the top homological degree (for an image: its dimension) |

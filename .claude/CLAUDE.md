@@ -65,10 +65,9 @@ persistent-homology user needs is in `org.appliedtopology.tda4j` itself, so user
   `src/*/scalajs`, JVM-only in `src/*/scalajvm`, and `src/{main,test}/scala` compiles for BOTH (no JVM-only library, no
   `java.nio.file`/`java.io.File`/threads there). Seams, limits: `rules/scalajs.md`.
 - `python/` (the `tda4j` wheel, not a package): JPype over the `matlab` facade.
-- `demo/` (not a package): a SEPARATE sbt build for a talk's REPL jar, its web page and container image
-  (`demo/README.md`, `WORKLOG-demo-jar.md`, `WORKLOG-demo-release.md`, `WORKLOG-web-playground-build.md`); the root build
-  neither builds nor sees it, `release.yml` attaches the jar, `demo.yml` publishes the other two (the page's jar is cut in
-  two: `WORKLOG-demo-page-jars.md`).
+- `demo/` (not a package): a SEPARATE sbt build for a talk's REPL jar, its web page and container image (`demo/README.md`,
+  `WORKLOG-demo-*.md`, `WORKLOG-web-playground-build.md`); the root build never sees it. `release.yml` attaches the jar,
+  `demo.yml` publishes the page (its jar cut in two) and the image.
 - Tests mirror this. `src/test/scala/tda4juser/` is deliberately OUTSIDE the package: it checks what a user's code
   sees (`UserImportsSpec`, `TDAlabAloneSpec`); the `tutorial` specs and generated page scripts are INSIDE it, so only
   `sbt doc` checks that doc fences resolve from outside.
@@ -135,7 +134,7 @@ that line a plain downstream project needs nothing else, `into` conversions incl
 `longest`, `longerThan(x)`, `longerThanFraction()`, `bettiNumbers`) out. **Default: degrees 0..2, cycles**;
 `representatives = Representatives.Cycles | Cocycles` (MATLAB `representativeType`, CLI `--representative-type`).
 `Auto` = Ripser for `VietorisRips` on points/metric space, `FastCubical` for images of dimension >= 2 (cycles only),
-`Cohomology` otherwise. Every engine but the fast ones gives both kinds, the non-native one derived from its pairing
+`Velocech` for `Cech` points with `maxDimension` given as <= 1 (`rules/velocech.md`), `Cohomology` otherwise. Every engine but the fast ones gives both kinds, the non-native one derived from its pairing
 by `Involution`. The verb caps the reduction at its degree, and a truncated stream's own degree (`homologyDegreeLimit`)
 is the default for streams (`rules/engines.md`, #51; `WORKLOG-default-degree-2.md`, `WORKLOG-involution.md`).
 
