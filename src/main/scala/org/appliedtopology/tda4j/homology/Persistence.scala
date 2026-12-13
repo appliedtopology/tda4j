@@ -104,7 +104,9 @@ object Persistence:
     *
     *   - `Auto` (default): `Ripser` for the Vietoris-Rips complex of points or a metric space (`ParallelRipser` instead
     *     when there is more than one thread and it applies), `FastCubical` for an image (or cubical grid) of dimension
-    *     2 and up when cycles are asked for, `Cohomology` for everything else.
+    *     2 and up when cycles are asked for, `Velocech` for the Čech complex of points when `maxDimension` is given as
+    *     0 or 1 and it applies (below; it hands a degenerate cloud over to `Cohomology`), `Cohomology` for everything
+    *     else.
     *   - `Ripser`: Bauer's Ripser, for the Vietoris-Rips complex of points or a metric space only; the fastest there.
     *     Cycles or cocycles.
     *   - `Cohomology`: persistent cohomology of any complex. Cycles or cocycles.
@@ -220,6 +222,17 @@ object Persistence:
         "Persistence: engine = ParallelRipser computes the Vietoris-Rips complex of points or a metric space; " +
           "for this input use Engine.Chunks, Engine.Naive or Engine.Cohomology"
       )
+
+    /** Whether the Velocech engine computes the bars of this request (`Engine.Auto` chooses it over the generic engines
+      * when it does). Degrees are only `0` and `1` when `maxDimension` is given.
+      */
+    def velocechApplies(
+      complex: PointCloudComplex,
+      maxDimension: Option[Int],
+      characteristic: Int,
+      includeZeroLength: Boolean,
+      cycles: Boolean
+    ): Boolean = false
 
     /** The diagram by the Velocech engine, which reads points; only called for `Engine.Velocech`. */
     def velocech(
@@ -399,6 +412,16 @@ object Persistence:
             cycles
           )
 
+        override def velocechApplies(
+          complex: PointCloudComplex,
+          maxDimension: Option[Int],
+          characteristic: Int,
+          includeZeroLength: Boolean,
+          cycles: Boolean
+        ): Boolean =
+          (complex eq Cech) && maxDimension.exists(_ <= 1) && cycles && !includeZeroLength && characteristic != 0 &&
+            points.exists(cloud => Velocech.supports(cloud.size, characteristic))
+
         override def velocech(
           maxDimension: Int,
           maxFiltrationValue: Option[Double],
@@ -576,6 +599,8 @@ object Persistence:
           then Engine.ParallelRipser
           else Engine.Ripser
         else if cycles && input.cubicalGrid.exists(_.ambientDim >= 2) then Engine.FastCubical
+        else if input.velocechApplies(complex, requested, coefficients.characteristic, includeZeroLength, cycles) then
+          Engine.Velocech
         else Engine.Cohomology
       case other => other
     if !cycles && chosen == Engine.FastCubical then
@@ -584,6 +609,27 @@ object Persistence:
       )
     maxFiltrationValue.toOption.foreach(v => require(!v.isNaN, "Persistence: maxFiltrationValue is NaN"))
     given (CellT is OrderedCell) = input.cells
+    // The engines that build the stream: the chosen one, or `Cohomology` after `Auto`'s Velocech met a degenerate cloud.
+    def generic(streamEngine: Engine): PersistenceDiagram[CellT] =
+      val stream = input.stream(requested.getOrElse(DefaultMaxDimension), maxFiltrationValue.toOption, complex)
+      val degree = (requested, stream.homologyDegreeLimit) match
+        case (Some(k), Some(limit)) if k > limit =>
+          throw new IllegalArgumentException(
+            s"Persistence: this complex was built for degrees 0..$limit, so degree $k would be wrong; " +
+              s"build it with maxDimension = $k"
+          )
+        case (Some(k), _)        => k
+        case (None, Some(limit)) => limit
+        case (None, None)        => DefaultMaxDimension
+      compute(
+        stream,
+        degree,
+        coefficients,
+        streamEngine,
+        input.scale,
+        includeZeroLength,
+        cycles
+      )
     if chosen == Engine.ParallelRipser then
       input.parallelRipser(
         requested.getOrElse(DefaultMaxDimension),
@@ -597,7 +643,7 @@ object Persistence:
         blockOrder.getOrElse(BlockOrder.LargerIndexFirst)
       )
     else if chosen == Engine.Velocech then
-      input.velocech(
+      def velocech() = input.velocech(
         requested.getOrElse(1),
         maxFiltrationValue.toOption,
         complex,
@@ -605,6 +651,11 @@ object Persistence:
         includeZeroLength,
         cycles
       )
+      // Only `Auto` falls back: it promised the answer, where a named engine reports what it cannot do.
+      if engine == Engine.Auto then
+        try velocech()
+        catch case _: Velocech.DegenerateInput => generic(Engine.Cohomology)
+      else velocech()
     else if chosen == Engine.Ripser then
       require(
         !blockOrder.contains(BlockOrder.SmallerIndexFirst),
@@ -630,26 +681,7 @@ object Persistence:
       require(grid.ambientDim >= 2, "Persistence: engine = FastCubical needs an image of dimension 2 or more")
       fastCubical(grid, requested.getOrElse(DefaultMaxDimension), coefficients, includeZeroLength)
         .asInstanceOf[PersistenceDiagram[CellT]]
-    else
-      val stream = input.stream(requested.getOrElse(DefaultMaxDimension), maxFiltrationValue.toOption, complex)
-      val degree = (requested, stream.homologyDegreeLimit) match
-        case (Some(k), Some(limit)) if k > limit =>
-          throw new IllegalArgumentException(
-            s"Persistence: this complex was built for degrees 0..$limit, so degree $k would be wrong; " +
-              s"build it with maxDimension = $k"
-          )
-        case (Some(k), _)        => k
-        case (None, Some(limit)) => limit
-        case (None, None)        => DefaultMaxDimension
-      compute(
-        stream,
-        degree,
-        coefficients,
-        chosen,
-        input.scale,
-        includeZeroLength,
-        cycles
-      )
+    else generic(chosen)
 
   private def fastCubical(
     grid: CubicalGridStream,

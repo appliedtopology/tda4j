@@ -1834,6 +1834,11 @@ object TDA4j:
     // `velocech` computes degrees 0 and 1, so that is what it does when no degree is asked for.
     val maxDimension =
       opts.get("maxdimension").map(parseIntOption("maxDimension", _)).getOrElse(if velocechRequested then 1 else 2)
+    // With no engine named, a Cech complex of points whose degrees are asked for as 0 or 1 goes to `velocech`, as
+    // `Persistence`'s `Engine.Auto` does (the other conditions are checked where the engine is chosen below).
+    val velocechAuto =
+      !velocechRequested && !userOpts.contains("engine") && complex == ComplexKind.Cech &&
+        opts.contains("maxdimension") && maxDimension <= 1
     val maxFiltrationValue: Option[Double] =
       opts.get("maxfiltrationvalue").map(parseDoubleOption("maxFiltrationValue", _))
     val alphaBackend = opts.getOrElse("alphabackend", "default")
@@ -1953,7 +1958,7 @@ object TDA4j:
       ) && (Parallel.threads > 1 || smallerFirst)))
     then parallelVR(metricSpace, maxDimension, maxFiltrationValue, prime, cycles, edgeTies, blockOrder)
     else
-      dispatchByField(opts) { [C] => (toDouble: C => Double) =>
+      def generic() = dispatchByField(opts) { [C] => (toDouble: C => Double) =>
         computeGeneric[C](
           metricSpace,
           points,
@@ -1977,6 +1982,13 @@ object TDA4j:
           edgeTies
         )
       }
+      val cloud =
+        points.filter(c => velocechAuto && overZ && cycles && !includeZeroLength && Velocech.supports(c.length, prime))
+      cloud match
+        case Some(c) =>
+          try velocechCech(c, maxDimension, maxFiltrationValue, prime, cycles, includeZeroLength)
+          catch case _: Velocech.DegenerateInput => generic()
+        case None => generic()
 
   private def dispatchRelative(
     opts: Map[String, String],

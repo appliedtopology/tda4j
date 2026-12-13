@@ -134,6 +134,25 @@ class VelocechSpec extends mutable.Specification:
       "cube corners" -> Array.tabulate(8)(k =>
         Array((k & 1).toDouble, ((k >> 1) & 1).toDouble, ((k >> 2) & 1).toDouble)
       ),
+      // In another order the same right triangles on a common hypotenuse meet in the other order, and their rounded
+      // values are the same number even after the points are moved: ties of the rounding, not of the geometry.
+      "cube corners in another order" -> Array(
+        Array(0.0, 0.0, 0.0),
+        Array(0.0, 0.0, 1.0),
+        Array(0.0, 1.0, 0.0),
+        Array(0.0, 1.0, 1.0),
+        Array(1.0, 1.0, 1.0),
+        Array(1.0, 0.0, 0.0),
+        Array(1.0, 1.0, 0.0),
+        Array(1.0, 0.0, 1.0)
+      ),
+      "five cube corners" -> Array(
+        Array(1.0, 0.0, 1.0),
+        Array(1.0, 0.0, 0.0),
+        Array(1.0, 1.0, 1.0),
+        Array(1.0, 1.0, 0.0),
+        Array(0.0, 0.0, 1.0)
+      ),
       "octagon and its centre" ->
         (Array.tabulate(8)(k => Array(math.cos(k * math.Pi / 4), math.sin(k * math.Pi / 4))) :+ Array(0.0, 0.0)),
       "right angles on a diametral circle" -> Array(
@@ -151,10 +170,10 @@ class VelocechSpec extends mutable.Specification:
       )
     )
 
-  "degenerate inputs have the cohomology engine's bars over Z/2, Z/3 and Z/17" >> {
+  "degenerate inputs have the cohomology engine's bars over Z/2, Z/3, Z/5 and Z/17" >> {
     val failures = for
       (name, points) <- degenerate
-      p <- Seq(2, 3, 17)
+      p <- Seq(2, 3, 5, 17)
       message <- agrees(points, p)
     yield s"$name: $message"
     failures must beEmpty
@@ -305,4 +324,82 @@ class VelocechSpec extends mutable.Specification:
       ) must throwWith[IllegalArgumentException]("prime")) and
       (run(Persistence(points, maxDimension = 1, engine = Persistence.Engine.Velocech)) must
         throwWith[IllegalArgumentException]("Cech"))
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Engine.Auto: the Cech complex of points in degrees 0 and 1 goes to Velocech, anything else to Cohomology.
+  // ---------------------------------------------------------------------------------------------------------
+
+  private def representatives(d: PersistenceDiagram[?]) = d.bars.map(_.representative)
+
+  "Auto computes degrees 0 and 1 of the Cech complex of points with Velocech and every other request with Cohomology" >> {
+    val points = cloud(18, 3, 5)
+    val velocech = byVelocech(points, 17)
+    val cohomology = byCech(points, 17)
+    // The two engines have the same bars and different cycles on this cloud, which is what tells them apart here.
+    val different = representatives(velocech) != representatives(cohomology)
+    val auto = Persistence(points, maxDimension = 1, complex = Cech, characteristic = 17)
+    val h0 = Persistence(points, maxDimension = 0, complex = Cech, characteristic = 17)
+    val byDefault = Persistence(points, complex = Cech, characteristic = 17)
+    val zeroLength =
+      Persistence(points, maxDimension = 1, complex = Cech, characteristic = 17, includeZeroLength = true)
+    val reals = Persistence(points, maxDimension = 1, complex = Cech, characteristic = 0)
+    val cocycles = Persistence(
+      points,
+      maxDimension = 1,
+      complex = Cech,
+      characteristic = 17,
+      representatives = Representatives.Cocycles
+    )
+    (different must beTrue) and
+      (representatives(auto) must beEqualTo(representatives(velocech))) and
+      (h0.bars.map(_.toTriple).sorted(using order) must
+        beEqualTo(velocech.bars.map(_.toTriple).filter(_._1 == 0).sorted(using order))) and
+      // No degree asked for: the default degrees 0..2, which Velocech does not do.
+      (byDefault.bars.exists(_.dim == 2) must beTrue) and
+      (representatives(byDefault).take(5) must beEqualTo(
+        representatives(
+          Persistence(points, complex = Cech, characteristic = 17, engine = Persistence.Engine.Cohomology)
+        )
+          .take(5)
+      )) and
+      (zeroLength.bars.size must beGreaterThan(auto.bars.size)) and
+      (reals.bars.nonEmpty must beTrue) and
+      (cocycles.bars.nonEmpty must beTrue)
+  }
+
+  "Auto hands a cloud that Velocech finds degenerate to Cohomology, a named Velocech reports it" >> {
+    val points = cloud(10, 3, 9)
+    val real: Persistence.Input[Simplex[Int]] = points
+    // An input whose Velocech always meets a degenerate cloud, otherwise the cloud's own.
+    val refusing = new Persistence.Input[Simplex[Int]]:
+      def stream(maxDimension: Int, maxFiltrationValue: Option[Double], complex: PointCloudComplex) =
+        real.stream(maxDimension, maxFiltrationValue, complex)
+      def scale = real.scale
+      def cells = real.cells
+      override def velocechApplies(
+        complex: PointCloudComplex,
+        maxDimension: Option[Int],
+        characteristic: Int,
+        includeZeroLength: Boolean,
+        cycles: Boolean
+      ) = true
+      override def velocech(
+        maxDimension: Int,
+        maxFiltrationValue: Option[Double],
+        complex: PointCloudComplex,
+        characteristic: Int,
+        includeZeroLength: Boolean,
+        cycles: Boolean
+      ) = throw new Velocech.DegenerateInput("degenerate")
+    val auto = Persistence(refusing, maxDimension = 1, complex = Cech, characteristic = 3)
+    (firstDifference(auto, byCech(points, 3)) must beNone) and
+      (representatives(auto) must beEqualTo(representatives(byCech(points, 3)))) and
+      (Persistence(
+        refusing,
+        maxDimension = 1,
+        complex = Cech,
+        characteristic = 3,
+        engine = Persistence.Engine.Velocech
+      ) must throwA[Velocech.DegenerateInput])
   }

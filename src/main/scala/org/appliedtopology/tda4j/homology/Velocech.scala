@@ -58,6 +58,11 @@ object Velocech:
     val cycle: () => Array[(Array[Int], Int)]
   )
 
+  /** Thrown by [[run]] when ties among distances or points on a common sphere survive moving the points a little:
+    * `Engine.Cohomology` computes such a cloud, and `Engine.Auto` falls back to it.
+    */
+  open class DegenerateInput(message: String) extends IllegalStateException(message)
+
   /** The bars of a run and the largest finite value they mention; `moved` tells that the cloud had to be moved. */
   final class Run(val bars: IndexedSeq[Bar], val lastValue: Double, val moved: Boolean)
 
@@ -91,7 +96,7 @@ object Velocech:
       .map((relative, i) => attempt(relative, 20261213L + i))
       .collectFirst { case Some(done) => done }
       .getOrElse(
-        throw new IllegalStateException(
+        throw new Velocech.DegenerateInput(
           "Velocech: the points stayed degenerate when moved by a relative 1e-7; use Engine.Cohomology"
         )
       )
@@ -506,13 +511,21 @@ object Velocech:
         work.push(sc.ids(i), negm(mulm(factor, sc.cs(i))))
         i += 1
 
+    // Equal grades are a tie. In the first attempt a tie may be a real one (a lattice), which the general-position
+    // argument does not cover, so it is reported and the cloud is moved. After moving, two triangles on one longest
+    // edge that is nearly their hypotenuse can still have the same rounded grade (`max(circumdiameter, nextUp(edge))`
+    // above): that is the rounding, the true values differ, the order by number is a valid order for the filtration and
+    // the bars are valued from the original points, so it is no longer a reason to give up (checked against the cohomology
+    // engine on thousands of lattice subsets, which the stricter rule refused in 4% of the cases).
+    private def tie(): Unit = if !moved then tied = true
+
     /** Whether the column of the crowded edge `e` (its triangle `abw`) comes before a column of (`grade`, `idx`). */
     private def crowdedPrecedes(e: Int, a: Int, b: Int, w: Int, grade: Double, idx: Long): Boolean =
       val g = math.sqrt(d2(e))
       if g < grade then true
       else if g > grade then false
       else
-        tied = true
+        tie()
         triangleIndex(a, b, w) <= idx
 
     private def storedPrecedes(sc: Col, grade: Double, idx: Long): Boolean =
@@ -520,7 +533,7 @@ object Velocech:
       else if sc.grade > grade then false
       else if sc.idx == idx then true
       else
-        tied = true
+        tie()
         sc.idx < idx
 
     /** Reduces the column in `work` against the stored columns that come before (`grade`, `idx`), every entry (so the

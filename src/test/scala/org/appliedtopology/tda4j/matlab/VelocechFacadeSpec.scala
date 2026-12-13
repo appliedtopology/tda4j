@@ -48,6 +48,21 @@ class VelocechFacadeSpec extends Specification:
       val expected = bars(compute("engine", "cohomology", "maxDimension", "1", "maxFiltrationValue", "0.7"))
       sameBars(bars(compute("engine", "velocech", "maxFiltrationValue", "0.7")), expected) must beTrue
     }
+    "be what the facade picks for the Cech complex when the degrees asked for are 0 or 1 and no engine is named" >> {
+      def cycles(r: PersistenceResult) =
+        (0 until r.size()).map(i => (r.cycleVertices(i).map(_.toList).toList, r.cycleCoefficients(i).toList)).toList
+      val velocech = compute("engine", "velocech")
+      val cohomology = compute("engine", "cohomology", "maxDimension", "1")
+      val auto = compute("maxDimension", "1")
+      // Same bars, different cycles: the cycles say which engine ran.
+      (cycles(velocech) must not(beEqualTo(cycles(cohomology)))) and
+        (cycles(auto) must beEqualTo(cycles(velocech))) and
+        (cycles(compute("maxDimension", "0")).size must beGreaterThan(0)) and
+        // No degree asked for means degrees 0..2, which the cohomology engine computes.
+        (bars(compute()).exists(_._1 == 2) must beTrue) and
+        (cycles(compute("maxDimension", "1", "engine", "cohomology")) must beEqualTo(cycles(cohomology))) and
+        (cycles(compute("maxDimension", "1", "includeZeroLength", "true")) must not(beEqualTo(cycles(velocech))))
+    }
     "refuse what it cannot do, naming what to change" >> {
       (compute("engine", "velocech", "maxDimension", "2") must throwWith[IllegalArgumentException]("maxDimension")) and
         (compute("engine", "velocech", "representativeType", "cocycles") must
