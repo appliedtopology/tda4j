@@ -315,20 +315,11 @@ class VelocechSpec extends mutable.Specification:
   // What the engine refuses, and says what to do.
   // ---------------------------------------------------------------------------------------------------------
 
-  "degrees above 1, cocycles, zero-length bars, real coefficients and other complexes are refused with a pointer" >> {
+  "degrees above 1, zero-length bars, real coefficients and other complexes are refused with a pointer" >> {
     val points = cloud(8, 3, 1)
     def run(f: => Any) = f
     (run(Persistence(points, maxDimension = 2, complex = Cech, engine = Persistence.Engine.Velocech)) must
       throwWith[IllegalArgumentException]("maxDimension")) and
-      (run(
-        Persistence(
-          points,
-          maxDimension = 1,
-          complex = Cech,
-          representatives = Representatives.Cocycles,
-          engine = Persistence.Engine.Velocech
-        )
-      ) must throwWith[IllegalArgumentException]("cycles")) and
       (run(
         Persistence(
           points,
@@ -396,18 +387,16 @@ class VelocechSpec extends mutable.Specification:
   "Auto leaves a cloud above the table budget to Cohomology, a named Velocech still takes it" >> {
     def input(n: Int): Persistence.Input[Simplex[Int]] =
       Array.tabulate(n)(i => Array(i.toDouble, (i * 7 % 13).toDouble))
-    def applies(n: Int) = input(n).velocechApplies(Cech, Some(1), 17, false, true)
+    def applies(n: Int) = input(n).velocechApplies(Cech, Some(1), 17, false)
     (applies(Velocech.AutoMaxPoints) must beTrue) and
       (applies(Velocech.AutoMaxPoints + 1) must beFalse) and
       (Velocech.supports(Velocech.AutoMaxPoints + 1, 17) must beTrue) and
       (Velocech.supports(Velocech.MaxPoints + 1, 17) must beFalse)
   }
 
-  "Auto hands a cloud that Velocech finds degenerate to Cohomology, a named Velocech reports it" >> {
-    val points = cloud(10, 3, 9)
-    val real: Persistence.Input[Simplex[Int]] = points
-    // An input whose Velocech always meets a degenerate cloud, otherwise the cloud's own.
-    val refusing = new Persistence.Input[Simplex[Int]]:
+  /** An input of the cloud `real` whose Velocech is chosen by `Auto` and always fails with `error`. */
+  private def failingVelocech(real: Persistence.Input[Simplex[Int]])(error: => Nothing) =
+    new Persistence.Input[Simplex[Int]]:
       def stream(maxDimension: Int, maxFiltrationValue: Option[Double], complex: PointCloudComplex) =
         real.stream(maxDimension, maxFiltrationValue, complex)
       def scale = real.scale
@@ -416,8 +405,7 @@ class VelocechSpec extends mutable.Specification:
         complex: PointCloudComplex,
         maxDimension: Option[Int],
         characteristic: Int,
-        includeZeroLength: Boolean,
-        cycles: Boolean
+        includeZeroLength: Boolean
       ) = true
       override def velocech(
         maxDimension: Int,
@@ -426,7 +414,15 @@ class VelocechSpec extends mutable.Specification:
         characteristic: Int,
         includeZeroLength: Boolean,
         cycles: Boolean
-      ) = throw new Velocech.DegenerateInput("degenerate")
+      ) = error
+
+  "Auto hands a cloud that Velocech finds degenerate to Cohomology, a named Velocech reports it" >> {
+    val points = cloud(10, 3, 9)
+    val real: Persistence.Input[Simplex[Int]] = points
+    // An input whose Velocech always meets a degenerate cloud, otherwise the cloud's own.
+    val refusing = failingVelocech(real)(throw new Velocech.DegenerateInput("degenerate"))
+    // One that shows Auto asking Velocech for cocycles as well as cycles.
+    val marked = failingVelocech(real)(throw new IllegalStateException("Velocech was asked"))
     val auto = Persistence(refusing, maxDimension = 1, complex = Cech, characteristic = 3)
     (firstDifference(auto, byCech(points, 3)) must beNone) and
       (representatives(auto) must beEqualTo(representatives(byCech(points, 3)))) and
@@ -436,5 +432,12 @@ class VelocechSpec extends mutable.Specification:
         complex = Cech,
         characteristic = 3,
         engine = Persistence.Engine.Velocech
-      ) must throwA[Velocech.DegenerateInput])
+      ) must throwA[Velocech.DegenerateInput]) and
+      (Persistence(
+        marked,
+        maxDimension = 1,
+        complex = Cech,
+        characteristic = 3,
+        representatives = Representatives.Cocycles
+      ) must throwWith[IllegalStateException]("Velocech was asked"))
   }

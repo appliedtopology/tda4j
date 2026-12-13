@@ -26,7 +26,7 @@ an alpha complex, `Persistence` uses the cohomology engine.
 | fast cubical (`FastCubicalHomologyEngine`) | `FastCubical` / `fast-cubical` | a cubical grid, 2-D and up | cycles | large images ([details](fast-cubical.md)) |
 | fast alpha (`FastAlphaHomologyEngine`) | MATLAB `fast-alpha` | a Helix alpha complex | cycles | large planar point clouds ([details](fast-alpha-complexes.md)) |
 | parallel Ripser | `ParallelRipser` | a metric space, `Z/p` | **cocycles**, cycles | Vietoris-Rips on several threads; what `Auto` picks there ([below](#parallel-ripser)) |
-| Velocech | `Velocech` / `velocech` | points, `Z/p` | cycles | the Čech complex of points in degrees 0 and 1; what `Auto` picks there ([below](#velocech)) |
+| Velocech | `Velocech` / `velocech` | points, `Z/p` | cycles or cocycles | the Čech complex of points in degrees 0 and 1; what `Auto` picks there ([below](#velocech)) |
 
 What each complex allows:
 
@@ -89,8 +89,18 @@ val loops = diagram.longest(3)
   above 1 (an unset `maxDimension` is 1 for `engine = Velocech` by name). Each degree-1 bar carries a cycle of edges that
   is a boundary from the bar's death on, and the bar's birth edge and death triangle (`birthCell`, `deathCell`).
   The cycles are not the ones the cohomology engine derives, so a program that reads them gets other (valid) cycles.
-* It works over `Z/p` for a prime `p` below 2^30, with up to 32,767 points, and gives cycles and no cocycles. Zero-length
-  bars are dropped (`includeZeroLength = true` is an error by name, and `Auto` uses the cohomology engine for it).
+* It works over `Z/p` for a prime `p` below 2^30, with up to 32,767 points. Zero-length bars are dropped
+  (`includeZeroLength = true` is an error by name, and `Auto` uses the cohomology engine for it). For the reals or `Q`
+  use a large prime (1,073,741,789 is the largest below 2^30): the ranks, and so the bars, are those over `Q` unless that
+  prime divides a torsion order, but the representatives are mod `p`.
+* `representatives = Representatives.Cocycles` gives the cohomology engine's cocycles, cell for cell, without building
+  the triangles: they come from the coboundaries of the birth edges, reduced against each other, and each costs one pass
+  over the points (300 points: 0.4 s against 4 s; 1,000 points in six dimensions: 4 s, with 15,000 bars; 2,000 points in R^3:
+  5 s). They need points without ties among distances or points on a sphere (a lattice is refused by name, and `Auto`
+  gives it to the cohomology engine), because a cocycle is a statement about the cells in their order. In few dimensions
+  the reduction slows with the number of crowded edges: 500 points on a noisy torus in R^4 take 2 s, and 1,000 need a
+  working column of more than 8 million entries, which the engine refuses with a pointer to `AlphaShapes` (cycles have no
+  such cost).
 * It is far faster than the Cech stream under the cohomology engine, which lists every triangle: 300 points take 0.02 to
   0.08 s against 3 to 7 s in two to eight dimensions, and 1,000 points still run in under four seconds up to twelve
   dimensions (4 cores). Against the alpha complex, which has the same barcode for points, it wins from five dimensions

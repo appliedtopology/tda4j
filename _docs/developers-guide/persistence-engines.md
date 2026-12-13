@@ -393,8 +393,8 @@ repair.
 calls it from `Engine.Velocech` and turns its bars into a `PersistenceDiagram` (cycles as `LazyChain`s, the birth edge
 and the killing triangle as the bar's cells). It reads points, not a stream, so there is no `Simplex` stream to
 compare cell for cell: `VelocechSpec` compares the bars with `Engine.Cohomology` on `Cech`. `Engine.Auto` chooses it
-(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is given as 0 or 1, with cycles, `Z/p` and
-no zero-length bars, and runs `Cohomology` instead when `run` throws `Velocech.DegenerateInput`; the MATLAB facade
+(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is given as 0 or 1, with `Z/p` and no
+zero-length bars, and runs `Cohomology` instead when `run` throws `Velocech.DegenerateInput`; the MATLAB facade
 makes the same choice when no engine is named.
 
 An edge is *crowded* when a point lies strictly inside the ball on it as diameter. A crowded edge `ab` with such a
@@ -408,6 +408,18 @@ triangle's boundary is reduced against the stored columns that come before it (`
 stored has no entry that another stored column could remove), and a column that lands on a stored pivot swaps with it
 when it is the earlier one and carries on with the one displaced (`processTriangle`). Degree 0 is Kruskal over the
 spanning tree. A cycle is a stored column plus the tree path that closes it (`cycleOf`).
+
+Cocycles are not derived from this reduction (it never builds a crowded edge's column or the triangles beyond the stored
+ones) but from the coboundaries of the birth edges, `Involution.cocycles` on the cells that matter (`computeCocycles`).
+A reduced column is the coboundary of its generator, so only the generator (a few edges) is kept and the column is
+rebuilt when an elimination needs it; the working column is capped at 8 million entries (`Velocech.TooExpensive`).
+Births go youngest first; a birth's working column is the coboundary of its edge, a triangle for every other point, kept
+in a heap in the order (value, then the larger colexicographic number is older). A leading triangle is either the first
+coface of its own value of a crowded edge, whose column is that edge's coboundary and needs no reduction (an apparent
+pair: `partnerEdge`, `oldestOnEdge`), or the pivot of an earlier birth, or the pivot of this one: its death. Tree edges
+have zero columns. The death value the reduction finds must be the bar's, or the run is refused. Degree 0 is the
+indicator of the component that dies. The result equals `Engine.Cohomology`'s cocycles cell for cell; a run on a moved
+copy has no such order, so `Velocech.run(cocycles = true)` refuses it.
 
 Most edges of a cloud in a few dimensions are crowded, and most acute triangles have a point inside their ball, so three
 shortcuts carry the speed; none changes a bar.

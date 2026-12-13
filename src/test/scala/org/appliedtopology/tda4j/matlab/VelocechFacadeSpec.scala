@@ -63,10 +63,29 @@ class VelocechFacadeSpec extends Specification:
         (cycles(compute("maxDimension", "1", "engine", "cohomology")) must beEqualTo(cycles(cohomology))) and
         (cycles(compute("maxDimension", "1", "includeZeroLength", "true")) must not(beEqualTo(cycles(velocech))))
     }
+    "give the cocycles of the cohomology engine with representativeType=cocycles, by name and when the facade picks it" >> {
+      def keyed(r: PersistenceResult) =
+        r.toArray()
+          .toList
+          .zipWithIndex
+          .map { (row, i) =>
+            val terms = r
+              .cycleVertices(i)
+              .zip(r.cycleCoefficients(i))
+              .map((v, c) => (v.toList, Math.floorMod(c.round.toInt, prime)))
+              .filter(_._2 != 0)
+              .toList
+              .sortBy(_._1.toString)
+            ((row(0).toInt, math.rint(row(1) * 1e8), math.rint(row(2) * 1e8)), terms)
+          }
+          .sortBy(x => (x._1.toString, x._2.toString))
+      val cohomology = keyed(compute("engine", "cohomology", "maxDimension", "1", "representativeType", "cocycles"))
+      val named = keyed(compute("engine", "velocech", "representativeType", "cocycles"))
+      val auto = keyed(compute("maxDimension", "1", "representativeType", "cocycles"))
+      (named.size must beGreaterThan(0)) and (named == cohomology must beTrue) and (auto == cohomology must beTrue)
+    }
     "refuse what it cannot do, naming what to change" >> {
       (compute("engine", "velocech", "maxDimension", "2") must throwWith[IllegalArgumentException]("maxDimension")) and
-        (compute("engine", "velocech", "representativeType", "cocycles") must
-          throwWith[IllegalArgumentException]("cycles")) and
         (compute("engine", "velocech", "field", "R") must throwWith[IllegalArgumentException]("prime")) and
         (TDA4j.computeFromPoints(cloud, Array("complex", "vr", "engine", "velocech")) must
           throwWith[IllegalArgumentException]("complex=cech"))

@@ -9,7 +9,7 @@ paths:
 # Velocech: Cech degrees 0 and 1 from the uncrowded edges
 
 `Engine.Velocech`, `Velocech.run` (`WORKLOG-velocech.md`, `WORKLOG-velocech-speed-and-auto.md`, arXiv:2612.07128, written from the
-paper alone). Points only, `Z/p` (p prime below 2^30, at most 32,767 points), degrees 0 and 1, cycles, no zero-length bars.
+paper alone). Points only, `Z/p` (p prime below 2^30, at most 32,767 points), degrees 0 and 1, cycles or cocycles, no zero-length bars.
 **`Engine.Auto` picks it** for `complex = Cech` on points when `maxDimension` is *given* as 0 or 1 (no degree asked for means
 0..2, which it does not do) and falls back to `Cohomology` on `Velocech.DegenerateInput`; the MATLAB/CLI/Python facade does the same
 when no engine is named (`velocechAuto`). `Auto` stops at `Velocech.AutoMaxPoints` = 8,000 points (the tables are `7 n^2` bytes;
@@ -42,6 +42,14 @@ beyond it a small `maxFiltrationValue` can make the Cech stream the smaller comp
   mismatch. Auto's choice is read from the representatives (the engines have the same bars and different cycles). A Bowyer-Watson alpha
   complex equals Cech now (#378, `WORKLOG-alpha-gabriel-tolerance.md`); Helix still differs on near-cospherical clouds at the
   default epsilon (#380), so use Velocech or the Cech stream as the oracle for alpha there.
+- **Cocycles** (`computeCocycles`, only on an unmoved run): the births' coboundaries reduced youngest first, a crowded edge's column is
+  its coboundary (apparent pair with the oldest triangle of its own value, `oldestOnEdge`), so the heap order and `oldestOnEdge`
+  must agree (an inverted partner refuses 0.5 % of small clouds); the death value found must be the bar's, else `Degenerate`.
+  A reduced column is kept as its generator (`R = delta V`) and rebuilt on use: stored columns were nearly all the memory and
+  rebuilding was faster than reading them. The working column is capped (`MaxWorkEntries`, `Velocech.TooExpensive`, which `Auto` does
+  not catch: a noisy torus in R^4 at 1,000 points hits it; no spec reaches it). They equal `Engine.Cohomology`'s cell for cell
+  (245,000 bars in 26,000 runs, with and without a threshold, Z/3 and Z/17). The direction of the tie order
+  (larger colex is older) is not pinned by any cloud tried: flipping it everywhere changed nothing. A lattice is refused.
 - Memory is `7 n^2` bytes (`d2` 8, `witness` 2 and `bound` 4 per pair); `Velocech.MaxPoints` is the `Short` of the witness.
-- Not done: degrees 2 and up, cocycles, `Q`/reals (#377); the paper's lower threshold and k+2 column copies (the crowded-triangle
+- Not done: degrees 2 and up, `Q`/reals (#377; a large prime is the answer for ranks); the paper's lower threshold and k+2 column copies (the crowded-triangle
   test took their place and the profile no longer asks for them); a sparse form for a small `maxFiltrationValue` (#376).
