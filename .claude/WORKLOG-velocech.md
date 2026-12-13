@@ -87,9 +87,9 @@ about n^2.6 in R^3 (n = 3000 to 6000: 6x); a surface in R^3 is slower than a Gau
 tables plus the heap. JFR at n = 2500, d = 3: `Heap.push` 31 %, HashMap lookups of stored columns 23 %, `rankIn` (witness
 scan) 17 %, `Heap.removeTop` 14 %, `deadGrade` 8 %. Single trials: differences under about 20 % are unconfirmed.
 
-## Left (issues)
+## Left (issues #376, #377, #378)
 
-Memoising each crowded edge's expansion into uncrowded edges (the cascade `deadGrade` and `reduceWork` redo for every edge);
-the paper's lower threshold; an open-addressed int map for stored columns; degrees 2 and up; cocycles; `Q`; `Auto` choosing
+Speed and `Auto` (#376): memoising each crowded edge's expansion into uncrowded edges (the cascade `deadGrade` and `reduceWork` redo for every edge);
+the paper's lower threshold; an open-addressed int map for stored columns; degrees 2 and up, cocycles, `Q` (#377); `Auto` choosing
 `Velocech` for `complex = Cech` in five or more dimensions (a rule would need the n-sweep on a second data family);
-Scala.js timings; the alpha disagreement above.
+Scala.js timings; the alpha disagreement above (#378).

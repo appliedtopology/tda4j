@@ -419,7 +419,7 @@ spanning tree. A cycle is a stored column plus the tree path that closes it (`cy
   fail where one coefficient of a crowded column has the wrong sign.
 * **Memory** is a triangular table of squared distances (`Double`) and one `Short` per pair (tree, unknown, uncrowded,
   or the witness point), so `5 n^2` bytes; the neighbour lists are built when an edge first needs one.
-* **Not done** (open issues): degrees 2 and up, cocycles, `Q` and the reals, the paper's lower threshold (its Lemma 4.2),
+* **Not done** (#376, #377): degrees 2 and up, cocycles, `Q` and the reals, the paper's lower threshold (its Lemma 4.2),
   and a table of the expansion of each crowded edge into uncrowded ones, which is where the time goes on low-dimensional
   data.
 

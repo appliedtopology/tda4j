@@ -25,5 +25,5 @@ and the algorithm: developers guide, `persistence-engines.md` section 8.
   the representatives example on noisy circles (cycles are closed by the tree path by construction, so "is a cycle" cannot
   fail; "not a boundary before the death, a boundary at it" does). AlphaShapes is NOT an oracle: it reports extra short
   bars on near-cospherical clouds (a torus).
-- Not done: degrees 2 and up, cocycles, `Q`/reals, Lemma 4.2's lower threshold, memoised expansion of crowded edges
-  (the hot spot at low ambient dimension), `Auto` choosing it.
+- Not done: degrees 2 and up, cocycles, `Q`/reals (#377); Lemma 4.2's lower threshold, memoised expansion of crowded
+  edges (the hot spot at low ambient dimension), `Auto` choosing it (#376). AlphaShapes extra bars: #378.
