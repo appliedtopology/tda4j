@@ -26,6 +26,7 @@ an alpha complex, `Persistence` uses the cohomology engine.
 | fast cubical (`FastCubicalHomologyEngine`) | `FastCubical` / `fast-cubical` | a cubical grid, 2-D and up | cycles | large images ([details](fast-cubical.md)) |
 | fast alpha (`FastAlphaHomologyEngine`) | MATLAB `fast-alpha` | a Helix alpha complex | cycles | large planar point clouds ([details](fast-alpha-complexes.md)) |
 | parallel Ripser | `ParallelRipser` | a metric space, `Z/p` | **cocycles**, cycles | Vietoris-Rips on several threads; what `Auto` picks there ([below](#parallel-ripser)) |
+| Velocech | `Velocech` / `velocech` | points, `Z/p` | cycles | Cech homology of points in five or more dimensions, degrees 0 and 1 ([below](#velocech)) |
 
 What each complex allows:
 
@@ -63,6 +64,38 @@ the command line `--threads` and `--engine parallel-ripser`, and an unset engine
   threshold, not the square of the number of points. The distance of every pair is still computed once to find those
   edges, so a very large cloud wants a small `maxFiltrationValue`. `Auto` uses `Ripser` where it does not apply.
 * JavaScript has one thread: `Auto` never chooses it there, and the engine by name runs on that one thread with the same bars.
+
+### Velocech
+
+`Engine.Velocech` computes degrees 0 and 1 of the Cech filtration of points without building its triangles. A
+triangle can end a bar only where no other point lies inside its smallest ball, and an edge is in the reduction only
+where none lies inside the ball on it as diameter, so the reduction touches a small part of the complex that
+`Cech` with the cohomology engine would list (the method of Bjerkevik, Giunti, Schenfisch and Scolamiero,
+[arXiv:2612.07128](https://arxiv.org/abs/2612.07128)). Ask for it by name; `Auto` never chooses it.
+
+```scala 3
+import scala.language.experimental.modularity
+import org.appliedtopology.tda4j.*
+
+val rng = new scala.util.Random(1)
+val points = Array.fill(200)(Array.fill(8)(rng.nextGaussian()))  // 200 points in R^8
+val diagram = Persistence(points, complex = Cech, engine = Persistence.Engine.Velocech, characteristic = 17)
+val loops = diagram.longest(3)
+```
+
+* The bars are the Cech filtration's, the same as `Engine.Cohomology` on `complex = Cech`, with no `maxDimension`
+  above 1 (an unset `maxDimension` is 1 for this engine). Each degree-1 bar carries a cycle of edges that is a boundary
+  from the bar's death on, and the bar's birth edge and death triangle (`birthCell`, `deathCell`).
+* It works over `Z/p` for a prime `p` below 2^30, with up to 32,767 points, and gives cycles and no cocycles. Zero-length
+  bars are dropped (`includeZeroLength = true` is an error).
+* Use it for points in five or more dimensions, where the Cech complex is far too large to list and the alpha complex
+  too slow to build. In two or three dimensions `AlphaShapes` has the same barcode and is faster, and a point cloud on a
+  low-dimensional manifold in a high-dimensional space takes longer than its size suggests.
+* Memory is one number per pair of points (about `5 n^2` bytes). Points in general position (no four on a sphere,
+  no two equal distances) are what the method is proved for; a cloud with ties, such as a lattice or duplicated points,
+  is detected and computed on a copy moved by a relative `1e-9` to `1e-7`, with the bars valued at the original
+  points. If the ties survive that, the engine says so and `Engine.Cohomology` is the way out.
+* MATLAB and the command line take `engine=velocech` / `--engine velocech` with `complex=cech`.
 
 ### Equal edge lengths: `edgeTies`
 

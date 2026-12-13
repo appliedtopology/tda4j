@@ -386,6 +386,43 @@ See [Alpha complex](alpha-complex.md) for backend limitations and triangulation
 repair.
 
 
+## 8. `Velocech` — Cech degrees 0 and 1 from the uncrowded edges
+
+`Velocech.run` (`homology/Velocech.scala`, shared code) is the method of Bjerkevik, Giunti, Schenfisch and Scolamiero
+([arXiv:2612.07128](https://arxiv.org/abs/2612.07128)) for degrees 0 and 1 over `Z/p`. `Persistence.Input.velocech`
+calls it from `Engine.Velocech` and turns its bars into a `PersistenceDiagram` (cycles as `LazyChain`s, the birth edge
+and the killing triangle as the bar's cells). It reads points, not a stream, so there is no `Simplex` stream to
+compare cell for cell: `VelocechSpec` compares the bars with `Engine.Cohomology` on `Cech`.
+
+An edge is *crowded* when a point lies strictly inside the ball on it as diameter. A crowded edge `ab` with such a
+point `w` is the apparent partner of the triangle `abw`, which has the same ball, so the reduction never keeps one as a
+pivot: it replaces the entry by the other two edges of `abw` (`eliminateCrowded`). Stored columns therefore have
+uncrowded pivots, and an edge that is a pivot of nothing is a bar's birth. The loop takes every edge that is not in the
+minimum spanning tree, shortest first. For each it computes `deadGrade`, the smallest ball value at which its class is
+zero, and then looks at the triangles on it by increasing distance, skipping the obtuse and right ones (their ball is
+that of their longest edge: a crowded edge already accounts for it) until their value reaches `deadGrade`. Each
+triangle's boundary is reduced against the stored columns that come before it (`reduceWork`: every entry, so what is
+stored has no entry that another stored column could remove), and a column that lands on a stored pivot swaps with it
+when it is the earlier one and carries on with the one displaced (`processTriangle`). Degree 0 is Kruskal over the
+spanning tree. A cycle is a stored column plus the tree path that closes it (`cycleOf`).
+
+* **Order of equal values.** A triangle's value is the diameter of its smallest ball, as a `Double`. A nearly right
+  triangle's value can round to its longest edge's, so its value is raised to the next `Double` above that edge's:
+  faces precede cofaces in the comparison and not only in exact arithmetic.
+* **Ties.** The argument needs a unique order. Equal squared distances, a point on a diametral ball (within a relative
+  `1e-12`), a nearly right triangle, equal values with different simplices: each sets `tied`, the run throws
+  `Solver.Degenerate`, and `Velocech.run` repeats on a copy moved by a relative `1e-9`, `1e-8`, `1e-7` of the cloud's
+  extent. Values and bars are computed from the original coordinates, so a perturbation only picks a tie-break
+  that is consistent for every simplex; it cannot change a bar unless two simplices differ by less than the move.
+  Generic clouds never set `tied` and are computed as they are. After the last attempt the run refuses and names
+  `Engine.Cohomology`. `VelocechSpec` has a list of degenerate inputs and a noisy-circle input whose representatives
+  fail where one coefficient of a crowded column has the wrong sign.
+* **Memory** is a triangular table of squared distances (`Double`) and one `Short` per pair (tree, unknown, uncrowded,
+  or the witness point), so `5 n^2` bytes; the neighbour lists are built when an edge first needs one.
+* **Not done** (open issues): degrees 2 and up, cocycles, `Q` and the reals, the paper's lower threshold (its Lemma 4.2),
+  and a table of the expansion of each crowded edge into uncrowded ones, which is where the time goes on low-dimensional
+  data.
+
 ## Harmonic chains: `HarmonicChainBarcode` and `HarmonicRepresentatives`
 
 These are not engines in the sense above: they do not reduce the boundary matrix to find a barcode, they follow the
@@ -518,6 +555,8 @@ listed below.
 | cubical (`computeFromCubicalImage`/`computeFromImage`, no `complex` key) | `fast-cubical` (2-D and up) | **no** — `PackedRipserCohomologyEngine` is specialized to `Simplex[Int]` | yes | yes | yes | **yes** — any ambient dimension `>= 2` | **no** |
 | Dowker relation (`computeFromRelation`, no `complex` key) | `cohomology` | **no** — not a flag complex (edges seen by different witnesses need not have one witness for the whole simplex) | yes | **no** — same conservative refusal `witness`/general has (use `naive`/`cohomology`) | yes | **no** | **no** |
 | simplicial sets               | *(no `matlab`/`cli` entry point at all — construct `SimplicialSetStream`/`FilteredSimplicialSetStream` and drive any generic engine directly)* | | | | | | |
+
+`velocech` is not a column of this table: it takes `cech` over points alone (degrees 0 and 1, `Z/p`; section 8).
 
 Unsupported combinations fall into a few categories:
 
