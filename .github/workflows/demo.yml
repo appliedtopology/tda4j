@@ -79,7 +79,7 @@ jobs:
           node-version: 22
       - name: Setup sbt launcher
         if: steps.demo.outputs.found == 'true'
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Build the library, the demo jar and the page
         if: steps.demo.outputs.found == 'true'
         env:

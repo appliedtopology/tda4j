@@ -1,0 +1,23 @@
+name: Setup sbt
+description: >-
+  sbt/setup-sbt, then a paced, retried `sbt update`. The launcher's first start after a version bump, a plugin bump or a
+  cold cache downloads sbt itself from Maven Central, which answers a burst of requests with HTTP 429 and failed the
+  npm-package job (2026-11-29) and the Coverage job (2026-12-14) after 17 minutes of coursier's own retries. Every
+  attempt keeps what it downloaded, so a few short attempts with a pause between them get through where one long
+  attempt does not. Steps after this one start with a warm cache.
+runs:
+  using: composite
+  steps:
+    - name: Setup sbt launcher
+      uses: sbt/setup-sbt@v1
+    - name: Warm the sbt and dependency caches
+      shell: bash
+      run: |
+        # `--server`: sbt in the foreground (test.yml's header says why every sbt call here has it).
+        for attempt in 1 2 3 4 5 6; do
+          if timeout 300 sbt --server update; then exit 0; fi
+          echo "::warning::sbt update attempt $attempt failed (Maven Central rate limit?); pausing before the next"
+          sleep $((attempt * 30))
+        done
+        echo "::error::sbt could not resolve its dependencies in 6 attempts"
+        exit 1

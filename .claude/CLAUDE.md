@@ -112,6 +112,8 @@ sbt tda4jJS/npmPack             # the npm package, target/npm/tda4j-<version>.tg
 sbt -DrunBenchmarks=true tda4j/test   # also run benchmark/profiling specs — NOT what CI runs
 ```
 
+CI starts every sbt job with `.github/actions/setup-sbt` (setup-sbt plus a retried `sbt update`: Maven Central answers a cold cache
+with 429; `WORKLOG-ci-sbt-429.md`); a new workflow uses it, not `sbt/setup-sbt` directly.
 No `sbt` on `PATH`: `.claude/scripts/install-sbt.sh`. A cloud Setup script
 should hold `.claude/scripts/cloud-setup-script.sh` (installer plus warmed dependencies), else a session starts cold (~1 h).
 
