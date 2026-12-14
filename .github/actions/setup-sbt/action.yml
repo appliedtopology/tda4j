@@ -1,23 +1,37 @@
 name: Setup sbt
 description: >-
-  sbt/setup-sbt, then a paced, retried `sbt update`. The launcher's first start after a version bump, a plugin bump or a
-  cold cache downloads sbt itself from Maven Central, which answers a burst of requests with HTTP 429 and failed the
-  npm-package job (2026-11-29) and the Coverage job (2026-12-14) after 17 minutes of coursier's own retries. Every
-  attempt keeps what it downloaded, so a few short attempts with a pause between them get through where one long
-  attempt does not. Steps after this one start with a warm cache.
+  sbt/setup-sbt with a dependency cache that survives a version bump, then one `sbt update`. The launcher's first start
+  after a bump of sbt or a plugin downloads sbt and its dependencies from Maven Central, which answers a burst of requests
+  with HTTP 429 and failed the npm-package job (2026-11-29), the Coverage job (2026-12-14) and, on a cold cache, an
+  interactive-pages job that retried for 40 minutes without getting through. setup-sbt's own cache is keyed on the build
+  files, so every bump starts empty. This cache has a restore key: a bump starts from the previous bump's downloads, and
+  only the new sbt jars come from Maven Central. The `update` step makes those downloads happen once, here, so that the job
+  saves the cache even when a later step fails.
 runs:
   using: composite
   steps:
+    - name: Restore the sbt and dependency cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.sbt/boot
+          ~/.cache/coursier
+          ~/.ivy2/cache
+        key: sbt-deps-${{ runner.os }}-${{ hashFiles('project/build.properties', '**/*.sbt') }}
+        restore-keys: |
+          sbt-deps-${{ runner.os }}-
     - name: Setup sbt launcher
       uses: sbt/setup-sbt@v1
-    - name: Warm the sbt and dependency caches
+    - name: Resolve the sbt and build dependencies
       shell: bash
       run: |
-        # `--server`: sbt in the foreground (test.yml's header says why every sbt call here has it).
-        for attempt in 1 2 3 4 5 6; do
-          if timeout 300 sbt --server update; then exit 0; fi
+        # `--server`: sbt in the foreground (test.yml's header says why every sbt call here has it). No time limit per
+        # attempt: coursier waits out Maven Central's `Retry-After` itself, and cutting it short starts the same download
+        # again (an attempt limited to 5 minutes never got through; the job's own timeout-minutes still applies).
+        for attempt in 1 2 3; do
+          if sbt --server update; then exit 0; fi
           echo "::warning::sbt update attempt $attempt failed (Maven Central rate limit?); pausing before the next"
-          sleep $((attempt * 30))
+          sleep $((attempt * 60))
         done
-        echo "::error::sbt could not resolve its dependencies in 6 attempts"
+        echo "::error::sbt could not resolve its dependencies in 3 attempts"
         exit 1

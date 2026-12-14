@@ -10,12 +10,19 @@ Cause: setup-sbt's cache is keyed on `**/*.sbt` and `**/*.properties`, so every 
 first jobs that run after it fetch sbt and its dependencies in one burst. A cloud session hit the same throttle
 (`rules/scalajs.md` environment notes, memory `cloud-env-sbt-limits`).
 
-Fix: `.github/actions/setup-sbt` wraps `sbt/setup-sbt@v1` and then runs `sbt --server update` up to 6 times (300 s each, a
-pause of 30 s x attempt between them). Every attempt keeps what it downloaded, which is what made
-`.claude/scripts/install-sbt.sh` work; one long attempt does not get through, several short ones do. All 12 setup steps
-in `.github/workflows/` use it. Locally: `update` on a warm cache exits 0 in 8 s.
+First fix, withdrawn the same day: `.github/actions/setup-sbt` ran `sbt update` up to 6 times with a 300 s limit and a pause
+between attempts. A dispatched `test.yml` run on the PR branch showed it fails where it matters: the jobs with a warm cache
+took 40 s, but `interactive-pages` started cold, every attempt hit its 300 s limit inside coursier's wait for Maven Central's
+`Retry-After` (about 60 s per file, restarted each time), and the step failed after 40 minutes, worse than the 17 minutes
+before.
+
+Fix: the same action now restores `~/.sbt/boot`, `~/.cache/coursier` and `~/.ivy2/cache` with `actions/cache` under a key of the
+build files and a restore key without them, so a bump starts from the previous bump's downloads and only the new sbt jars
+come from Maven Central, then runs `sbt update` (3 attempts, no per-attempt limit). All 12 setup steps in `.github/workflows/`
+use it.
 
 Not done: a Maven Central mirror in front. With `-Dsbt.repository.config` the launcher fetched sbt from the Google mirror,
 but the build's own plugin resolution still reached repo1.maven.org and failed with 429, so a mirror needs more than the
-launcher flags; retry was the smaller change. Unverified until the next cold-cache run: the action was only run on a warm
-cache here.
+launcher flags.
+
+Unverified until a real bump: the restore-key path is exercised here by changing a `.sbt` file between two dispatched runs.
