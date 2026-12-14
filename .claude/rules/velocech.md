@@ -51,5 +51,6 @@ beyond it a small `maxFiltrationValue` can make the Cech stream the smaller comp
   (245,000 bars in 26,000 runs, with and without a threshold, Z/3 and Z/17). The direction of the tie order
   (larger colex is older) is not pinned by any cloud tried: flipping it everywhere changed nothing. A lattice is refused.
 - Memory is `7 n^2` bytes (`d2` 8, `witness` 2 and `bound` 4 per pair); `Velocech.MaxPoints` is the `Short` of the witness.
-- Not done: degrees 2 and up, `Q`/reals (#377; a large prime is the answer for ranks); the paper's lower threshold and k+2 column copies (the crowded-triangle
+- Not done: degrees 2 and up (#377; uncrowded triangles and tetrahedra are few, 0.3% and 0.0075% of all at 240 points in R^6, but finding them
+  without an n^3 loop is unmeasured: `WORKLOG-velocech-uncrowded-counts.md`), `Q`/reals (the fields exist, `Coefficients.Rationals` and `Coefficients(0)`; a generic copy of the degree-1 engine costs +11-26% on R^3/torus cycles, rationals no extra: `WORKLOG-velocech-generic-coefficients.md`); the paper's lower threshold and k+2 column copies (the crowded-triangle
   test took their place and the profile no longer asks for them); a sparse form for a small `maxFiltrationValue` (#376).

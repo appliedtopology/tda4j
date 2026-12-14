@@ -403,11 +403,10 @@ object Velocech:
     private def boundOf(e: Int): Double = if witness(e) == MstEdge then 0.0 else bound(e).toDouble
 
     private def triangleIndex(a: Int, b: Int, c: Int): Long =
-      val (x, y, z) =
-        if a < b then if b < c then (a, b, c) else if a < c then (a, c, b) else (c, a, b)
-        else if a < c then (b, a, c)
-        else if b < c then (b, c, a)
-        else (c, b, a)
+      // The three sorted without a tuple: this is called once per entry of a cocycle reduction.
+      val x = math.min(a, math.min(b, c))
+      val z = math.max(a, math.max(b, c))
+      val y = a + b + c - x - z
       (x.toLong * n + y) * n + z
 
     /** The triangles met so far, by number: open addressing on non-negative longs, which a boxed set would not stay
