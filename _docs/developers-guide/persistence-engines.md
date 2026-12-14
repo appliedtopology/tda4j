@@ -386,16 +386,17 @@ See [Alpha complex](alpha-complex.md) for backend limitations and triangulation
 repair.
 
 
-## 8. `Velocech` — Cech degrees 0 and 1 from the uncrowded edges
+## 8. `Velocech` — Cech degrees 0 to 2 from the uncrowded edges and triangles
 
 `Velocech.run` (`homology/Velocech.scala`, shared code) is the method of Bjerkevik, Giunti, Schenfisch and Scolamiero
-([arXiv:2612.07128](https://arxiv.org/abs/2612.07128)) for degrees 0 and 1 over any `C is Field` (`Velocech.run[C]`). `Persistence.Input.velocech`
+([arXiv:2612.07128](https://arxiv.org/abs/2612.07128)) over any `C is Field` (`Velocech.run[C]`): degrees 0 and 1 as the paper has them, and degree 2 by the same
+idea one dimension up (below). `Persistence.Input.velocech`
 calls it from `Engine.Velocech` and turns its bars into a `PersistenceDiagram` (cycles as `LazyChain`s, the birth edge
 and the killing triangle as the bar's cells). It reads points, not a stream, so there is no `Simplex` stream to
 compare cell for cell: `VelocechSpec` compares the bars with `Engine.Cohomology` on `Cech`. `Engine.Auto` chooses it
-(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is given as 0 or 1, with no
-zero-length bars, and runs `Cohomology` instead when `run` throws `Velocech.DegenerateInput`; the MATLAB facade
-makes the same choice when no engine is named.
+(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is at most 2 (or not given: the default degrees are 0 to 2), with no
+zero-length bars and at most `Velocech.AutoMaxPoints` points (`AutoMaxPointsDegree2` for degree 2), and runs `Cohomology` instead when `run`
+throws `Velocech.DegenerateInput`; the MATLAB facade makes the same choice when no engine is named.
 
 An edge is *crowded* when a point lies strictly inside the ball on it as diameter. A crowded edge `ab` with such a
 point `w` is the apparent partner of the triangle `abw`, which has the same ball, so the reduction never keeps one as a
@@ -414,7 +415,7 @@ ones) but from the coboundaries of the birth edges, `Involution.cocycles` on the
 A reduced column is the coboundary of its generator, so only the generator (a few edges) is kept and the column is
 rebuilt when an elimination needs it; the working column is capped at 8 million entries (`Velocech.TooExpensive`).
 Births go youngest first; a birth's working column is the coboundary of its edge, a triangle for every other point, kept
-in a heap in the order (value, then the larger colexicographic number is older). A leading triangle is either the first
+in a heap in the order (value, then the smaller colexicographic number is older, the Cech stream's order). A leading triangle is either the first
 coface of its own value of a crowded edge, whose column is that edge's coboundary and needs no reduction (an apparent
 pair: `partnerEdge`, `oldestOnEdge`), or the pivot of an earlier birth, or the pivot of this one: its death. Tree edges
 have zero columns. The death value the reduction finds must be the bar's, or the run is refused. Degree 0 is the
@@ -455,8 +456,23 @@ shortcuts carry the speed; none changes a bar.
 * **Memory** is a triangular table of squared distances (`Double`), one `Short` per pair (tree, unknown, uncrowded,
   or the witness point) and one `Float` per pair (the bound), so `7 n^2` bytes; the neighbour lists are built when an
   edge first needs one.
-* **Not done** (#377, #376): degrees 2 and up, cocycles, `Q` and the reals, and a sparse form of the tables for a small
-  `maxFiltrationValue`.
+* **Degree 2** (`degreeTwo`). The same idea one dimension up, as cohomology in the way of Ripser. Every uncrowded acute
+  triangle that no degree-1 bar dies at (`cleared`) is a birth; `uncrowdedTriangles` lists them with an `n^3` loop that stops early
+  through the sorted neighbour lists, parallel over the first vertex. The simplices that have one ball `B` are `S + A`, `S` the support of
+  `B` and `A` any subset of the points strictly inside; a crowded simplex is the facet of its partner `A xor {m}` with the same value, where `m` is
+  the smallest-numbered point inside `B` and, among equal values, the smaller colexicographic number is older (as in the Cech stream; the other
+  direction gives the same bars and other cocycles). A triangle's column is its coboundary, and the leading tetrahedron of a working column is
+  either the upper cell of a crowded triangle (`upperPartner`: add that triangle's coboundary), a stored pivot (add its stored column, kept as a
+  generator `R = delta V`), or the death. A tetrahedron's value is the circumdiameter when the circumcentre is strictly inside it and the largest
+  of its faces' values otherwise. Columns are heaps of lazy cursors over the cofaces (`Cursor`, `Column`), so no coboundary is listed; a column that
+  stands for more than 32 million entries throws `Velocech.TooExpensive`. Cocycles are the generators, equal to `Engine.Cohomology`'s cell for
+  cell. A finite bar's cycle is the reduced boundary of its death tetrahedron (`computeCycles2`: the tetrahedra of the finite bars in order,
+  a crowded face replaced by its partner's boundary); an essential bar's (a threshold cut off its death) is its triangle less the chain that
+  degree 1 made of its boundary, which a second degree-1 run keeps (`trackChains`, `essentialCycles`).
+  A cloud with ties is not moved in degree 2: flat, nearly cospherical quadruples round to tetrahedra whose value is below a face's, so
+  `run` makes one attempt and a tie ends in `DegenerateInput` (`Auto` then computes it by `Cohomology`).
+* **Not done** (#376, #381, #382): degrees 3 and up, a sparse form of the tables for a small `maxFiltrationValue`, a bound on the death
+  grade of a degree-2 column (a noisy torus in R^4 with 1,000 points is refused), and degree 2 on lattices.
 
 ## Harmonic chains: `HarmonicChainBarcode` and `HarmonicRepresentatives`
 
@@ -591,7 +607,7 @@ listed below.
 | Dowker relation (`computeFromRelation`, no `complex` key) | `cohomology` | **no** — not a flag complex (edges seen by different witnesses need not have one witness for the whole simplex) | yes | **no** — same conservative refusal `witness`/general has (use `naive`/`cohomology`) | yes | **no** | **no** |
 | simplicial sets               | *(no `matlab`/`cli` entry point at all — construct `SimplicialSetStream`/`FilteredSimplicialSetStream` and drive any generic engine directly)* | | | | | | |
 
-`velocech` is not a column of this table: it takes `cech` over points alone (degrees 0 and 1, any field; section 8).
+`velocech` is not a column of this table: it takes `cech` over points alone (degrees 0 to 2, any field; section 8).
 
 Unsupported combinations fall into a few categories:
 
@@ -627,7 +643,7 @@ The CLI prints representatives with `--representatives` (text output only).
 
 Most callers should not choose: `Persistence(...)` with `Engine.Auto` picks
 packed Ripser for Vietoris-Rips on points, fast cubical for images (when cycles
-are asked for), Velocech for the Cech complex of points in degrees 0 and 1 (section 8) and cohomology for everything
+are asked for), Velocech for the Cech complex of points in degrees 0 to 2 (section 8) and cohomology for everything
 else. See
 [The public API](public-api.md). The table is for building on an engine
 directly.

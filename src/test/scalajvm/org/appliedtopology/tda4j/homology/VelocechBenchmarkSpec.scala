@@ -32,6 +32,8 @@ class VelocechBenchmarkSpec(args: Arguments) extends mutable.Specification:
     val alphaDim = sys.props.getOrElse("alphaDim", "5").toInt
     val engines = sys.props.getOrElse("engines", "velocech,cech,alpha").split(',').toSeq.map(_.trim)
     val family = sys.props.getOrElse("family", "gauss")
+    // The top degree computed: 1, or 2 (`-DmaxDimension=2`).
+    val degree = sys.props.getOrElse("maxDimension", "1").toInt
 
     // `n` points in R^dim: Gaussian, on the unit sphere, or on a flat torus (dim / 2 circles of radius 1, which need an
     // even dim) with noise of 0.02 so that no four of them are on a sphere.
@@ -57,12 +59,18 @@ class VelocechBenchmarkSpec(args: Arguments) extends mutable.Specification:
 
     def run(engine: String, points: Array[Array[Double]]): PersistenceDiagram[?] = engine match
       case "velocech" =>
-        Persistence(points, maxDimension = 1, complex = Cech, characteristic = 2, engine = Persistence.Engine.Velocech)
-      case "auto" => Persistence(points, maxDimension = 1, complex = Cech, characteristic = 2)
+        Persistence(
+          points,
+          maxDimension = degree,
+          complex = Cech,
+          characteristic = 2,
+          engine = Persistence.Engine.Velocech
+        )
+      case "auto" => Persistence(points, maxDimension = degree, complex = Cech, characteristic = 2)
       case "cech" =>
         Persistence(
           points,
-          maxDimension = 1,
+          maxDimension = degree,
           complex = Cech,
           characteristic = 2,
           engine = Persistence.Engine.Cohomology
@@ -70,7 +78,7 @@ class VelocechBenchmarkSpec(args: Arguments) extends mutable.Specification:
       case "alpha" =>
         Persistence(
           points,
-          maxDimension = 1,
+          maxDimension = degree,
           complex = AlphaShapes,
           characteristic = 2,
           maxFiltrationValue = Double.PositiveInfinity

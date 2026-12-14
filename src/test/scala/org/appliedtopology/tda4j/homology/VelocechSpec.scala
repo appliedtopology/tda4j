@@ -315,10 +315,10 @@ class VelocechSpec extends mutable.Specification:
   // What the engine refuses, and says what to do.
   // ---------------------------------------------------------------------------------------------------------
 
-  "degrees above 1, zero-length bars and other complexes are refused with a pointer" >> {
+  "degrees above 2, zero-length bars and other complexes are refused with a pointer" >> {
     val points = cloud(8, 3, 1)
     def run(f: => Any) = f
-    (run(Persistence(points, maxDimension = 2, complex = Cech, engine = Persistence.Engine.Velocech)) must
+    (run(Persistence(points, maxDimension = 3, complex = Cech, engine = Persistence.Engine.Velocech)) must
       throwWith[IllegalArgumentException]("maxDimension")) and
       (run(
         Persistence(
@@ -339,7 +339,7 @@ class VelocechSpec extends mutable.Specification:
 
   private def representatives(d: PersistenceDiagram[?]) = d.bars.map(_.representative)
 
-  "Auto computes degrees 0 and 1 of the Cech complex of points with Velocech and every other request with Cohomology" >> {
+  "Auto computes degrees 0 to 2 of the Cech complex of points with Velocech and every other request with Cohomology" >> {
     val points = cloud(18, 3, 5)
     val velocech = byVelocech(points, 17)
     val cohomology = byCech(points, 17)
@@ -362,13 +362,32 @@ class VelocechSpec extends mutable.Specification:
       (representatives(auto) must beEqualTo(representatives(velocech))) and
       (h0.bars.map(_.toTriple).sorted(using order) must
         beEqualTo(velocech.bars.map(_.toTriple).filter(_._1 == 0).sorted(using order))) and
-      // No degree asked for: the default degrees 0..2, which Velocech does not do.
+      // No degree asked for: the default degrees 0..2, which Velocech does too.
       (byDefault.bars.exists(_.dim == 2) must beTrue) and
-      (representatives(byDefault).take(5) must beEqualTo(
+      (representatives(byDefault) must beEqualTo(
         representatives(
-          Persistence(points, complex = Cech, characteristic = 17, engine = Persistence.Engine.Cohomology)
+          Persistence(points, complex = Cech, characteristic = 17, engine = Persistence.Engine.Velocech)
         )
-          .take(5)
+      )) and
+      (representatives(byDefault).take(5) must not(
+        beEqualTo(
+          representatives(
+            Persistence(points, complex = Cech, characteristic = 17, engine = Persistence.Engine.Cohomology)
+          ).take(5)
+        )
+      )) and
+      // Degree 3 is not Velocech's.
+      (representatives(Persistence(points, maxDimension = 3, complex = Cech, characteristic = 17))
+        .take(5) must beEqualTo(
+        representatives(
+          Persistence(
+            points,
+            maxDimension = 3,
+            complex = Cech,
+            characteristic = 17,
+            engine = Persistence.Engine.Cohomology
+          )
+        ).take(5)
       )) and
       (zeroLength.bars.size must beGreaterThan(auto.bars.size)) and
       (reals.bars.nonEmpty must beTrue) and
@@ -379,8 +398,15 @@ class VelocechSpec extends mutable.Specification:
     def input(n: Int): Persistence.Input[Simplex[Int]] =
       Array.tabulate(n)(i => Array(i.toDouble, (i * 7 % 13).toDouble))
     def applies(n: Int) = input(n).velocechApplies(Cech, Some(1), false)
+    def appliesTo(n: Int, degree: Option[Int]) = input(n).velocechApplies(Cech, degree, false)
     (applies(Velocech.AutoMaxPoints) must beTrue) and
       (applies(Velocech.AutoMaxPoints + 1) must beFalse) and
+      // Degree 2 (also the default) reads a table of `8 n^2` bytes more, so it stops sooner.
+      (appliesTo(Velocech.AutoMaxPointsDegree2, Some(2)) must beTrue) and
+      (appliesTo(Velocech.AutoMaxPointsDegree2 + 1, Some(2)) must beFalse) and
+      (appliesTo(Velocech.AutoMaxPointsDegree2, None) must beTrue) and
+      (appliesTo(Velocech.AutoMaxPointsDegree2 + 1, None) must beFalse) and
+      (appliesTo(10, Some(3)) must beFalse) and
       (Velocech.supports(Velocech.AutoMaxPoints + 1) must beTrue) and
       (Velocech.supports(Velocech.MaxPoints + 1) must beFalse)
   }

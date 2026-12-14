@@ -133,8 +133,8 @@ def persistence(points, **options) -> Result:
     """Persistent homology of a point cloud: an array with one row per point, with Euclidean distances.
 
     Options (keyword arguments): ``complex`` (``"vr"`` by default, or ``"cech"``, ``"alpha"``, ``"witness"``,
-    ``"dtm-rips"``, ``"dtm-alpha"``, ``"sparse-rips"``), ``engine`` (``"velocech"`` for ``complex="cech"`` in degrees 0
-    and 1, which it is when ``max_dimension`` is 0 or 1 and no engine is named), ``max_dimension`` (2), ``max_filtration_value``,
+    ``"dtm-rips"``, ``"dtm-alpha"``, ``"sparse-rips"``), ``engine`` (``"velocech"`` for ``complex="cech"`` in degrees up
+    to 2, which it is when no engine is named), ``max_dimension`` (2), ``max_filtration_value``,
     ``prime`` (17), ``field`` (``"Z"``, ``"R"`` for the reals or ``"Q"`` for exact rationals),
     ``representative_type`` (``"cycles"`` or ``"cocycles"``), ``min_persistence``, ``min_persistence_fraction``,
     ``include_zero_length`` and the rest of the interface's options.

@@ -224,7 +224,7 @@ object Persistence:
       )
 
     /** Whether the Velocech engine computes the bars of this request (`Engine.Auto` chooses it over the generic engines
-      * when it does). Degrees are only `0` and `1` when `maxDimension` is given.
+      * when it does): the Cech complex of points up to degree 2, which is also the default degree.
       */
     def velocechApplies(
       complex: PointCloudComplex,
@@ -415,8 +415,8 @@ object Persistence:
           maxDimension: Option[Int],
           includeZeroLength: Boolean
         ): Boolean =
-          (complex eq Cech) && maxDimension.exists(_ <= 1) && !includeZeroLength &&
-            points.exists(cloud => Velocech.autoSupports(cloud.size))
+          (complex eq Cech) && maxDimension.forall(_ <= 2) && !includeZeroLength &&
+            points.exists(cloud => Velocech.autoSupports(cloud.size, maxDimension.getOrElse(DefaultMaxDimension)))
 
         override def velocech(
           maxDimension: Int,
@@ -433,8 +433,8 @@ object Persistence:
           )
           require(complex eq Cech, "Persistence: engine = Velocech computes the Cech complex; use complex = Cech")
           require(
-            maxDimension <= 1,
-            s"Persistence: engine = Velocech computes degrees 0 and 1, so maxDimension must be at most 1, got " +
+            maxDimension <= 2,
+            s"Persistence: engine = Velocech computes degrees 0, 1 and 2, so maxDimension must be at most 2, got " +
               s"$maxDimension; use Engine.Cohomology for higher degrees"
           )
           require(
@@ -637,7 +637,7 @@ object Persistence:
       )
     else if chosen == Engine.Velocech then
       def velocech() = input.velocech(
-        requested.getOrElse(1),
+        requested.getOrElse(DefaultMaxDimension),
         maxFiltrationValue.toOption,
         complex,
         coefficients,

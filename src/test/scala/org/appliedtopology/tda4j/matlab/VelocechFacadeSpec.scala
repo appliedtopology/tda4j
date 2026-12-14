@@ -3,9 +3,9 @@ package org.appliedtopology.tda4j.matlab
 import org.appliedtopology.tda4j.SpecThrows.throwWith
 import org.specs2.mutable.Specification
 
-/** The facade's `engine=velocech`: the bars of degrees 0 and 1 of the Cech filtration, the same as `engine=cohomology`
-  * on the Cech stream, with cycles that close, and a refusal (naming the option to change) wherever the engine does not
-  * apply. The engine itself is `VelocechSpec`'s.
+/** The facade's `engine=velocech`: the bars of degrees 0, 1 and 2 of the Cech filtration, the same as
+  * `engine=cohomology` on the Cech stream, with cycles that close, and a refusal (naming the option to change) wherever
+  * the engine does not apply. The engine itself is `VelocechSpec`'s.
   */
 class VelocechFacadeSpec extends Specification:
   private val prime = 17
@@ -26,11 +26,13 @@ class VelocechFacadeSpec extends Specification:
     }
 
   "engine=velocech" should {
-    "give the bars of the cohomology engine on the Cech stream, in degrees 0 and 1 and with no degree asked for" >> {
-      val expected = bars(compute("engine", "cohomology", "maxDimension", "1"))
+    "give the bars of the cohomology engine on the Cech stream, in degrees 0 to 2 and with no degree asked for" >> {
+      val expected = bars(compute("engine", "cohomology"))
       val actual = bars(compute("engine", "velocech"))
+      val upToOne = bars(compute("engine", "velocech", "maxDimension", "1"))
       sameBars(actual, expected) must beTrue
-      actual.exists(_._1 == 1) must beTrue
+      (actual.exists(_._1 == 1) must beTrue) and (actual.exists(_._1 == 2) must beTrue) and
+        sameBars(upToOne, expected.filter(_._1 <= 1)) and (upToOne.exists(_._1 == 2) must beFalse)
     }
     "give cycles of edges that close, one for each bar of degree 1" >> {
       val r = compute("engine", "velocech")
@@ -45,23 +47,29 @@ class VelocechFacadeSpec extends Specification:
       } must beTrue
     }
     "stop at maxFiltrationValue, a Cech radius, as the cohomology engine does" >> {
-      val expected = bars(compute("engine", "cohomology", "maxDimension", "1", "maxFiltrationValue", "0.7"))
+      val expected = bars(compute("engine", "cohomology", "maxFiltrationValue", "0.7"))
       sameBars(bars(compute("engine", "velocech", "maxFiltrationValue", "0.7")), expected) must beTrue
     }
-    "be what the facade picks for the Cech complex when the degrees asked for are 0 or 1 and no engine is named" >> {
+    "be what the facade picks for the Cech complex when the degrees asked for are at most 2 and no engine is named" >> {
       def cycles(r: PersistenceResult) =
         (0 until r.size()).map(i => (r.cycleVertices(i).map(_.toList).toList, r.cycleCoefficients(i).toList)).toList
       val velocech = compute("engine", "velocech")
-      val cohomology = compute("engine", "cohomology", "maxDimension", "1")
-      val auto = compute("maxDimension", "1")
+      val cohomology = compute("engine", "cohomology")
+      val auto = compute()
       // Same bars, different cycles: the cycles say which engine ran.
       (cycles(velocech) must not(beEqualTo(cycles(cohomology)))) and
         (cycles(auto) must beEqualTo(cycles(velocech))) and
         (cycles(compute("maxDimension", "0")).size must beGreaterThan(0)) and
-        // No degree asked for means degrees 0..2, which the cohomology engine computes.
+        (cycles(compute("maxDimension", "1")) must beEqualTo(
+          cycles(compute("maxDimension", "1", "engine", "velocech"))
+        )) and
         (bars(compute()).exists(_._1 == 2) must beTrue) and
-        (cycles(compute("maxDimension", "1", "engine", "cohomology")) must beEqualTo(cycles(cohomology))) and
-        (cycles(compute("maxDimension", "1", "includeZeroLength", "true")) must not(beEqualTo(cycles(velocech))))
+        (cycles(compute("engine", "cohomology")) must beEqualTo(cycles(cohomology))) and
+        (cycles(compute("includeZeroLength", "true")) must not(beEqualTo(cycles(velocech)))) and
+        // Degree 3 is the cohomology engine's.
+        (cycles(compute("maxDimension", "3")) must beEqualTo(
+          cycles(compute("maxDimension", "3", "engine", "cohomology"))
+        ))
     }
     "give the cocycles of the cohomology engine with representativeType=cocycles, by name and when the facade picks it" >> {
       def keyed(r: PersistenceResult) =
@@ -79,21 +87,24 @@ class VelocechFacadeSpec extends Specification:
             ((row(0).toInt, math.rint(row(1) * 1e8), math.rint(row(2) * 1e8)), terms)
           }
           .sortBy(x => (x._1.toString, x._2.toString))
-      val cohomology = keyed(compute("engine", "cohomology", "maxDimension", "1", "representativeType", "cocycles"))
+      val cohomology = keyed(compute("engine", "cohomology", "representativeType", "cocycles"))
       val named = keyed(compute("engine", "velocech", "representativeType", "cocycles"))
-      val auto = keyed(compute("maxDimension", "1", "representativeType", "cocycles"))
-      (named.size must beGreaterThan(0)) and (named == cohomology must beTrue) and (auto == cohomology must beTrue)
+      val auto = keyed(compute("representativeType", "cocycles"))
+      (named.size must beGreaterThan(0)) and (named.exists(
+        _._1._1 == 2
+      ) must beTrue) and (named == cohomology must beTrue) and
+        (auto == cohomology must beTrue)
     }
     "give the bars of the cohomology engine over the rationals and the doubles, by name and when the facade picks it" >> {
       def sameAs(field: String): Boolean =
-        val expected = bars(compute("engine", "cohomology", "maxDimension", "1", "field", field))
+        val expected = bars(compute("engine", "cohomology", "field", field))
         val named = bars(compute("engine", "velocech", "field", field))
-        val auto = bars(compute("maxDimension", "1", "field", field))
-        sameBars(named, expected) && sameBars(auto, expected) && expected.exists(_._1 == 1)
+        val auto = bars(compute("field", field))
+        sameBars(named, expected) && sameBars(auto, expected) && expected.exists(_._1 == 2)
       (sameAs("Q") must beTrue) and (sameAs("R") must beTrue)
     }
     "refuse what it cannot do, naming what to change" >> {
-      (compute("engine", "velocech", "maxDimension", "2") must throwWith[IllegalArgumentException]("maxDimension")) and
+      (compute("engine", "velocech", "maxDimension", "3") must throwWith[IllegalArgumentException]("maxDimension")) and
         (TDA4j.computeFromPoints(cloud, Array("complex", "vr", "engine", "velocech")) must
           throwWith[IllegalArgumentException]("complex=cech"))
     }

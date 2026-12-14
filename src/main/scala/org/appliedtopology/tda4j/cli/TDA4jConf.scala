@@ -60,9 +60,9 @@ class TDA4jConf(arguments: Seq[String]) extends ScallopConf(arguments):
       descr =
         "ripser, parallel-ripser, velocech, chunks, naive, cohomology, fast-cubical or fast-alpha. Default: ripser for " +
           "vr (parallel-ripser instead when there are several threads and it applies) and ripser for the lazy " +
-          "witness complex, fast-cubical for images of dimension 2 and up, cohomology otherwise. ripser needs vr or " +
+          "witness complex, fast-cubical for images of dimension 2 and up, velocech for cech of points, cohomology otherwise. ripser needs vr or " +
           "--witness-variant=lazy; parallel-ripser needs vr over --field=Z without --include-zero-length; " +
-          "velocech is for --complex=cech in degrees 0 and 1 (no --include-zero-length); " +
+          "velocech is for --complex=cech in degrees up to 2 (no --include-zero-length), and what --complex=cech uses by default; " +
           "fast-cubical is for images " +
           "of dimension 2 and up; fast-alpha for --complex=alpha with the bowyer-watson or helix backend"
     )

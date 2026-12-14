@@ -1841,14 +1841,11 @@ object TDA4j:
         )
       case _ => () // Witness's own refusals already enforced inside resolveWitnessEngine above.
 
-    // `velocech` computes degrees 0 and 1, so that is what it does when no degree is asked for.
-    val maxDimension =
-      opts.get("maxdimension").map(parseIntOption("maxDimension", _)).getOrElse(if velocechRequested then 1 else 2)
-    // With no engine named, a Cech complex of points whose degrees are asked for as 0 or 1 goes to `velocech`, as
+    val maxDimension = opts.get("maxdimension").map(parseIntOption("maxDimension", _)).getOrElse(2)
+    // With no engine named, a Cech complex of points whose degrees are at most 2 goes to `velocech`, as
     // `Persistence`'s `Engine.Auto` does (the other conditions are checked where the engine is chosen below).
     val velocechAuto =
-      !velocechRequested && !userOpts.contains("engine") && complex == ComplexKind.Cech &&
-        opts.contains("maxdimension") && maxDimension <= 1
+      !velocechRequested && !userOpts.contains("engine") && complex == ComplexKind.Cech && maxDimension <= 2
     val maxFiltrationValue: Option[Double] =
       opts.get("maxfiltrationvalue").map(parseDoubleOption("maxFiltrationValue", _))
     val alphaBackend = opts.getOrElse("alphabackend", "default")
@@ -1988,7 +1985,8 @@ object TDA4j:
           edgeTies
         )
       }
-      val cloud = points.filter(c => velocechAuto && !includeZeroLength && Velocech.autoSupports(c.length))
+      val cloud =
+        points.filter(c => velocechAuto && !includeZeroLength && Velocech.autoSupports(c.length, maxDimension))
       cloud match
         case Some(c) =>
           try velocechCech(c, maxDimension, maxFiltrationValue, coefficientsOf(opts), cycles, includeZeroLength)
@@ -2118,8 +2116,8 @@ object TDA4j:
         )
     )
 
-  /** The bars of degrees 0 and 1 of the Cech filtration by [[Velocech]]; the boundary matrix is built from the Cech
-    * stream when it is asked for. The verb refuses what the engine cannot do (cocycles, zero-length bars, degree 2).
+  /** The bars of degrees 0, 1 and 2 of the Cech filtration by [[Velocech]]; the boundary matrix is built from the Cech
+    * stream when it is asked for. The verb refuses what the engine cannot do (zero-length bars, degrees above 2).
     */
   private def velocechCech(
     points: Array[Array[Double]],

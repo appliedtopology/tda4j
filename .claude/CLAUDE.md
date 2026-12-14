@@ -134,7 +134,7 @@ that line a plain downstream project needs nothing else, `into` conversions incl
 `longest`, `longerThan(x)`, `longerThanFraction()`, `bettiNumbers`) out. **Default: degrees 0..2, cycles**;
 `representatives = Representatives.Cycles | Cocycles` (MATLAB `representativeType`, CLI `--representative-type`).
 `Auto` = Ripser for `VietorisRips` on points/metric space, `FastCubical` for images of dimension >= 2 (cycles only),
-`Velocech` for `Cech` points with `maxDimension` given as <= 1 (`rules/velocech.md`), `Cohomology` otherwise. Every engine but the fast ones gives both kinds, the non-native one derived from its pairing
+`Velocech` for `Cech` points with `maxDimension` <= 2, the default included (`rules/velocech.md`), `Cohomology` otherwise. Every engine but the fast ones gives both kinds, the non-native one derived from its pairing
 by `Involution`. The verb caps the reduction at its degree, and a truncated stream's own degree (`homologyDegreeLimit`)
 is the default for streams (`rules/engines.md`, #51; `WORKLOG-default-degree-2.md`, `WORKLOG-involution.md`).
 
@@ -234,7 +234,7 @@ file before changing that subsystem; this table is the index, in case a rule did
 | `rules/engines.md` | the persistence engines, `Involution`, benchmark specs | `homology/` |
 | `rules/edge-ties.md` | `edgeTies`, `blockOrder`, bench work counts | `ParallelRipser`, `ParallelPackedCohomology` |
 | `rules/harmonic-chains.md` | harmonic chains: barcode, representatives | `Harmonic*` |
-| `rules/velocech.md` | `Engine.Velocech`: Cech degrees 0 and 1 from uncrowded edges | `Velocech*` |
+| `rules/velocech.md` | `Engine.Velocech`: Cech degrees 0 to 2 from uncrowded edges and triangles | `Velocech*` |
 | `rules/barcode.md` | `BarcodeDistance`, `Vectorization`, `BootstrapBand`, `ToMATo` | `barcode/` |
 | `rules/module-maps.md` | maps of barcodes: `MapAlgebra`, `PersistenceMap`, their oracle | `MapAlgebra`, `PersistenceMap` |
 | `rules/morse-and-zigzag.md` | discrete Morse theory, zigzag persistence | `DiscreteMorse`, `MorseCell`, `Zigzag*` |
