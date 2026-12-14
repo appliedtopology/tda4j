@@ -115,8 +115,8 @@ object Persistence:
     *     in degree 2 and up on Vietoris-Rips and Čech complexes, which have many cells of the top dimension.
     *   - `Naive`: the reference algorithm, one cell at a time. Cycles or cocycles.
     *   - `Velocech`: the Čech filtration of a point cloud in degrees 0 and 1 without building the complex
-    *     ([[Velocech]]); `complex = Cech`, `maxDimension` at most 1 (the default for this engine), `Z/p` for a prime
-    *     `p`, bars of positive length. Cycles of its own, or the cocycles of `Cohomology` for points without ties.
+    *     ([[Velocech]]); `complex = Cech`, `maxDimension` at most 1 (the default for this engine), any coefficient
+    *     field, bars of positive length. Cycles of its own, or the cocycles of `Cohomology` for points without ties.
     *     Orders of magnitude faster than `Cohomology` on a Čech complex, which enumerates every triangle.
     *   - `ParallelRipser`: Ripser's reduction cut into blocks that run on every processor, for the Vietoris-Rips
     *     complex of points or a metric space with `Z/p` coefficients (p a prime up to 46,000), and bars of positive
@@ -229,7 +229,6 @@ object Persistence:
     def velocechApplies(
       complex: PointCloudComplex,
       maxDimension: Option[Int],
-      characteristic: Int,
       includeZeroLength: Boolean
     ): Boolean = false
 
@@ -238,7 +237,7 @@ object Persistence:
       maxDimension: Int,
       maxFiltrationValue: Option[Double],
       complex: PointCloudComplex,
-      characteristic: Int,
+      coefficients: Coefficients,
       includeZeroLength: Boolean,
       cycles: Boolean
     ): PersistenceDiagram[CellT] =
@@ -414,17 +413,16 @@ object Persistence:
         override def velocechApplies(
           complex: PointCloudComplex,
           maxDimension: Option[Int],
-          characteristic: Int,
           includeZeroLength: Boolean
         ): Boolean =
-          (complex eq Cech) && maxDimension.exists(_ <= 1) && !includeZeroLength && characteristic != 0 &&
-            points.exists(cloud => Velocech.autoSupports(cloud.size, characteristic))
+          (complex eq Cech) && maxDimension.exists(_ <= 1) && !includeZeroLength &&
+            points.exists(cloud => Velocech.autoSupports(cloud.size))
 
         override def velocech(
           maxDimension: Int,
           maxFiltrationValue: Option[Double],
           complex: PointCloudComplex,
-          characteristic: Int,
+          coefficients: Coefficients,
           includeZeroLength: Boolean,
           cycles: Boolean
         ) =
@@ -445,16 +443,14 @@ object Persistence:
               "Engine.Cohomology with includeZeroLength = true"
           )
           require(
-            characteristic != 0 && Velocech.supports(cloud.size, characteristic),
-            s"Persistence: engine = Velocech works over Z/p for a prime p (not the reals) with at most " +
-              s"${Velocech.MaxPoints} points, got ${cloud.size} points and characteristic $characteristic; use " +
+            Velocech.supports(cloud.size),
+            s"Persistence: engine = Velocech works with at most ${Velocech.MaxPoints} points, got ${cloud.size}; use " +
               "Engine.Cohomology"
           )
-          val coefficients = Coefficients(characteristic)
           import coefficients.given
-          val run = Velocech.run(cloud.points, characteristic, maxDimension, maxFiltrationValue, cocycles = !cycles)
-          def chain(terms: Array[(Array[Int], Int)]) =
-            Chain.from(terms.toSeq.map((vertices, c) => (Simplex(vertices*), coefficients.fromInt(c))))
+          val run = Velocech.run[coefficients.C](cloud.points, maxDimension, maxFiltrationValue, cocycles = !cycles)
+          def chain(terms: Array[(Array[Int], coefficients.C)]) =
+            Chain.from(terms.toSeq.map((vertices, c) => (Simplex(vertices*), c)))
           val made = run.bars.map { raw =>
             val representative =
               new LazyChain[Simplex[Int], coefficients.C](() => chain(if cycles then raw.cycle() else raw.cocycle()))(
@@ -597,8 +593,7 @@ object Persistence:
           then Engine.ParallelRipser
           else Engine.Ripser
         else if cycles && input.cubicalGrid.exists(_.ambientDim >= 2) then Engine.FastCubical
-        else if input.velocechApplies(complex, requested, coefficients.characteristic, includeZeroLength) then
-          Engine.Velocech
+        else if input.velocechApplies(complex, requested, includeZeroLength) then Engine.Velocech
         else Engine.Cohomology
       case other => other
     if !cycles && chosen == Engine.FastCubical then
@@ -645,7 +640,7 @@ object Persistence:
         requested.getOrElse(1),
         maxFiltrationValue.toOption,
         complex,
-        coefficients.characteristic,
+        coefficients,
         includeZeroLength,
         cycles
       )

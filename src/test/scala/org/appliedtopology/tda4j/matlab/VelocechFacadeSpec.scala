@@ -84,9 +84,16 @@ class VelocechFacadeSpec extends Specification:
       val auto = keyed(compute("maxDimension", "1", "representativeType", "cocycles"))
       (named.size must beGreaterThan(0)) and (named == cohomology must beTrue) and (auto == cohomology must beTrue)
     }
+    "give the bars of the cohomology engine over the rationals and the doubles, by name and when the facade picks it" >> {
+      def sameAs(field: String): Boolean =
+        val expected = bars(compute("engine", "cohomology", "maxDimension", "1", "field", field))
+        val named = bars(compute("engine", "velocech", "field", field))
+        val auto = bars(compute("maxDimension", "1", "field", field))
+        sameBars(named, expected) && sameBars(auto, expected) && expected.exists(_._1 == 1)
+      (sameAs("Q") must beTrue) and (sameAs("R") must beTrue)
+    }
     "refuse what it cannot do, naming what to change" >> {
       (compute("engine", "velocech", "maxDimension", "2") must throwWith[IllegalArgumentException]("maxDimension")) and
-        (compute("engine", "velocech", "field", "R") must throwWith[IllegalArgumentException]("prime")) and
         (TDA4j.computeFromPoints(cloud, Array("complex", "vr", "engine", "velocech")) must
           throwWith[IllegalArgumentException]("complex=cech"))
     }

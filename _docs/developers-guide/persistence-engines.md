@@ -389,11 +389,11 @@ repair.
 ## 8. `Velocech` — Cech degrees 0 and 1 from the uncrowded edges
 
 `Velocech.run` (`homology/Velocech.scala`, shared code) is the method of Bjerkevik, Giunti, Schenfisch and Scolamiero
-([arXiv:2612.07128](https://arxiv.org/abs/2612.07128)) for degrees 0 and 1 over `Z/p`. `Persistence.Input.velocech`
+([arXiv:2612.07128](https://arxiv.org/abs/2612.07128)) for degrees 0 and 1 over any `C is Field` (`Velocech.run[C]`). `Persistence.Input.velocech`
 calls it from `Engine.Velocech` and turns its bars into a `PersistenceDiagram` (cycles as `LazyChain`s, the birth edge
 and the killing triangle as the bar's cells). It reads points, not a stream, so there is no `Simplex` stream to
 compare cell for cell: `VelocechSpec` compares the bars with `Engine.Cohomology` on `Cech`. `Engine.Auto` chooses it
-(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is given as 0 or 1, with `Z/p` and no
+(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is given as 0 or 1, with no
 zero-length bars, and runs `Cohomology` instead when `run` throws `Velocech.DegenerateInput`; the MATLAB facade
 makes the same choice when no engine is named.
 
@@ -591,7 +591,7 @@ listed below.
 | Dowker relation (`computeFromRelation`, no `complex` key) | `cohomology` | **no** — not a flag complex (edges seen by different witnesses need not have one witness for the whole simplex) | yes | **no** — same conservative refusal `witness`/general has (use `naive`/`cohomology`) | yes | **no** | **no** |
 | simplicial sets               | *(no `matlab`/`cli` entry point at all — construct `SimplicialSetStream`/`FilteredSimplicialSetStream` and drive any generic engine directly)* | | | | | | |
 
-`velocech` is not a column of this table: it takes `cech` over points alone (degrees 0 and 1, `Z/p`; section 8).
+`velocech` is not a column of this table: it takes `cech` over points alone (degrees 0 and 1, any field; section 8).
 
 Unsupported combinations fall into a few categories:
 

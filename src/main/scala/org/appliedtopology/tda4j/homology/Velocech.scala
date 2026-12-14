@@ -1,6 +1,7 @@
 package org.appliedtopology.tda4j
 
 import scala.collection.mutable
+import scala.language.experimental.modularity
 
 /** Persistent homology of the Cech filtration of a Euclidean point cloud in degrees 0 and 1, by reducing only the
   * columns that can matter (Bjerkevik, Giunti, Schenfisch and Scolamiero, "Velocech: Fast computation of Cech
@@ -18,8 +19,8 @@ import scala.collection.mutable
   *     of their distance and stopping when the edge's class is already dead, and
   *   - never builds the complex: its memory is two `n x n / 2` tables.
   *
-  * Over `Z/p` (a prime) only; the pairs are the same for every field, the columns are not. The bars are those of the
-  * Cech filtration (radius, as `Cech`), without zero-length bars.
+  * Over any coefficient field (`C is Field`: `Z/p`, the rationals, doubles); the pairs are the same for every field,
+  * the columns are not. The bars are those of the Cech filtration (radius, as `Cech`), without zero-length bars.
   *
   * '''General position.''' The pairing argument assumes that no point lies on the boundary of the minimum enclosing
   * ball of a simplex it is not a vertex of and that no two simplices that could meet have the same radius. The run
@@ -29,17 +30,16 @@ import scala.collection.mutable
   * points, duplicates) is therefore computed correctly up to bars shorter than about `1e-7` of the cloud's extent,
   * which may be missing or spurious; a cloud in general position is computed without any change.
   *
-  * The representative of a bar is a cycle (`Z/p`), from the reduced column of its death triangle plus the path in the
-  * minimum spanning tree that closes it; it is a boundary exactly from the bar's death on.
+  * The representative of a bar is a cycle, from the reduced column of its death triangle plus the path in the minimum
+  * spanning tree that closes it; it is a boundary exactly from the bar's death on.
   */
 object Velocech:
 
   /** The largest number of points: the tables hold one entry per pair of points, and a pair is numbered in an `Int`. */
   val MaxPoints: Int = 32767
 
-  /** Whether the engine can take this input: at least one and at most [[MaxPoints]] points, `Z/p` for a prime `p`. */
-  def supports(points: Int, prime: Int): Boolean =
-    points >= 1 && points <= MaxPoints && prime >= 2 && prime < (1 << 30) && isPrime(prime)
+  /** Whether the engine can take this input: at least one and at most [[MaxPoints]] points. */
+  def supports(points: Int): Boolean = points >= 1 && points <= MaxPoints
 
   /** The most points `Engine.Auto` hands to the engine: the tables take `7 n^2` bytes, 450 MB at this size, and the
     * Cech stream with a small `maxFiltrationValue` can be the smaller computation beyond it. A named `Engine.Velocech`
@@ -48,25 +48,22 @@ object Velocech:
   val AutoMaxPoints: Int = 8000
 
   /** Whether `Engine.Auto` may choose the engine: [[supports]] and at most [[AutoMaxPoints]] points. */
-  def autoSupports(points: Int, prime: Int): Boolean = points <= AutoMaxPoints && supports(points, prime)
-
-  private def isPrime(p: Int): Boolean =
-    p >= 2 && (2 to math.sqrt(p.toDouble).toInt).forall(p % _ != 0)
+  def autoSupports(points: Int): Boolean = points <= AutoMaxPoints && supports(points)
 
   /** One bar: `birth` and `death` (`PositiveInfinity` when essential) are radii of the original points; `birthCell` and
     * `deathCell` are the vertices of the cells that open and close it (a vertex or an edge, an edge or a triangle);
-    * `cycle` is the representative as terms (vertices of an edge or a vertex, a coefficient in `0 until p`), computed
-    * when first asked; `cocycle` is a cocycle in the same form, available when the run was made with `cocycles = true`
-    * (it throws otherwise).
+    * `cycle` is the representative as terms (vertices of an edge or a vertex, and a coefficient), computed when first
+    * asked; `cocycle` is a cocycle in the same form, available when the run was made with `cocycles = true` (it throws
+    * otherwise).
     */
-  final class Bar(
+  final class Bar[C](
     val dim: Int,
     val birth: Double,
     val death: Double,
     val birthCell: Array[Int],
     val deathCell: Option[Array[Int]],
-    val cycle: () => Array[(Array[Int], Int)],
-    val cocycle: () => Array[(Array[Int], Int)]
+    val cycle: () => Array[(Array[Int], C)],
+    val cocycle: () => Array[(Array[Int], C)]
   )
 
   /** Thrown by [[run]] when ties among distances or points on a common sphere survive moving the points a little:
@@ -85,37 +82,32 @@ object Velocech:
       )
 
   /** The bars of a run and the largest finite value they mention; `moved` tells that the cloud had to be moved. */
-  final class Run(val bars: IndexedSeq[Bar], val lastValue: Double, val moved: Boolean)
+  final class Run[C](val bars: IndexedSeq[Bar[C]], val lastValue: Double, val moved: Boolean)
 
-  /** The bars of degrees `0 .. maxDimension` (0 or 1) of the Cech filtration of `points` over `Z/prime`, up to radius
-    * `maxRadius`.
+  /** The bars of degrees `0 .. maxDimension` (0 or 1) of the Cech filtration of `points` over the field `C`, up to
+    * radius `maxRadius`.
     */
-  def run(
+  def run[C: Field](
     points: Array[Array[Double]],
-    prime: Int,
     maxDimension: Int = 1,
     maxRadius: Option[Double] = None,
     cocycles: Boolean = false
-  ): Run =
+  ): Run[C] =
     require(maxDimension == 0 || maxDimension == 1, s"Velocech: maxDimension must be 0 or 1, got $maxDimension")
-    require(
-      supports(points.length, prime),
-      s"Velocech: needs between 1 and $MaxPoints points and Z/p for a prime p below 2^30, got ${points.length} " +
-        s"points and p = $prime"
-    )
+    require(supports(points.length), s"Velocech: needs between 1 and $MaxPoints points, got ${points.length}")
     val maxDiameter = maxRadius.fold(Double.PositiveInfinity)(2 * _)
     val extent =
       if points.isEmpty || points.head.isEmpty then 1.0
       else
         val spans = points.head.indices.map(k => points.map(_(k)).max - points.map(_(k)).min)
         if spans.max > 0 then spans.max else 1.0
-    def attempt(relative: Double, seed: Long): Option[Run] =
+    def attempt(relative: Double, seed: Long): Option[Run[C]] =
       val used =
         if relative == 0 then points
         else
           val rng = new scala.util.Random(seed)
           points.map(_.map(c => c + relative * extent * (2 * rng.nextDouble() - 1)))
-      val solver = new Solver(used, points, prime, maxDiameter, maxDimension, relative != 0)
+      val solver = new Solver[C](used, points, maxDiameter, maxDimension, relative != 0)
       try
         val done = solver.solve()
         if cocycles then solver.computeCocycles(done.bars)
@@ -138,40 +130,76 @@ object Velocech:
         )
       )
 
+  /** A map from non-negative `Long` keys to references: open addressing, the table of `LongIntMap` with boxed values (a
+    * coefficient of the field `C` is a reference). `-1` marks an empty slot.
+    */
+  private final class LongRefMap:
+    private var keys = Array.fill(16)(-1L)
+    private var values = new Array[AnyRef](16)
+    private var count = 0
+
+    private def slot(key: Long, ks: Array[Long]): Int =
+      val mask = ks.length - 1
+      val h = (key * 0x9e3779b97f4a7c15L) ^ (key >>> 29)
+      var s = (h ^ (h >>> 32)).toInt & mask
+      while ks(s) != -1L && ks(s) != key do s = (s + 1) & mask
+      s
+
+    def update(key: Long, value: AnyRef): Unit =
+      if 4L * (count + 1) > 3L * keys.length then grow()
+      val s = slot(key, keys)
+      if keys(s) == -1L then count += 1
+      keys(s) = key
+      values(s) = value
+
+    /** The value at `key`, or null when there is none. */
+    def getOrNull(key: Long): AnyRef =
+      val s = slot(key, keys)
+      if keys(s) == key then values(s) else null
+
+    def apply(key: Long): AnyRef =
+      val s = slot(key, keys)
+      if keys(s) != key then throw new NoSuchElementException(s"key not found: $key")
+      values(s)
+
+    private def grow(): Unit =
+      val (oldKeys, oldValues) = (keys, values)
+      keys = Array.fill(oldKeys.length * 2)(-1L)
+      values = new Array[AnyRef](oldKeys.length * 2)
+      var i = 0
+      while i < oldKeys.length do
+        if oldKeys(i) != -1L then
+          val s = slot(oldKeys(i), keys)
+          keys(s) = oldKeys(i)
+          values(s) = oldValues(i)
+        i += 1
+
   private object Solver:
     /** A tie or near-tie was met: the general-position argument does not apply to this run. */
     final class Degenerate extends RuntimeException with scala.util.control.NoStackTrace
 
   /** One run on the points `x` (the cloud as the decisions see it), valued on `original`. */
-  private final class Solver(
+  private final class Solver[C](
     x: Array[Array[Double]],
     original: Array[Array[Double]],
-    p: Int,
     maxDiameter: Double,
     maxDimension: Int,
     moved: Boolean
-  ):
+  )(using F: C is Field):
     private val n = x.length
     private val dimension = if n == 0 then 0 else x.head.length
     private val Tol = 1e-12
     private val maxDiameter2 = maxDiameter * maxDiameter
 
     // ----------------------------------------------------------------------------------------------------------
-    // Arithmetic in Z/p.
+    // Arithmetic in the field. A coefficient is stored boxed in an `Array[AnyRef]` (the field is a type parameter) and
+    // cast back where it is used.
     // ----------------------------------------------------------------------------------------------------------
-    private def addm(a: Int, b: Int): Int =
-      val s = a + b; if s >= p || s < 0 then s - p else s
-    private def mulm(a: Int, b: Int): Int = ((a.toLong * b) % p).toInt
-    private def negm(a: Int): Int = if a == 0 then 0 else p - a
-    private def inv(a: Int): Int =
-      var result = 1L
-      var base = a.toLong % p
-      var e = p - 2
-      while e > 0 do
-        if (e & 1) == 1 then result = result * base % p
-        base = base * base % p
-        e >>= 1
-      result.toInt
+    private def addm(a: C, b: C): C = F.plus(a, b)
+    private def mulm(a: C, b: C): C = F.times(a, b)
+    private def negm(a: C): C = F.negate(a)
+    private def inv(a: C): C = F.invert(a)
+    private def isZ(a: C): Boolean = F.isEqual(a, F.zero)
 
     // ----------------------------------------------------------------------------------------------------------
     // Squared distances, one per pair, numbered by the pair (a < b) as b (b - 1) / 2 + a.
@@ -384,8 +412,8 @@ object Velocech:
     // Columns. A column is a chain of edges in decreasing order (pivot first), with the grade (diameter of the ball)
     // and the number of the triangle it is the boundary of, modulo the columns it was reduced by.
     // ----------------------------------------------------------------------------------------------------------
-    private final class Col(val ids: Array[Int], val cs: Array[Int], val grade: Double, val idx: Long):
-      val pivotInverse: Int = inv(cs(0))
+    private final class Col(val ids: Array[Int], val cs: Array[AnyRef], val grade: Double, val idx: Long):
+      val pivotInverse: C = inv(cs(0).asInstanceOf[C])
 
     private val store = mutable.HashMap.empty[Int, Col]
 
@@ -448,10 +476,10 @@ object Velocech:
     /** The heap of a working column: the entries by edge, the later edge (longer, then larger number) first. */
     private final class Heap:
       var ids = new Array[Int](64)
-      var cs = new Array[Int](64)
+      var cs = new Array[AnyRef](64)
       var size = 0
       var topId = 0
-      var topC = 0
+      var topC: C = null.asInstanceOf[C]
 
       def clear(): Unit = size = 0
 
@@ -462,7 +490,7 @@ object Velocech:
           if e1 != e2 then tied = true
           e1 > e2
 
-      def push(e: Int, c: Int): Unit =
+      def push(e: Int, c: C): Unit =
         if size == ids.length then
           ids = java.util.Arrays.copyOf(ids, 2 * size)
           cs = java.util.Arrays.copyOf(cs, 2 * size)
@@ -474,7 +502,7 @@ object Velocech:
           cs(i) = cs(up)
           i = up
         ids(i) = e
-        cs(i) = c
+        cs(i) = c.asInstanceOf[AnyRef]
 
       private def removeTop(): Unit =
         size -= 1
@@ -501,12 +529,12 @@ object Velocech:
       def pop(): Boolean =
         while size > 0 do
           val e = ids(0)
-          var c = cs(0)
+          var c: C = cs(0).asInstanceOf[C]
           removeTop()
           while size > 0 && ids(0) == e do
-            c = addm(c, cs(0))
+            c = addm(c, cs(0).asInstanceOf[C])
             removeTop()
-          if c != 0 then
+          if !isZ(c) then
             topId = e
             topC = c
             return true
@@ -514,18 +542,18 @@ object Velocech:
 
     private val work = new Heap
     private val outIds = new mutable.ArrayBuilder.ofInt
-    private val outCs = new mutable.ArrayBuilder.ofInt
+    private val outCs = new mutable.ArrayBuilder.ofRef[AnyRef]
 
     /** Pushes the boundary of the triangle `x < y < z`: `yz - xz + xy`. */
-    private def pushBoundary(x: Int, y: Int, z: Int, factor: Int): Unit =
+    private def pushBoundary(x: Int, y: Int, z: Int, factor: C): Unit =
       work.push(id(y, z), factor)
       work.push(id(x, z), negm(factor))
       work.push(id(x, y), factor)
 
     /** Adds `-c` times the boundary of `abw` over its coefficient at `e` (an edge of it), leaving `e` out. */
-    private def eliminateCrowded(e: Int, a: Int, b: Int, w: Int, c: Int): Unit =
+    private def eliminateCrowded(e: Int, a: Int, b: Int, w: Int, c: C): Unit =
       val (x, y, z) = sorted(a, b, w)
-      val own = if e == id(y, z) then 1 else if e == id(x, z) then p - 1 else 1
+      val own = if e == id(y, z) then F.one else if e == id(x, z) then F.negate(F.one) else F.one
       // ∂(xyz) = yz - xz + xy; e's coefficient is `own`, which is its own inverse.
       val factor = mulm(c, own)
       if e != id(y, z) then work.push(id(y, z), negm(factor))
@@ -538,11 +566,11 @@ object Velocech:
       else if b < c then (b, c, a)
       else (c, b, a)
 
-    private def eliminateStored(sc: Col, c: Int): Unit =
+    private def eliminateStored(sc: Col, c: C): Unit =
       val factor = mulm(c, sc.pivotInverse)
       var i = 1
       while i < sc.ids.length do
-        work.push(sc.ids(i), negm(mulm(factor, sc.cs(i))))
+        work.push(sc.ids(i), negm(mulm(factor, sc.cs(i).asInstanceOf[C])))
         i += 1
 
     // Equal grades are a tie. In the first attempt a tie may be a real one (a lattice), which the general-position
@@ -588,19 +616,19 @@ object Velocech:
           val a = e - tri(b)
           if crowdedPrecedes(e, a, b, w, grade, idx) then eliminateCrowded(e, a, b, w, c)
           else
-            outIds += e; outCs += c; kept += 1
+            outIds += e; outCs += c.asInstanceOf[AnyRef]; kept += 1
         else
           val sc = store.getOrElse(e, null)
           if sc != null && storedPrecedes(sc, grade, idx) then eliminateStored(sc, c)
           else
-            outIds += e; outCs += c; kept += 1
+            outIds += e; outCs += c.asInstanceOf[AnyRef]; kept += 1
       if kept == 0 then null else new Col(outIds.result(), outCs.result(), grade, idx)
 
-    private def reduceEntries(ids: Array[Int], cs: Array[Int], grade: Double, idx: Long): Col =
+    private def reduceEntries(ids: Array[Int], cs: Array[AnyRef], grade: Double, idx: Long): Col =
       work.clear()
       var i = 0
       while i < ids.length do
-        work.push(ids(i), cs(i))
+        work.push(ids(i), cs(i).asInstanceOf[C])
         i += 1
       reduceWork(grade, idx)
 
@@ -609,7 +637,7 @@ object Velocech:
       */
     private def deadGrade(e: Int): Double =
       work.clear()
-      work.push(e, 1)
+      work.push(e, F.one)
       var largest = 0.0
       while work.pop() do
         val f = work.topId
@@ -684,7 +712,7 @@ object Velocech:
     /** Reduces the boundary of the (not obtuse) triangle `x < y < z` and stores what is new; whether it stored. */
     private def processTriangle(x: Int, y: Int, z: Int, grade: Double): Boolean =
       work.clear()
-      pushBoundary(x, y, z, 1)
+      pushBoundary(x, y, z, F.one)
       var column = reduceWork(grade, triangleIndex(x, y, z))
       var changed = false
       while column != null do
@@ -720,8 +748,8 @@ object Velocech:
             originalD2(vertices(1), vertices(2))
           ) / 2
 
-    def solve(): Run =
-      val bars = mutable.ArrayBuffer.empty[Bar]
+    def solve(): Run[C] =
+      val bars = mutable.ArrayBuffer.empty[Bar[C]]
       var last = 0.0
       if n >= 2 then prim()
       checkTies()
@@ -756,7 +784,7 @@ object Velocech:
             death,
             Array(young),
             Some(vs),
-            () => Array((Array(young), 1), (Array(old), p - 1)),
+            () => Array((Array(young), F.one), (Array(old), F.negate(F.one))),
             () => indicator(replayComponents(treeEdgesOrdered, position), young)
           )
         root(dying) = survivor
@@ -768,14 +796,14 @@ object Velocech:
           Double.PositiveInfinity,
           Array(oldest(v)),
           None,
-          () => Array((Array(oldest(v)), 1)),
+          () => Array((Array(oldest(v)), F.one)),
           () => indicator(replayComponents(treeEdgesOrdered, treeEdgesOrdered.length), member)
         )
       if maxDimension >= 1 && n >= 3 then bars ++= degreeOne()
       for b <- bars if b.death.isFinite do last = math.max(last, b.death)
-      Run(bars.toIndexedSeq, last, moved)
+      Run[C](bars.toIndexedSeq, last, moved)
 
-    private def degreeOne(): Seq[Bar] =
+    private def degreeOne(): Seq[Bar[C]] =
       // Every edge that is not in the tree, shortest first.
       val total = pairs
       var count = 0
@@ -838,7 +866,7 @@ object Velocech:
               j += 1
         k += 1
       // A bar for every stored column; an uncrowded edge without one is essential (a threshold cut its death off).
-      val bars = mutable.ArrayBuffer.empty[Bar]
+      val bars = mutable.ArrayBuffer.empty[Bar[C]]
       for (pivot, column) <- store do
         val birthCell = edgeVertices(pivot)
         val deathCell = triangleVertices(column.idx)
@@ -850,7 +878,7 @@ object Velocech:
         val rho = vals(i)
         if witnessOf(rho) == Uncrowded && !store.contains(rho) then
           val cell = edgeVertices(rho)
-          val single = new Col(Array(rho), Array(1), math.sqrt(d2(rho)), -1L)
+          val single = new Col(Array(rho), Array[AnyRef](F.one.asInstanceOf[AnyRef]), math.sqrt(d2(rho)), -1L)
           bars += Bar(
             1,
             originalRadius(cell),
@@ -864,30 +892,35 @@ object Velocech:
       bars.toSeq
 
     /** The cycle of a reduced column: its edges, and the tree edges that make its boundary zero. */
-    private def cycleOf(column: Col): Array[(Array[Int], Int)] =
-      val balance = new Array[Int](n)
+    private def cycleOf(column: Col): Array[(Array[Int], C)] =
+      val zero = F.zero.asInstanceOf[AnyRef]
+      val balance = new Array[AnyRef](n)
+      java.util.Arrays.fill(balance, zero)
       var i = 0
       while i < column.ids.length do
         val b = edgeB(column.ids(i))
         val a = column.ids(i) - tri(b)
-        balance(b) = addm(balance(b), column.cs(i))
-        balance(a) = addm(balance(a), negm(column.cs(i)))
+        val c = column.cs(i).asInstanceOf[C]
+        balance(b) = addm(balance(b).asInstanceOf[C], c).asInstanceOf[AnyRef]
+        balance(a) = addm(balance(a).asInstanceOf[C], negm(c)).asInstanceOf[AnyRef]
         i += 1
-      // The tree edge from each vertex to its parent, leaves first: it carries what the vertex still needs.
-      val need = balance.map(negm)
-      val terms = mutable.ArrayBuffer.empty[(Array[Int], Int)]
+      // What each vertex still needs from the tree: minus its balance. Only the vertices a column touches have one.
+      val need = balance.map(v => negm(v.asInstanceOf[C]).asInstanceOf[AnyRef])
+      val terms = mutable.ArrayBuffer.empty[(Array[Int], C)]
       i = 0
       while i < column.ids.length do
-        terms += ((edgeVertices(column.ids(i)), column.cs(i)))
+        terms += ((edgeVertices(column.ids(i)), column.cs(i).asInstanceOf[C]))
         i += 1
       var k = n - 1
       while k >= 1 do
         val v = primOrder(k)
         val u = parent(v)
-        if d2(id(v, u)) <= maxDiameter2 && need(v) != 0 then
-          val t = if v > u then need(v) else negm(need(v))
+        val nv = need(v).asInstanceOf[C]
+        if d2(id(v, u)) <= maxDiameter2 && !isZ(nv) then
+          val t = if v > u then nv else negm(nv)
           // the edge (min, max) with coefficient t puts +t on its larger end and -t on its smaller one
-          need(u) = if v > u then addm(need(u), t) else addm(need(u), negm(t))
+          need(u) = (if v > u then addm(need(u).asInstanceOf[C], t) else addm(need(u).asInstanceOf[C], negm(t)))
+            .asInstanceOf[AnyRef]
           terms += ((if v > u then Array(u, v) else Array(v, u), t))
         k -= 1
       terms.toArray
@@ -899,10 +932,10 @@ object Velocech:
     // oldest triangle `abw` of its own value, so its reduced column is its coboundary, which is all a reduction
     // needs of it: the uncrowded non-tree edges are the births, tree edges have zero columns.
     // ----------------------------------------------------------------------------------------------------------
-    private var cocycleTable: Map[Int, Array[(Array[Int], Int)]] = null
+    private var cocycleTable: Map[Int, Array[(Array[Int], C)]] = null
 
     /** The cocycle of the degree-1 bar born at the edge with these vertices. */
-    private def cocycleFor(birthCell: Array[Int]): Array[(Array[Int], Int)] =
+    private def cocycleFor(birthCell: Array[Int]): Array[(Array[Int], C)] =
       if cocycleTable == null then throw new IllegalStateException("Velocech: this run was made without cocycles")
       cocycleTable(id(birthCell(0), birthCell(1)))
 
@@ -926,19 +959,8 @@ object Velocech:
       Array.tabulate(n)(find)
 
     /** The vertices with the root of `member`, as the terms of the indicator cochain. */
-    private def indicator(roots: Array[Int], member: Int): Array[(Array[Int], Int)] =
-      (0 until n).filter(v => roots(v) == roots(member)).map(v => (Array(v), 1)).toArray
-
-    private def powm(a: Int, e: Int): Int =
-      var result = 1
-      var base = a % p
-      var k = e
-      while k > 0 do
-        if (k & 1) == 1 then result = mulm(result, base)
-        base = mulm(base, base)
-        k >>= 1
-      result
-    private def invm(a: Int): Int = powm(a, p - 2)
+    private def indicator(roots: Array[Int], member: Int): Array[(Array[Int], C)] =
+      (0 until n).filter(v => roots(v) == roots(member)).map(v => (Array(v), F.one)).toArray
 
     /** The value (a diameter) of the triangle with these squared sides: the ball on the longest edge for a right or
       * obtuse one, the circumscribed ball for an acute one, which is never below the number after its longest edge.
@@ -972,10 +994,13 @@ object Velocech:
           val (y1, y2) = (((k1 / n) % n).toInt, ((k2 / n) % n).toInt)
           if y1 != y2 then y1 > y2 else k1 > k2
 
+    /** The value of a triangle that left the heap with a zero coefficient (it may enter again). */
+    private val Gone: AnyRef = new Object
+
     /** A working column of the reduction: the triangles with their coefficients, the oldest first. */
     private final class Work:
-      // A coefficient is in 0 until p; -1 marks a triangle that left the heap with a zero coefficient.
-      private val coefficient = new LongIntMap
+      // `Gone` marks a triangle that left the heap with a zero coefficient.
+      private val coefficient = new LongRefMap
       private var keys = new Array[Long](256)
       private var values = new Array[Double](256)
       private var size = 0
@@ -1015,36 +1040,34 @@ object Velocech:
             swap(i, m)
             i = m
 
-      private def current(key: Long): Int = if coefficient.contains(key) then coefficient(key) else -1
-
-      def add(key: Long, value: Double, c: Int): Unit =
-        if c != 0 then
-          val old = current(key)
-          if old < 0 then
-            coefficient(key) = c
+      def add(key: Long, value: Double, c: C): Unit =
+        if !isZ(c) then
+          val old = coefficient.getOrNull(key)
+          if old == null || (old eq Gone) then
+            coefficient(key) = c.asInstanceOf[AnyRef]
             push(key, value)
-          else coefficient(key) = addm(old, c)
+          else coefficient(key) = addm(old.asInstanceOf[C], c).asInstanceOf[AnyRef]
 
       /** The oldest triangle with a coefficient that is not zero, or -1. */
       def leading(): Long =
-        while size > 0 && coefficient(keys(0)) == 0 do
-          coefficient(keys(0)) = -1
+        while size > 0 && isZ(coefficient(keys(0)).asInstanceOf[C]) do
+          coefficient(keys(0)) = Gone
           pop()
         if size == 0 then -1L else keys(0)
 
       def leadingValue: Double = values(0)
-      def coefficientOf(key: Long): Int = coefficient(key)
+      def coefficientOf(key: Long): C = coefficient(key).asInstanceOf[C]
 
       /** The coefficient of the triangle `pivot`, which is in the column. */
-      def pivotCoefficient(pivot: Long): Int = coefficient(pivot)
+      def pivotCoefficient(pivot: Long): C = coefficient(pivot).asInstanceOf[C]
 
     /** A reduced coboundary column of a birth, which is the coboundary of its generator: the edges and coefficients of
       * the cochain that reduced to it, so the column itself is not kept (it is as long as the number of points).
       */
-    private final class CoColumn(val pivotCoefficient: Int, val generator: Array[(Int, Int)])
+    private final class CoColumn(val pivotCoefficient: C, val generator: Array[(Int, C)])
 
     /** `scale` times the coboundary of the edge `a < b`, into `work`: the triangles that exist at the threshold. */
-    private def addCoboundary(work: Work, a: Int, b: Int, scale: Int): Unit =
+    private def addCoboundary(work: Work, a: Int, b: Int, scale: C): Unit =
       var c = 0
       while c < n do
         if c != a && c != b then
@@ -1098,7 +1121,7 @@ object Velocech:
     private val MaxRememberedEdges = 2000000
 
     /** The cocycles of the degree-1 bars `bars`, checked against their deaths: a run on points in general position. */
-    def computeCocycles(bars: IndexedSeq[Bar]): Unit =
+    def computeCocycles(bars: IndexedSeq[Bar[C]]): Unit =
       require(!moved, "Velocech: cocycles are computed on the original points")
       val births = bars.filter(_.dim == 1)
       val order = births.sortWith { (b1, b2) =>
@@ -1107,17 +1130,25 @@ object Velocech:
         if s1 != s2 then s1 > s2 else e1 < e2
       }
       val basis = mutable.HashMap.empty[Long, CoColumn]
-      val table = mutable.HashMap.empty[Int, Array[(Array[Int], Int)]]
+      val table = mutable.HashMap.empty[Int, Array[(Array[Int], C)]]
       for bar <- order do
         val sigma = id(bar.birthCell(0), bar.birthCell(1))
         val (a, b) = (bar.birthCell(0), bar.birthCell(1))
         val work = new Work
-        val generator = mutable.HashMap(sigma -> 1)
-        addCoboundary(work, a, b, 1)
+        val generator = mutable.HashMap[Int, C](sigma -> F.one)
+        addCoboundary(work, a, b, F.one)
         var pivot = -1L
         var done = false
+        var previous = -1L
         while !done do
           val t = work.leading()
+          // Eliminating the leading triangle removes it, so it cannot lead twice in a row: when it does, the field's
+          // arithmetic did not cancel (an inexact field) or a coefficient is wrong, and looping would not end.
+          if t >= 0 && t == previous then
+            throw new IllegalStateException(
+              "Velocech: a cocycle column did not reduce; the coefficient field may not be exact enough"
+            )
+          previous = t
           if t < 0 then done = true
           else
             val partner = partnerEdge(t)
@@ -1126,21 +1157,21 @@ object Velocech:
               val (pa, pb) = (edgeVertices(partner)(0), edgeVertices(partner)(1))
               val tv = triangleVertices(t)
               val sign = if pa == tv(1) then 1 else if pa == tv(0) && pb == tv(2) then -1 else 1
-              val factor = negm(mulm(work.coefficientOf(t), if sign > 0 then 1 else p - 1))
+              val factor = if sign > 0 then negm(work.coefficientOf(t)) else work.coefficientOf(t)
               addCoboundary(work, pa, pb, factor)
-              generator(partner) = addm(generator.getOrElse(partner, 0), factor)
+              generator(partner) = addm(generator.getOrElse(partner, F.zero), factor)
             else
               val column = basis.getOrElse(t, null)
               if column == null then
                 pivot = t
                 done = true
               else
-                val factor = negm(mulm(work.coefficientOf(t), invm(column.pivotCoefficient)))
+                val factor = negm(mulm(work.coefficientOf(t), inv(column.pivotCoefficient)))
                 for (g, gc) <- column.generator do
                   val ends = edgeVertices(g)
                   addCoboundary(work, ends(0), ends(1), mulm(factor, gc))
-                  generator(g) = addm(generator.getOrElse(g, 0), mulm(factor, gc))
-        val genEdges = generator.filter(_._2 != 0).toArray
+                  generator(g) = addm(generator.getOrElse(g, F.zero), mulm(factor, gc))
+        val genEdges = generator.filter((_, c) => !isZ(c)).toArray
         if pivot >= 0 then
           val value = work.leadingValue
           // The pairing must be the one the bar reports: the death value (the radius of the triangle's ball).

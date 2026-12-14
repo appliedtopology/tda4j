@@ -24,6 +24,19 @@ open class FiniteField(val p: Int):
     // In the opaque type's companion = its implicit scope: `x.show` works with no import.
     given showFp: Show[Fp] = Show.show(x => summon[Fp is Field].showForSelf.show(x))
 
+  // The symmetric residues `norm` maps into: `lo .. hi` (for p = 2, 0 .. 1).
+  private val lo: Int = -(p - 1) / 2
+  private val hi: Int = p / 2
+
+  /** The symmetric residue of `s`, for an `s` produced by one operation on two operands from `(-p, p)` (`Fp(a)` is
+    * `a % p`, so an operand need not be normalised). Adding or subtracting `p` once reaches the range from anywhere
+    * near it, and no division is needed; an `s` further out (the sum of two unnormalised operands) takes `norm`.
+    */
+  private def canon(s: Int): Fp =
+    if s > hi then if s - p <= hi then s - p else norm(Fp(s))
+    else if s < lo then if s + p >= lo then s + p else norm(Fp(s))
+    else s
+
   extension (fp: Fp)
     def norm: Fp =
       val aa: Int = fp
@@ -73,22 +86,23 @@ open class FiniteField(val p: Int):
       else inverses(ix)
 
     def invert(x: Fp): Fp = inverse(x)
+    // Congruent mod p: one division, or none for equal representations.
     def isEqual(x: Fp, y: Fp): Boolean =
-      val Fp(xv) = norm(x)
-      val Fp(yv) = norm(y)
-      xv == yv
+      val xv: Int = x
+      val yv: Int = y
+      xv == yv || (xv - yv) % p == 0
     // The residue in 0 until p: `isEqual` holds exactly when two elements have the same residue, however written.
     override def hash(x: Fp): Int = x.toUInt
     def zero: Fp = Fp(0)
     def one: Fp = Fp(1)
 
     def divide(x: Fp, y: Fp): Fp = times(x, inverse(y))
-    def minus(x: Fp, y: Fp): Fp = norm(Fp(x - y))
-    def negate(x: Fp): Fp = norm(Fp(-x))
-    def plus(x: Fp, y: Fp): Fp = norm(Fp(x + y))
+    def minus(x: Fp, y: Fp): Fp = canon(x - y)
+    def negate(x: Fp): Fp = canon(-x)
+    def plus(x: Fp, y: Fp): Fp = canon(x + y)
     // Long product: inputs need not be normalized (`Fp(a)` and the inverse table are not), and for p > 46341 an Int
     // product of two residues overflows.
-    def times(x: Fp, y: Fp): Fp = norm(Fp(((x.toLong * y.toLong) % p).toInt))
+    def times(x: Fp, y: Fp): Fp = canon(((x.toLong * y.toLong) % p).toInt)
 
 object FiniteField:
   /** The default characteristic of the library (the `Persistence` verb, the labs, MATLAB and the CLI): 17. Unlike F₂,

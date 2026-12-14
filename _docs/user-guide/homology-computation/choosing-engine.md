@@ -26,7 +26,7 @@ an alpha complex, `Persistence` uses the cohomology engine.
 | fast cubical (`FastCubicalHomologyEngine`) | `FastCubical` / `fast-cubical` | a cubical grid, 2-D and up | cycles | large images ([details](fast-cubical.md)) |
 | fast alpha (`FastAlphaHomologyEngine`) | MATLAB `fast-alpha` | a Helix alpha complex | cycles | large planar point clouds ([details](fast-alpha-complexes.md)) |
 | parallel Ripser | `ParallelRipser` | a metric space, `Z/p` | **cocycles**, cycles | Vietoris-Rips on several threads; what `Auto` picks there ([below](#parallel-ripser)) |
-| Velocech | `Velocech` / `velocech` | points, `Z/p` | cycles or cocycles | the Čech complex of points in degrees 0 and 1; what `Auto` picks there ([below](#velocech)) |
+| Velocech | `Velocech` / `velocech` | points, any field | cycles or cocycles | the Čech complex of points in degrees 0 and 1; what `Auto` picks there ([below](#velocech)) |
 
 What each complex allows:
 
@@ -72,8 +72,8 @@ triangle can end a bar only where no other point lies inside its smallest ball, 
 where none lies inside the ball on it as diameter, so the reduction touches a small part of the complex that
 `Cech` with the cohomology engine would list (the method of Bjerkevik, Giunti, Schenfisch and Scolamiero,
 [arXiv:2612.07128](https://arxiv.org/abs/2612.07128)). `Auto` chooses it for `complex = Cech` on points when you give
-`maxDimension` as 0 or 1 (without a `maxDimension` the degrees are 0 to 2, which it does not compute), with cycles, `Z/p`
-and bars of positive length. A cloud it cannot order (see below) is handed to the cohomology engine.
+`maxDimension` as 0 or 1 (without a `maxDimension` the degrees are 0 to 2, which it does not compute) and bars of
+positive length, over any coefficient field. A cloud it cannot order (see below) is handed to the cohomology engine.
 
 ```scala 3
 import scala.language.experimental.modularity
@@ -89,10 +89,12 @@ val loops = diagram.longest(3)
   above 1 (an unset `maxDimension` is 1 for `engine = Velocech` by name). Each degree-1 bar carries a cycle of edges that
   is a boundary from the bar's death on, and the bar's birth edge and death triangle (`birthCell`, `deathCell`).
   The cycles are not the ones the cohomology engine derives, so a program that reads them gets other (valid) cycles.
-* It works over `Z/p` for a prime `p` below 2^30, with up to 32,767 points. Zero-length bars are dropped
-  (`includeZeroLength = true` is an error by name, and `Auto` uses the cohomology engine for it). For the reals or `Q`
-  use a large prime (1,073,741,789 is the largest below 2^30): the ranks, and so the bars, are those over `Q` unless that
-  prime divides a torsion order, but the representatives are mod `p`.
+* It works over every coefficient field the library has, `Z/p` (the `characteristic`), the exact rationals
+  (`coefficients = Coefficients.Rationals`) and the doubles (`characteristic = 0`, equal within a tolerance), with up to
+  32,767 points. The field changes the bars where the cloud has torsion: points sampled from a projective plane have another
+  barcode over `Z/2` than over `Z/3` and `Q`, which agree. The arithmetic is the field's own, so the cost of a field is the
+  cost of its `Field` instance. Zero-length bars are dropped (`includeZeroLength = true` is an error by name, and
+  `Auto` uses the cohomology engine for it).
 * `representatives = Representatives.Cocycles` gives the cohomology engine's cocycles, cell for cell, without building
   the triangles: they come from the coboundaries of the birth edges, reduced against each other, and each costs one pass
   over the points (300 points: 0.4 s against 4 s; 1,000 points in six dimensions: 4 s, with 15,000 bars; 2,000 points in R^3:
@@ -114,7 +116,7 @@ val loops = diagram.longest(3)
   points. If the ties survive that, `Engine.Velocech` by name says so and `Engine.Cohomology` is the way out; `Auto`
   takes it.
 * MATLAB and the command line take `engine=velocech` / `--engine velocech` with `complex=cech`, and use it without
-  naming an engine when `maxDimension` is 0 or 1 and the field is `Z/p`.
+  naming an engine when `maxDimension` is 0 or 1.
 
 ### Equal edge lengths: `edgeTies`
 

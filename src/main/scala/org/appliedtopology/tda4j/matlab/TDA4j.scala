@@ -1664,6 +1664,16 @@ object TDA4j:
     * `C` (and the `given` it needs) stay resolved together, at the call site, rather than threading a `C` type
     * parameter and a separate `toDouble: C => Double` through every caller by hand.
     */
+  /** The coefficient field the `field`, `prime` and `epsilon` options name: `Z/prime` (17 unless set), the doubles
+    * within `epsilon`, or the exact rationals.
+    */
+  private def coefficientsOf(opts: Map[String, String]): Coefficients =
+    CoefficientKind.parse(opts.getOrElse("field", "z")) match
+      case CoefficientKind.Z =>
+        Coefficients(opts.get("prime").map(parseIntOption("prime", _)).getOrElse(FiniteField.DefaultPrime))
+      case CoefficientKind.R => Coefficients(0, opts.get("epsilon").fold(1e-9)(parseDoubleOption("epsilon", _)))
+      case CoefficientKind.Q => Coefficients.Rationals
+
   private def dispatchByField[T](opts: Map[String, String])(compute: [C] => (C => Double) => (C is Field) ?=> T): T =
     CoefficientKind.parse(opts.getOrElse("field", "z")) match
       case CoefficientKind.Z =>
@@ -1937,10 +1947,6 @@ object TDA4j:
           s"maxDimension $maxDimension, prime $prime); use engine=ripser"
       )
     if velocechRequested then
-      if !overZ then
-        throw new IllegalArgumentException(
-          "engine=velocech computes over Z/p for a prime p: leave field at Z and set prime, not field=R or Q"
-        )
       velocechCech(
         points.getOrElse(
           throw new IllegalArgumentException(
@@ -1949,7 +1955,7 @@ object TDA4j:
         ),
         maxDimension,
         maxFiltrationValue,
-        prime,
+        coefficientsOf(opts),
         cycles,
         includeZeroLength
       )
@@ -1982,11 +1988,10 @@ object TDA4j:
           edgeTies
         )
       }
-      val cloud =
-        points.filter(c => velocechAuto && overZ && !includeZeroLength && Velocech.autoSupports(c.length, prime))
+      val cloud = points.filter(c => velocechAuto && !includeZeroLength && Velocech.autoSupports(c.length))
       cloud match
         case Some(c) =>
-          try velocechCech(c, maxDimension, maxFiltrationValue, prime, cycles, includeZeroLength)
+          try velocechCech(c, maxDimension, maxFiltrationValue, coefficientsOf(opts), cycles, includeZeroLength)
           catch case _: Velocech.DegenerateInput => generic()
         case None => generic()
 
@@ -2120,7 +2125,7 @@ object TDA4j:
     points: Array[Array[Double]],
     maxDimension: Int,
     maxFiltrationValue: Option[Double],
-    prime: Int,
+    coefficients: Coefficients,
     cycles: Boolean,
     includeZeroLength: Boolean
   ): PersistenceResult =
@@ -2129,7 +2134,7 @@ object TDA4j:
       maxDimension = maxDimension,
       maxFiltrationValue = maxFiltrationValue,
       complex = Cech,
-      characteristic = prime,
+      coefficients = coefficients,
       engine = Persistence.Engine.Velocech,
       representatives = if cycles then Representatives.Cycles else Representatives.Cocycles,
       includeZeroLength = includeZeroLength

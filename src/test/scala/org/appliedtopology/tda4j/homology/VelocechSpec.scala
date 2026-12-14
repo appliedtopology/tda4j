@@ -315,7 +315,7 @@ class VelocechSpec extends mutable.Specification:
   // What the engine refuses, and says what to do.
   // ---------------------------------------------------------------------------------------------------------
 
-  "degrees above 1, zero-length bars, real coefficients and other complexes are refused with a pointer" >> {
+  "degrees above 1, zero-length bars and other complexes are refused with a pointer" >> {
     val points = cloud(8, 3, 1)
     def run(f: => Any) = f
     (run(Persistence(points, maxDimension = 2, complex = Cech, engine = Persistence.Engine.Velocech)) must
@@ -329,15 +329,6 @@ class VelocechSpec extends mutable.Specification:
           engine = Persistence.Engine.Velocech
         )
       ) must throwWith[IllegalArgumentException]("zero-length")) and
-      (run(
-        Persistence(
-          points,
-          maxDimension = 1,
-          complex = Cech,
-          characteristic = 0,
-          engine = Persistence.Engine.Velocech
-        )
-      ) must throwWith[IllegalArgumentException]("prime")) and
       (run(Persistence(points, maxDimension = 1, engine = Persistence.Engine.Velocech)) must
         throwWith[IllegalArgumentException]("Cech"))
   }
@@ -387,11 +378,11 @@ class VelocechSpec extends mutable.Specification:
   "Auto leaves a cloud above the table budget to Cohomology, a named Velocech still takes it" >> {
     def input(n: Int): Persistence.Input[Simplex[Int]] =
       Array.tabulate(n)(i => Array(i.toDouble, (i * 7 % 13).toDouble))
-    def applies(n: Int) = input(n).velocechApplies(Cech, Some(1), 17, false)
+    def applies(n: Int) = input(n).velocechApplies(Cech, Some(1), false)
     (applies(Velocech.AutoMaxPoints) must beTrue) and
       (applies(Velocech.AutoMaxPoints + 1) must beFalse) and
-      (Velocech.supports(Velocech.AutoMaxPoints + 1, 17) must beTrue) and
-      (Velocech.supports(Velocech.MaxPoints + 1, 17) must beFalse)
+      (Velocech.supports(Velocech.AutoMaxPoints + 1) must beTrue) and
+      (Velocech.supports(Velocech.MaxPoints + 1) must beFalse)
   }
 
   /** An input of the cloud `real` whose Velocech is chosen by `Auto` and always fails with `error`. */
@@ -404,14 +395,13 @@ class VelocechSpec extends mutable.Specification:
       override def velocechApplies(
         complex: PointCloudComplex,
         maxDimension: Option[Int],
-        characteristic: Int,
         includeZeroLength: Boolean
       ) = true
       override def velocech(
         maxDimension: Int,
         maxFiltrationValue: Option[Double],
         complex: PointCloudComplex,
-        characteristic: Int,
+        coefficients: Coefficients,
         includeZeroLength: Boolean,
         cycles: Boolean
       ) = error

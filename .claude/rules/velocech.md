@@ -9,7 +9,7 @@ paths:
 # Velocech: Cech degrees 0 and 1 from the uncrowded edges
 
 `Engine.Velocech`, `Velocech.run` (`WORKLOG-velocech.md`, `WORKLOG-velocech-speed-and-auto.md`, arXiv:2612.07128, written from the
-paper alone). Points only, `Z/p` (p prime below 2^30, at most 32,767 points), degrees 0 and 1, cycles or cocycles, no zero-length bars.
+paper alone). Points only, generic over `C is Field` (any `Coefficients`: `Z/p`, `Q`, doubles; at most 32,767 points), degrees 0 and 1, cycles or cocycles, no zero-length bars.
 **`Engine.Auto` picks it** for `complex = Cech` on points when `maxDimension` is *given* as 0 or 1 (no degree asked for means
 0..2, which it does not do) and falls back to `Cohomology` on `Velocech.DegenerateInput`; the MATLAB/CLI/Python facade does the same
 when no engine is named (`velocechAuto`). `Auto` stops at `Velocech.AutoMaxPoints` = 8,000 points (the tables are `7 n^2` bytes;
@@ -50,7 +50,12 @@ beyond it a small `maxFiltrationValue` can make the Cech stream the smaller comp
   not catch: a noisy torus in R^4 at 1,000 points hits it; no spec reaches it). They equal `Engine.Cohomology`'s cell for cell
   (245,000 bars in 26,000 runs, with and without a threshold, Z/3 and Z/17). The direction of the tie order
   (larger colex is older) is not pinned by any cloud tried: flipping it everywhere changed nothing. A lattice is refused.
+- **Generic over `Field`** (Mikael, 2026-12-14: generic unless spectacularly slow): a coefficient is boxed in an `Array[AnyRef]` and cast back,
+  the cocycle working column is a `LongRefMap`. Against the earlier `Int` engine it costs 10-17% on cycles (R^8 22-30%) and 7-25% on
+  cocycles (doubles on a torus 51%): `WORKLOG-velocech-generic-coefficients.md`. `Fp`'s own arithmetic takes a compare-and-adjust
+  (`FiniteFieldFastPathSpec`). `VelocechFieldsSpec` holds the oracle for Q and R and a sampled projective plane, whose barcode differs
+  between Z/2 and Z/3: an engine blind to the field fails it.
 - Memory is `7 n^2` bytes (`d2` 8, `witness` 2 and `bound` 4 per pair); `Velocech.MaxPoints` is the `Short` of the witness.
 - Not done: degrees 2 and up (#377; uncrowded triangles and tetrahedra are few, 0.3% and 0.0075% of all at 240 points in R^6, but finding them
-  without an n^3 loop is unmeasured: `WORKLOG-velocech-uncrowded-counts.md`), `Q`/reals (the fields exist, `Coefficients.Rationals` and `Coefficients(0)`; a generic copy of the degree-1 engine costs +11-26% on R^3/torus cycles, rationals no extra: `WORKLOG-velocech-generic-coefficients.md`); the paper's lower threshold and k+2 column copies (the crowded-triangle
+  without an n^3 loop is unmeasured: `WORKLOG-velocech-uncrowded-counts.md`), the paper's lower threshold and k+2 column copies (the crowded-triangle
   test took their place and the profile no longer asks for them); a sparse form for a small `maxFiltrationValue` (#376).
