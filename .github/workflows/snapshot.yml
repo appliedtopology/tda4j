@@ -110,7 +110,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Publish into target/dry-run-repo
         run: |
           sbt --server 'set Global / cacheStores := Nil ; set ThisBuild / publishTo := Some(Resolver.file("dry-run", file("target/dry-run-repo"))(Resolver.mavenStylePatterns)) ; tda4j/publish ; tda4jJS/publish'
@@ -154,7 +154,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Publish snapshot
         env:
           # Read by sonatype.sbt; only this step sees them.
