@@ -3,30 +3,30 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 **How this file works.** Each entry is a current rule, invariant, or known limitation, plus a pointer to the
-`.claude/WORKLOG-*.md`/`DESIGN-*.md` that holds its derivation (what was tried, measurements, repros). Derivations
-go in the worklog, not here. Detail that matters for one subsystem only is in `.claude/rules/` (see "Subsystem notes").
-Last condensed 2026-10-27; earlier, longer versions: `git show e5e86ec:.claude/CLAUDE.md`.
+`.claude/WORKLOG-*.md`/`DESIGN-*.md` that holds its derivation (what was tried, measurements, repros), which goes in the
+worklog, not here. Detail for one subsystem is in `.claude/rules/` (see "Subsystem notes").
+Last condensed 2026-12-15; earlier versions: `git show e5e86ec:.claude/CLAUDE.md`.
 
 ## What this is
 
 TDA4j is a Scala 3 library for persistent homology and topological data analysis (a spiritual successor to
-JavaPlex/Ripser). One library for the JVM and Scala.js
-(an sbt project matrix), root package `org.appliedtopology.tda4j`, pre-1.0 (version in `version.sbt`), actively evolving API. **A 0.Y series does not keep binary
-compatibility with the one before** (0.7.0 starts a fresh MiMa baseline; `build.sbt` `mimaBaselineVersions`) — no compat shims for
-renames/signature changes; a break inside a series is a commented `mimaBinaryIssueFilters` entry plus a Breaking line.
+JavaPlex/Ripser), one library for the JVM and Scala.js (an sbt project matrix), root package `org.appliedtopology.tda4j`,
+pre-1.0 (`version.sbt`), actively evolving API. **A 0.Y series does not keep binary compatibility with the one before**
+(0.7.0 starts a fresh MiMa baseline; `build.sbt` `mimaBaselineVersions`): no compat shims for renames/signature changes; a
+break inside a series is a commented `mimaBinaryIssueFilters` entry plus a Breaking line.
 
 ## Working stance
 
 - Think as an algebraic topologist who ships code: for any change to a construction or engine, name the invariant
   it preserves (∂∂ = 0, filtration monotonicity, pairing, representative validity) and test *that*, not only Betti numbers.
-- Scala 3.9.0 LTS with `-source:future`, `-language:experimental.modularity`, `-preview`: use `is`-typeclasses,
-  deferred givens and opaque types where they buy a real type distinction; flag anything needing more flags.
-- Functional and type-driven, but performance wins in inner reduction loops: a type-level encoding that allocates
-  there has to earn its place by an A/B measurement (see Session practices).
+- Scala 3.9.0 LTS with `-source:future`, `-language:experimental.modularity`, `-preview`: use `is`-typeclasses, deferred
+  givens and opaque types where they buy a real type distinction; flag anything needing more flags.
+- Functional and type-driven, but performance wins in inner reduction loops: a type-level encoding that allocates there
+  has to earn its place by an A/B measurement (see Session practices).
 - Tests first: write the *discriminating* spec — one the plausible wrong answer fails (F₂ vs F₃, cup products,
   cell-for-cell stream comparison) — before the implementation.
-- Easy over simple (Li Haoyi): judge an API by the first five lines a newcomer writes, with the docs snippets as the
-  measure: one import, sensible defaults, errors that say what to do; keep the machinery reachable, not mandatory.
+- Easy over simple (Li Haoyi): judge an API by the first five lines a newcomer writes (the docs snippets are the measure):
+  one import, sensible defaults, errors that say what to do; keep the machinery reachable, not mandatory.
 
 ## Git & Pull Request Guidelines
 
@@ -65,10 +65,8 @@ persistent-homology user needs is in `org.appliedtopology.tda4j` itself, so user
   `src/*/scalajs`, JVM-only in `src/*/scalajvm`, and `src/{main,test}/scala` compiles for BOTH (no JVM-only library, no
   `java.nio.file`/`java.io.File`/threads there). Seams, limits: `rules/scalajs.md`.
 - `python/` (the `tda4j` wheel, not a package): JPype over the `matlab` facade.
-- `demo/` (not a package): a SEPARATE sbt build for a talk's REPL jar, its web page and container image
-  (`demo/README.md`, `WORKLOG-demo-jar.md`, `WORKLOG-demo-release.md`, `WORKLOG-web-playground-build.md`); the root build
-  neither builds nor sees it, `release.yml` attaches the jar, `demo.yml` publishes the other two (the page's jar is cut in
-  two: `WORKLOG-demo-page-jars.md`).
+- `demo/` (not a package): a SEPARATE sbt build for a talk's REPL jar, its web page and container image (`demo/README.md`,
+  `WORKLOG-demo-*.md`, `WORKLOG-web-playground-build.md`); the root build never sees it. `release.yml` and `demo.yml` publish them.
 - Tests mirror this. `src/test/scala/tda4juser/` is deliberately OUTSIDE the package: it checks what a user's code
   sees (`UserImportsSpec`, `TDAlabAloneSpec`); the `tutorial` specs and generated page scripts are INSIDE it, so only
   `sbt doc` checks that doc fences resolve from outside.
@@ -100,27 +98,27 @@ Java 21, Scala 3.9.0 LTS (`WORKLOG-scala-3.9-lts-upgrade.md`). `.jvmopts` sets `
 `WORKLOG-test-suite-memory-and-benchmark-gating.md`); an IDE's sbt ignores it: `release.sbt` refuses under 2000 MB (`WORKLOG-release-heap.md`).
 
 ```
-sbt tda4j/testFull              # JVM specs (plain `test` is disk-cached in sbt 2 and can run 0 specs)
+sbt tda4j/testFull              # JVM specs (plain `test` is disk-cached, can run 0 specs)
 sbt tda4jJS/test                # Scala.js specs, on Node >= 20.16
 sbt "tda4j/testOnly *SimplexSpec"   # single specs2 spec (glob ok)
-sbt scalafmtAll                 # format everything — run before committing
-sbt "scalafmtSbtCheck ; scalafmtCheck ; Test / scalafmtCheck"   # exactly what CI's lint job runs (check only; fix with `sbt scalafmtAll scalafmtSbt`)
+sbt scalafmtAll                 # format everything, before committing
+sbt "scalafmtSbtCheck ; scalafmtCheck ; Test / scalafmtCheck"   # CI's lint job (check only; fix: `sbt scalafmtAll scalafmtSbt`)
 sbt tda4j/mimaReportBinaryIssues    # binary compat (CI `mima` job; JVM artifact only)
-TDA4J_SCALA_VERSION=3.8.4 sbt tda4j/doc   # docs site (_docs/ + sidebar.yml) via scaladoc -> target/out/jvm/scala-3.8.4/tda4j/api
+TDA4J_SCALA_VERSION=3.8.4 sbt tda4j/doc   # docs site (_docs/ + sidebar.yml), target/out/jvm/scala-3.8.4/tda4j/api
 sbt tda4j/assembly              # fat jar for CLI/MATLAB
-sbt tda4jJS/npmPack             # the npm package, target/npm/tda4j-<version>.tgz
-sbt -DrunBenchmarks=true tda4j/test   # also run benchmark/profiling specs — NOT what CI runs
+sbt tda4jJS/npmPack             # the npm package (target/npm)
+sbt -DrunBenchmarks=true tda4j/test   # also benchmark/profiling specs, NOT what CI runs
 ```
 
-No `sbt` on `PATH`: `.claude/scripts/install-sbt.sh`. A cloud Setup script
-should hold `.claude/scripts/cloud-setup-script.sh` (installer plus warmed dependencies), else a session starts cold (~1 h).
+No `sbt` on `PATH`: `.claude/scripts/install-sbt.sh`. A cloud Setup script should hold `.claude/scripts/cloud-setup-script.sh`
+(installer plus warmed dependencies), else a session starts cold (~1 h).
 
 No linter beyond scalafmt; tests are specs2. The ~319 `-Wunused:all` warnings stay
-(`WORKLOG-compiler-warnings.md`). Docs build with 3.8.4 (a FRESH sbt server only: `rules/docs-and-tutorials.md`). After
-`sbt package` or a docs build a test compile can miss main classes ("Not found: TDAlab"): `sbt clean`. **scalafmt only sees git-tracked files**: `git add` a new file before `scalafmtAll`.
+(`WORKLOG-compiler-warnings.md`). Docs build with 3.8.4 (a FRESH sbt server only: `rules/docs-and-tutorials.md`). After `sbt
+package` or a docs build a test compile can miss main classes ("Not found: TDAlab"): `sbt clean`. **scalafmt only sees git-tracked files**: `git add` a new file before `scalafmtAll`.
 
-**Never run two `sbt` invocations against this checkout at once**: one process reads the other's half-written class
-files, and the `NoClassDefFoundError` looks like a regression until a clean, sequential rerun.
+**Never run two `sbt` invocations on this checkout at once**: one reads the other's half-written class files, and the
+`NoClassDefFoundError` looks like a regression until a clean, sequential rerun.
 
 ## User-facing entry points: `Persistence`, labs, the cursor
 
@@ -135,8 +133,8 @@ that line a plain downstream project needs nothing else, `into` conversions incl
 `longest`, `longerThan(x)`, `longerThanFraction()`, `bettiNumbers`) out. **Default: degrees 0..2, cycles**;
 `representatives = Representatives.Cycles | Cocycles` (MATLAB `representativeType`, CLI `--representative-type`).
 `Auto` = Ripser for `VietorisRips` on points/metric space, `FastCubical` for images of dimension >= 2 (cycles only),
-`Cohomology` otherwise. Every engine but the fast ones gives both kinds, the non-native one derived from its pairing
-by `Involution`. The verb caps the reduction at its degree, and a truncated stream's own degree (`homologyDegreeLimit`)
+`Velocech` for `Cech` points with `maxDimension` <= 2 (`VelocechGeneral`, any degree and a pluggable lister, is never chosen:
+`rules/velocech.md`), `Cohomology` otherwise. Every engine but the fast ones gives both kinds, the other derived by `Involution`. The verb caps the reduction at its degree, and a truncated stream's own degree (`homologyDegreeLimit`)
 is the default for streams (`rules/engines.md`, #51; `WORKLOG-default-degree-2.md`, `WORKLOG-involution.md`).
 
 **Zero-length bars are dropped by default** (project lead: seeing them is the opt-in, never hiding them): every engine,
@@ -144,7 +142,7 @@ the verb, MATLAB and the CLI take `includeZeroLength` (default `false`; `rules/e
 `#bars == #cells` as an oracle unless they opt in; check the ordering contract or the actual barcode (`rules/facade.md`, `rules/streams.md`). `Input` is an `into` type: one `apply` with defaults covers every input. `VietorisRips`/`Cech`/`AlphaShapes` implement
 `PointCloudComplex` and double as the `complex` choice. **Default field: `FiniteField.DefaultPrime = 17`** (project
 lead: never F₂ by default -- it hides signs and odd torsion); also the MATLAB/CLI default. The verb runs to the end;
-long runs use an engine's **cursor**, which is kept on purpose: `advanceFor(budget)`, `processedCells`/`totalCells`,
+long runs use an engine's **cursor** (kept on purpose): `advanceFor(budget)`, `processedCells`/`totalCells`,
 `diagramAt(f)` exact at any `f` wherever the cursor is, `snapshotAt(f)` (`rules/engines.md` query contract).
 
 **`into` parameter types** (`Optional[Double]`, `PointCloud`): public numeric options take `2.0`, `2`, `Some(2.0)` or
@@ -171,9 +169,8 @@ one page FILE per type and `sbt doc` dies under a POSIX locale (`∆` is `val �
 ## Naming convention: `tda4j`/`TDA4j`, never `Tda4j`
 
 `tda4j` (lowercase) for package, artifact, executable, repo, prose; `TDA4j` for Scala identifiers and headings
-(`TDA4j`, `TDA4jConf`, `TDA4jCLI`). `Tda4j` is never correct — a real, repeated drift; watch for it on any new class.
-Same rule for every acronym identifier: `CSV`, `CLI` (not `Csv`, `Cli`). `Gudhi`/`Dipha`/`Ripser`/`Perseus` are
-proper nouns, titlecased.
+(`TDA4j`, `TDA4jConf`, `TDA4jCLI`). `Tda4j` is never correct (a real, repeated drift: watch every new class). Same for every
+acronym identifier: `CSV`, `CLI`, not `Csv`, `Cli`. `Gudhi`/`Dipha`/`Ripser`/`Perseus` are proper nouns, titlecased.
 
 ## Architecture
 
@@ -235,6 +232,7 @@ file before changing that subsystem; this table is the index, in case a rule did
 | `rules/engines.md` | the persistence engines, `Involution`, benchmark specs | `homology/` |
 | `rules/edge-ties.md` | `edgeTies`, `blockOrder`, bench work counts | `ParallelRipser`, `ParallelPackedCohomology` |
 | `rules/harmonic-chains.md` | harmonic chains: barcode, representatives | `Harmonic*` |
+| `rules/velocech.md` | `Engine.Velocech` (Cech degrees 0 to 2), `Engine.VelocechGeneral` and the `UncrowdedLister` plug-in | `Velocech*`, `UncrowdedLister` |
 | `rules/barcode.md` | `BarcodeDistance`, `Vectorization`, `BootstrapBand`, `ToMATo` | `barcode/` |
 | `rules/module-maps.md` | maps of barcodes: `MapAlgebra`, `PersistenceMap`, their oracle | `MapAlgebra`, `PersistenceMap` |
 | `rules/morse-and-zigzag.md` | discrete Morse theory, zigzag persistence | `DiscreteMorse`, `MorseCell`, `Zigzag*` |
@@ -259,29 +257,27 @@ file before changing that subsystem; this table is the index, in case a rule did
   profiling arc, without being asked. Worklogs are point-in-time snapshots, never retroactively edited. At the
   end of the arc, update this file (or the matching `.claude/rules/` file, for one subsystem) with **only the resulting
   rule/invariant/limitation plus a worklog pointer**: no narrative, measurements or repros. This file loads in
-  every session: keep it under ~25k characters (and each rule file under ~12k); when one drifts past that, condense it
-  the same way (strip narrative to worklog pointers, move single-subsystem detail into a rule file) and note the new
-  condensing date/commit at top.
+  every session: keep it under ~25k characters (each rule file under ~12k); when one drifts past that, condense it
+  (narrative to worklog pointers, single-subsystem detail into a rule file) and note the date/commit at top.
 - **Docs carry the contract, worklogs carry the history.** Scaladoc, user guide and tutorials say what the code does and
   what to call; no "used to", "fixed in session X", "confirmed by", worklog pointers or measurements there -- those go
-  in `.claude/`. `//` implementation comments
-  MAY carry history and worklog pointers (project lead, 2026-10-03), as long as none of it moves into scaladoc. Error
-  messages and `--help` never name `.claude/` files or private classes. **The Developer's Guide is kept current with the
+  in `.claude/`. `//` implementation comments MAY carry history and worklog pointers (project lead, 2026-10-03), as long
+  as none of it moves into scaladoc. Error messages and `--help` never name `.claude/` files or private classes. **The Developer's Guide is kept current with the
   code like the other docs** (project lead, 2026-10-17): a change to a subsystem updates that subsystem's page, under the
   same rule, and a fact the code contradicts is fixed in the change that makes it false.
 - **Never revert the formatter's output.** If `scalafmtAll` touches files outside your change, commit that in its OWN
   commit ("Format: ... formatter output only, no behavior change") and say so: a clean lint beats a minimal diff. Run
   all three lint checks (Commands) before pushing.
-- Performance claims need isolated A/B measurement (`git stash` A/B, median of trials, one engine per JVM);
-  machine noise here often exceeds small effects — report unconfirmed effects as unconfirmed.
-- **A new user-visible capability** (complex, engine, option): each session that lands a chunk of it checks
-  `matlab.TDA4j`, `cli.TDA4jConf` (1:1 mirror), `python/` (a gap fails `test_facade_coverage.py`), `_docs/developers-guide/`, `_docs/user-guide/`. Refactors and bug fixes
-  with no new surface are exempt.
+- Performance claims need isolated A/B measurement (`git stash` A/B, median of trials, one engine per JVM); machine noise
+  here often exceeds small effects: report unconfirmed effects as unconfirmed.
+- **A new user-visible capability** (complex, engine, option): each session that lands a chunk of it checks `matlab.TDA4j`,
+  `cli.TDA4jConf` (1:1 mirror), `python/` (a gap fails `test_facade_coverage.py`), `_docs/developers-guide/`,
+  `_docs/user-guide/`. Refactors and bug fixes with no new surface are exempt.
 - **Open items are GitHub issues** (project lead, 2026-10-11; labels and workflow in `CONTRIBUTING.md`): a question,
   limitation or unverified claim a session leaves gets an issue, linked from its worklog and PR; a user-visible change
   gets a `changelog.d/<topic>.md` fragment, never a `CHANGELOG.md` line (PRs that add to it conflict and drop out of the
   merge queue; `changelog.d/README.md`, `WORKLOG-changelog-fragments.md`).
-- A cloud session may commit and push its own work to its `claude/...` branch at will, without asking: the branch is
+- A cloud session may commit and push its own work to its `claude/...` branch at will: the branch is
   session-scoped, not shared history. A local/interactive session on a shared branch still waits to be asked; the project
   lead commits that work.
 - **Driving a PR to green** (CI jobs and their local equivalents, how proactive to be): `.claude/skills/steward/SKILL.md`.

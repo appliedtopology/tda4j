@@ -26,7 +26,8 @@ complex at the same scale; the [alpha complex](alpha-complexes.md) has the same 
 points in low dimension. The radii are computed on several threads where there are some (`parallelFiltrationValue =
 false` keeps them on one; the output is the same).
 
-The Čech complex is not a flag complex, so the Ripser engine does not apply; the cohomology (the default here), chunks
-and naive engines do. It is expensive: each simplex needs its own smallest enclosing ball, and it has many more
-simplices than the Vietoris-Rips complex at the same scale. Pass `maxDimension = 1` when you only need components and
-loops, and use the chunks engine only with `maxDimension = 1`.
+The Čech complex is not a flag complex, so the Ripser engine does not apply. For points up to degree 2 (the default
+degrees) the default is [Velocech](../homology-computation/choosing-engine.md#velocech), which does not list the
+complex; the cohomology, chunks and naive engines list it, which is expensive: each simplex needs its own smallest
+enclosing ball, and it has many more simplices than the Vietoris-Rips complex at the same scale. Pass `maxDimension = 1`
+when you only need components and loops with those, and use the chunks engine only with `maxDimension = 1`.
