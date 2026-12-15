@@ -530,7 +530,7 @@ list of sources (`UncrowdedLister.subsets(geometry, count, maxRadius)(keep)` enu
 Pass it to `Persistence.velocechGeneral(points, maxDimension, lister = mine)` or to `VelocechGeneral.run`. To test it, extend
 `UncrowdedListerContract` (`src/test/.../homology/UncrowdedListerContract.scala`), which is the template:
 
-```scala
+```scala sc:nocompile
 class MyListerSpec extends UncrowdedListerContract:
   def lister: UncrowdedLister = MyLister()
 ```
