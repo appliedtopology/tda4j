@@ -190,12 +190,18 @@ object VelocechGeneral:
   /** A cell of the Morse complex: an uncrowded simplex and its radius. */
   private final class Cell(val vertices: Array[Int], val value: Double)
 
+  /** Whether `a` precedes `b`, of equal length, in dictionary order (`java.util.Arrays.compare` is not in Scala.js). */
+  private def lexicographicallyBefore(a: Array[Int], b: Array[Int]): Boolean =
+    var i = 0
+    while i < a.length && a(i) == b(i) do i += 1
+    i < a.length && a(i) < b(i)
+
   private object Cell:
     /** The order of the filtration: radius, then size, then the vertices. */
     def before(a: Cell, b: Cell): Boolean =
       if a.value != b.value then a.value < b.value
       else if a.vertices.length != b.vertices.length then a.vertices.length < b.vertices.length
-      else java.util.Arrays.compare(a.vertices, b.vertices) < 0
+      else lexicographicallyBefore(a.vertices, b.vertices)
 
   /** The matching of crowded simplices, read from the balls, and the gradient flow along it. */
   private final class Matching[C: Field as field](geometry: CechGeometry):
