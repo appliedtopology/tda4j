@@ -82,7 +82,7 @@ for data where a `NaN` can only be a bug.
 | option | values | default |
 |---|---|---|
 | `complex` | `vr`, `alpha`, `cech`, `witness`, `dtm-rips`, `dtm-alpha`, `sparse-rips` | `vr` |
-| `engine` | `ripser`, `parallel-ripser`, `velocech`, `chunks`, `naive`, `cohomology`, `fast-cubical`, `fast-alpha` | `ripser` for `vr` and the lazy witness complex (`parallel-ripser` instead for `vr` when there are several threads and it applies, see [Threads](#threads)), `fast-cubical` for images of dimension 2 and up, `velocech` for `cech` of points with `maxDimension` up to 2 (the default), `cohomology` otherwise |
+| `engine` | `ripser`, `parallel-ripser`, `velocech`, `velocech-general`, `chunks`, `naive`, `cohomology`, `fast-cubical`, `fast-alpha` | `ripser` for `vr` and the lazy witness complex (`parallel-ripser` instead for `vr` when there are several threads and it applies, see [Threads](#threads)), `fast-cubical` for images of dimension 2 and up, `velocech` for `cech` of points with `maxDimension` up to 2 (the default), `cohomology` otherwise |
 | `threads` | integer, at least 1 | all the processors; `1` is the sequential computation |
 | `representativeType` | `cycles`, `cocycles` | `cycles` (every engine gives both except `fast-cubical` and `fast-alpha`, which give cycles; `ripser` and `cohomology` compute cocycles natively and cycles a little more slowly, the others the other way round) |
 | `maxDimension` | integer | `2`: the top homological degree (for an image: its dimension) |
@@ -109,7 +109,7 @@ for data where a `NaN` can only be a bug.
 | `edgeTies` | `lexicographic`, `reverse-lexicographic`, `colexicographic`, `reverse-colexicographic`, `shuffled` | unset (`vr` with `ripser` or `parallel-ripser`; how edges of one length are ordered, the same bars and a different number of apparent pairs, see [choosing an engine](homology-computation/choosing-engine.md)) |
 | `blockOrder` | `larger-index-first`, `smaller-index-first` | unset, which is `larger-index-first` (`vr` with `parallel-ripser`, or no `engine` at all: asking for `smaller-index-first` makes it the default engine; which of two simplices under one edge is older, the same bars and possibly other apparent pairs, see [choosing an engine](homology-computation/choosing-engine.md)) |
 
-Which engine goes with which complex: `ripser` needs `vr` or the lazy witness complex; `parallel-ripser` needs `vr`; `velocech` needs `cech` (degrees 0 to 2, cycles or cocycles; [details](homology-computation/choosing-engine.md#velocech)); `chunks` works with every
+Which engine goes with which complex: `ripser` needs `vr` or the lazy witness complex; `parallel-ripser` needs `vr`; `velocech` needs `cech` (degrees 0 to 2, cycles or cocycles; [details](homology-computation/choosing-engine.md#velocech)); `velocech-general` needs `cech` too, in any degree, with cycles only and never chosen by default ([details](homology-computation/choosing-engine.md#velocech-in-any-degree)); `chunks` works with every
 complex except `alpha`, `dtm-alpha`, the general witness complex and relations; `naive` and `cohomology` work with all;
 `fast-cubical` is for images of dimension 2 and up, `fast-alpha` for `alpha` with the `bowyer-watson` or `helix` backend. A mismatch, an
 unknown option or an unknown value throws an `IllegalArgumentException` that names it.

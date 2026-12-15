@@ -221,10 +221,12 @@ object VelocechGeneral:
       val chain = mutable.HashMap.empty[VertexKey, C]
       val lifted = mutable.HashMap(new VertexKey(cell) -> field.one)
       val queue = mutable.Queue.empty[VertexKey]
-      for i <- cell.indices do
-        val key = new VertexKey(facet(cell, i))
-        addTo(chain, key, sign(i))
-        queue += key
+      // A point has no boundary (the reduced complex has no empty simplex), so it lifts to itself.
+      if cell.length > 1 then
+        for i <- cell.indices do
+          val key = new VertexKey(facet(cell, i))
+          addTo(chain, key, sign(i))
+          queue += key
       while queue.nonEmpty do
         val a = queue.dequeue()
         chain.get(a).foreach { coefficient =>

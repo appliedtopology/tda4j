@@ -27,6 +27,7 @@ an alpha complex, `Persistence` uses the cohomology engine.
 | fast alpha (`FastAlphaHomologyEngine`) | MATLAB `fast-alpha` | a Helix alpha complex | cycles | large planar point clouds ([details](fast-alpha-complexes.md)) |
 | parallel Ripser | `ParallelRipser` | a metric space, `Z/p` | **cocycles**, cycles | Vietoris-Rips on several threads; what `Auto` picks there ([below](#parallel-ripser)) |
 | Velocech | `Velocech` / `velocech` | points, any field | cycles or cocycles | the Čech complex of points in degrees 0 to 2; what `Auto` picks there ([below](#velocech)) |
+| Velocech in any degree | `VelocechGeneral` / `velocech-general` | points, any field | cycles | the Čech complex of points in degree 3 and up, or in degree 2 and below when you want to try a lister of your own ([below](#velocech-in-any-degree)) |
 
 What each complex allows:
 
@@ -127,6 +128,63 @@ val loops = diagram.longest(3)
   out, and `Auto` takes it.
 * MATLAB and the command line take `engine=velocech` / `--engine velocech` with `complex=cech`, and use it without
   naming an engine when `maxDimension` is at most 2.
+
+### Velocech in any degree
+
+`Engine.VelocechGeneral` computes the Cech filtration of points in any degree by the same idea as `Velocech`, in
+a form that does not stop at degree 2: it reduces only the *uncrowded* simplices (those with no other point of the cloud in
+their smallest enclosing ball), which a lister finds from the coordinates, and treats every other simplex through the
+partner it has with the same ball. It reads points, over any coefficient field, and gives cycles and the bar's birth and
+death cell. `Auto` never chooses it.
+
+```scala 3
+import scala.language.experimental.modularity
+import org.appliedtopology.tda4j.*
+
+val rng = new scala.util.Random(1)
+val points = Array.fill(60)(Array.fill(6)(rng.nextGaussian()))  // 60 points in R^6
+val diagram = Persistence(points, maxDimension = 3, complex = Cech, engine = Persistence.Engine.VelocechGeneral)
+val classes = diagram.longest(3)
+```
+
+* The bars are those of `Engine.Cohomology` on `complex = Cech`, in every degree up to `maxDimension` (checked from
+  degree 0 to 3 over `Z/2`, `Z/3`, `Z/17`, the rationals and the doubles). Zero-length bars are dropped
+  (`includeZeroLength = true` is an error by name), and so are cocycles: `representatives = Representatives.Cocycles` is an
+  error that names `Engine.Velocech` (degrees 0 to 2) and `Engine.Cohomology`.
+* It is the engine for a Cech complex that is too large to list: in six dimensions, 60 Gaussian points in degrees 0 to 3
+  take 0.6 s against 7.3 s for `Cohomology`; 100 points take 4.5 s, where `Cohomology` runs out of a 2 GB heap, and 150
+  points take 15 s (4 cores, one engine per JVM). Under a small `maxFiltrationValue` the Cech stream is small as well
+  and the two are level (200 points in R^6 up to radius 1: 0.9 s against 1.0 s; 400 points: 3.4 s each). In degrees up to 2,
+  `Velocech` is faster, by a factor of 4 to 10 on these clouds; use it there.
+* Its cost is the number of uncrowded simplices of up to `maxDimension + 2` vertices (it lists the simplices that can
+  end a bar, which is one size above the degree asked for) and the work of finding them. It does not need a threshold,
+  but it benefits from one: only points within twice the radius of each other are combined.
+* A cloud with ties (a lattice, duplicated points, cocircular points, points exactly on one sphere once `maxDimension`
+  is at least the ambient dimension less one) is refused by name, with `Engine.Cohomology` as the way out; it is never
+  computed on a moved copy.
+* `lister = ...` chooses what finds the uncrowded simplices (`UncrowdedLister`):
+  `UncrowdedLister.CoreBall()` by default, `UncrowdedLister.BruteForce` as the reference that tests every set of points. The
+  bars do not depend on it, as long as it lists every uncrowded simplex. A lister of your own is a class with a `list` method,
+  or a `CofacetLister` that names the facets to grow from:
+
+  ```scala 3
+  import scala.language.experimental.modularity
+  import org.appliedtopology.tda4j.*
+
+  // Every set of points within reach of each other as a source: correct, and no faster than BruteForce.
+  class EveryFacet extends UncrowdedLister.CofacetLister:
+    def sources(geometry: CechGeometry, size: Int, maxRadius: Double): Array[Array[Int]] =
+      UncrowdedLister.subsets(geometry, size - 1, maxRadius)(_ => true)
+
+  val rng = new scala.util.Random(2)
+  val cloud = Array.fill(30)(Array.fill(5)(rng.nextGaussian()))
+  val checked = Persistence(cloud, maxDimension = 2, complex = Cech,
+    engine = Persistence.Engine.VelocechGeneral, lister = new EveryFacet)
+  ```
+
+  The developers guide (section 9) has the contract a lister must meet and the spec to extend to test one.
+* MATLAB and the command line take `engine=velocech-general` / `--engine velocech-general` with `complex=cech`; they
+  use the default lister.
 
 ### Equal edge lengths: `edgeTies`
 

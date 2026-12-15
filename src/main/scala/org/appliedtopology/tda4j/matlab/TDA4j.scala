@@ -62,7 +62,7 @@ private object EngineKind:
       )
     case other =>
       throw new IllegalArgumentException(
-        s"unrecognized engine '$other'; expected 'ripser', 'parallel-ripser', 'velocech', 'naive', 'chunks', 'cohomology', " +
+        s"unrecognized engine '$other'; expected 'ripser', 'parallel-ripser', 'velocech', 'velocech-general', 'naive', 'chunks', 'cohomology', " +
           "'fast-cubical', or 'fast-alpha'"
       )
 
@@ -1752,9 +1752,11 @@ object TDA4j:
     val parallelRequested = userOpts.get("engine").exists(_.equalsIgnoreCase("parallel-ripser"))
     // `engine=velocech` is `cohomology` as far as the rest of this method is concerned; it has its own branch below.
     val velocechRequested = userOpts.get("engine").exists(_.equalsIgnoreCase("velocech"))
+    // `engine=velocech-general` likewise: the same branch, with the engine that takes any degree.
+    val velocechGeneralRequested = userOpts.get("engine").exists(_.equalsIgnoreCase("velocech-general"))
     val opts =
       if parallelRequested then userOpts.updated("engine", "ripser")
-      else if velocechRequested then userOpts.updated("engine", "cohomology")
+      else if velocechRequested || velocechGeneralRequested then userOpts.updated("engine", "cohomology")
       else userOpts
     val complex = ComplexKind.parse(opts.getOrElse("complex", "vr"))
     if parallelRequested && complex != ComplexKind.VR then
@@ -1764,6 +1766,10 @@ object TDA4j:
     if velocechRequested && complex != ComplexKind.Cech then
       throw new IllegalArgumentException(
         s"engine=velocech is only offered for complex=cech -- got complex=${opts.getOrElse("complex", "vr")}"
+      )
+    if velocechGeneralRequested && complex != ComplexKind.Cech then
+      throw new IllegalArgumentException(
+        s"engine=velocech-general is only offered for complex=cech -- got complex=${opts.getOrElse("complex", "vr")}"
       )
 
     // Parsed BEFORE the engine default below, since complex=witness's own default depends on it (lazy behaves
@@ -1943,18 +1949,20 @@ object TDA4j:
           s"to 46000 and fewer than 46341 points whose simplex indices fit 63 bits (got ${metricSpace.size} points, " +
           s"maxDimension $maxDimension, prime $prime); use engine=ripser"
       )
-    if velocechRequested then
+    if velocechRequested || velocechGeneralRequested then
+      val name = if velocechGeneralRequested then "velocech-general" else "velocech"
       velocechCech(
         points.getOrElse(
           throw new IllegalArgumentException(
-            "engine=velocech requires point coordinates -- use computeFromPoints, not computeFromDistanceMatrix"
+            s"engine=$name requires point coordinates -- use computeFromPoints, not computeFromDistanceMatrix"
           )
         ),
         maxDimension,
         maxFiltrationValue,
         coefficientsOf(opts),
         cycles,
-        includeZeroLength
+        includeZeroLength,
+        if velocechGeneralRequested then Persistence.Engine.VelocechGeneral else Persistence.Engine.Velocech
       )
     else if parallelFits && (parallelRequested || (!userOpts.contains(
         "engine"
@@ -2116,8 +2124,9 @@ object TDA4j:
         )
     )
 
-  /** The bars of degrees 0, 1 and 2 of the Cech filtration by [[Velocech]]; the boundary matrix is built from the Cech
-    * stream when it is asked for. The verb refuses what the engine cannot do (zero-length bars, degrees above 2).
+  /** The bars of the Cech filtration by [[Velocech]] (degrees 0 to 2) or [[VelocechGeneral]] (any degree); the boundary
+    * matrix is built from the Cech stream when it is asked for. The verb refuses what the engine cannot do (zero-length
+    * bars, degrees above 2 for `Velocech`, cocycles for `VelocechGeneral`).
     */
   private def velocechCech(
     points: Array[Array[Double]],
@@ -2125,7 +2134,8 @@ object TDA4j:
     maxFiltrationValue: Option[Double],
     coefficients: Coefficients,
     cycles: Boolean,
-    includeZeroLength: Boolean
+    includeZeroLength: Boolean,
+    engine: Persistence.Engine = Persistence.Engine.Velocech
   ): PersistenceResult =
     val diagram = Persistence(
       points,
@@ -2133,7 +2143,7 @@ object TDA4j:
       maxFiltrationValue = maxFiltrationValue,
       complex = Cech,
       coefficients = coefficients,
-      engine = Persistence.Engine.Velocech,
+      engine = engine,
       representatives = if cycles then Representatives.Cycles else Representatives.Cocycles,
       includeZeroLength = includeZeroLength
     )

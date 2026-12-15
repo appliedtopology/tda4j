@@ -471,8 +471,87 @@ shortcuts carry the speed; none changes a bar.
   degree 1 made of its boundary, which a second degree-1 run keeps (`trackChains`, `essentialCycles`).
   A cloud with ties is not moved in degree 2: flat, nearly cospherical quadruples round to tetrahedra whose value is below a face's, so
   `run` makes one attempt and a tie ends in `DegenerateInput` (`Auto` then computes it by `Cohomology`).
-* **Not done** (#376, #381, #382): degrees 3 and up, a sparse form of the tables for a small `maxFiltrationValue`, a bound on the death
+* **Not done** (#376, #381, #382): degrees 3 and up (section 9 has them, from another engine), a sparse form of the tables for a small `maxFiltrationValue`, a bound on the death
   grade of a degree-2 column (a noisy torus in R^4 with 1,000 points is refused), and degree 2 on lattices.
+
+## 9. `VelocechGeneral` — the Cech filtration in any degree, from a pluggable lister
+
+`VelocechGeneral.run` (`homology/VelocechGeneral.scala`, shared code) computes the bars of the Cech filtration of points in
+every degree up to `maxDimension`, over any `C is Field`, from the *uncrowded* simplices alone. `Engine.VelocechGeneral`
+reaches it from the verb (`Input.velocechGeneral`), with the `lister` argument; `Auto` never chooses it. It is a second
+engine beside section 8's, not a generalisation of it: `Velocech` is built for degrees up to 2 (packed triangle numbers,
+closed forms for the tetrahedron's value, lazy cursors) and is 4 to 10 times faster there; this one has no degree in it.
+
+**The mathematics.** A simplex is uncrowded when its vertices are affinely independent, the centre of their circumscribed ball
+is inside their hull, and no other point of the cloud is in that ball. The simplices with one ball `B` are `S + A`, `S`
+the support (the vertices on the sphere) and `A` any subset of the points strictly inside; matching `sigma` with `sigma xor {m}`,
+`m` the smallest-numbered point strictly inside `B`, pairs all of them except the uncrowded ones (`A` empty). The
+matching depends only on the ball, so it is acyclic and compatible with the filtration: the Cech radius is a generalized
+discrete Morse function (Bauer and Edelsbrunner, [arXiv:1312.1231](https://arxiv.org/abs/1312.1231)), and the
+Morse complex of the uncrowded simplices has the persistent homology of the Cech filtration.
+
+**The engine.** The cells are the points (value 0) and the listed simplices of 2 to `maxDimension + 2` vertices, valued by
+their circumradius and sorted by (value, size, vertices). A cell's Morse boundary is the gradient flow of its ordinary
+boundary: a face `a` with `m = smallestInside(a)` not in `a` is matched with `a + m` upwards and is replaced by the other
+faces of `a + m` (the coefficient is `(-1)^position`); a face with `m` in it is matched downwards and dropped. What is
+left, the faces with no point inside, must be listed cells: a face that is not listed means the lister missed a simplex, and the
+run stops with `IllegalStateException` naming the lister (`VelocechGeneralSpec`). The columns are reduced left to right with
+the combination that made each column (`V`). A finite bar's cycle is the lift of its reduced column, an essential bar's the
+lift of its `V` column; the lift of a chain is the sum of the cells the flow passed through. The cells are valued by their
+own circumradius; a pair of cells at the same value is a tie, and the run refuses it.
+
+**Ties are refused, not moved.** `CechGeometry` marks a near-tie (a point within a relative `1e-9` of a ball's boundary
+that is not a vertex, a centre on a face of the hull, a partner whose ball differs from its partner's, two cells at one
+value) and the run throws `Velocech.DegenerateInput`, which names `Engine.Cohomology`. Points exactly on one sphere are a tie
+for every simplex of the top size, so a test cloud on a sphere carries a little radial noise.
+
+**The lister contract.** `UncrowdedLister.list(geometry, size, maxRadius)` returns every uncrowded simplex of `size`
+vertices whose circumradius is at most `maxRadius`, each once, as increasing vertex arrays, and nothing else. It is asked once for
+each size from 2 to `min(maxDimension + 2, dimension + 1)`. It may mark a tie on `geometry` (`markTie()`); it must not
+return a crowded simplex (the engine checks every listed cell for an interior point and throws `IllegalStateException`) and need not
+return anything above `dimension + 1` points. A lister that returns too little gives wrong bars (caught when a gradient path
+reaches a face it did not list, not otherwise), so it is tested against an oracle first.
+
+**Two listers.** `UncrowdedLister.BruteForce` tests every set of `size` points (`n^size / size!`), restricted to the sets whose points are
+all within `2 * maxRadius` of one another (a simplex of circumradius `r` has diameter at most `2 r`; `CechGeometry.laterNeighbours`).
+`UncrowdedLister.CoreBall` is a `CofacetLister`: it names a shorter list of `size - 1` vertex sets (the *sources*) and adds every
+point to every source, so the exact test runs on `|sources| * n` candidates, not `n^size / size!`. A facet is a source when
+no point lies strictly inside the ball of `ratio(k)` times its circumradius around its circumcentre, `ratio(k) = sqrt((k - 1) / (k + 1))`
+for simplices of dimension `k`. This loses no uncrowded simplex (proof in the scaladoc: the cones from the circumcentre
+over the facets give `sum t_i V_i = k vol(S)`, so some facet has `t <= inradius <= R / k` by Euler's inequality, and for it
+every point is at least `R - t` from the facet's circumcentre, which is `r / (R + t) >= ratio(k)` times `r`). A larger ratio
+passes fewer sources and is not proved: on random clouds the best facet passed at 0.94 every time, and a ratio of 0.995 loses
+simplices (`CoreBallListerSpec` sees it). The facet with the lowest `t` can be crowded: an uncrowded triangle can have all three edges
+crowded (a point beyond each edge's midpoint), which is why one cannot grow from uncrowded facets.
+
+**A lister of your own** is a class that extends `UncrowdedLister`, or `UncrowdedLister.CofacetLister` when it can name a short
+list of sources (`UncrowdedLister.subsets(geometry, count, maxRadius)(keep)` enumerates the vertex sets within reach in parallel).
+Pass it as `Persistence(..., engine = Engine.VelocechGeneral, lister = mine)` or to `VelocechGeneral.run`. To test it, extend
+`UncrowdedListerContract` (`src/test/.../homology/UncrowdedListerContract.scala`), which is the template:
+
+```scala
+class MyListerSpec extends UncrowdedListerContract:
+  def lister: UncrowdedLister = MyLister()
+```
+
+The contract checks, on random clouds in two to five dimensions, that the lister returns exactly the uncrowded simplices
+of an independent oracle (`UncrowdedOracle`, built on `MinimumEnclosingBall` and sharing no code with the engine) for each size, each once and
+in increasing vertices; that a radius threshold keeps those of that radius and no others, whatever the threshold; that nothing is
+listed above `dimension + 1` vertices and a generic cloud sets no tie; and that the alternating count of the simplices listed over
+all sizes is 1 (the critical cells of a contractible complex, an oracle for a complete list that needs no other
+engine). `CoreBallListerSpec` extends it and adds what is particular to its sources, which a lister with sources should copy: that every
+uncrowded simplex has a source among its facets, and that a ratio above the proved one is caught. `VelocechGeneralSpec` checks the engine
+against `Engine.Cohomology` bar for bar (degrees 0 to 3 over `Z/2`, `Z/3`, `Z/17`, `Q` and doubles, with and without a threshold), the
+matching by code of its own, representatives (a cycle, not later than the birth, not a boundary before the death, a boundary at it) and
+the failures of a bad lister.
+
+**What it costs.** The listers' work is `n^(size - 1)` tests of a few `Double` loops, parallel over the first vertex, within reach.
+Degree 3 in six dimensions (4 cores, one engine per JVM, bars equal to `Cohomology`'s everywhere): 60 points 0.6 s against 7.3 s,
+100 points 4.5 s (`Cohomology` exhausts a 2 GB heap), 150 points 15 s; `BruteForce` is 3.7 times slower than `CoreBall` at 100 points and
+level with it under a small threshold, where few sets are within reach. With `maxFiltrationValue = 1` in six dimensions, 400 points take 3.4 s in
+degree 3, as `Cohomology` does, and 2.4 s in degree 2 against `Velocech`'s 0.7 s. Not done (#384 to #387): cocycles,
+a lazy form of the top size (the cells of `maxDimension + 2` vertices are listed, not enumerated lazily, so the work and memory grow with them),
+listers faster than `n^(size-1)`, and tie handling.
 
 ## Harmonic chains: `HarmonicChainBarcode` and `HarmonicRepresentatives`
 

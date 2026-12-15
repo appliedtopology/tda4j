@@ -50,6 +50,32 @@ open class CechGeometry(val points: Array[Array[Double]]):
       k += 1
     sum
 
+  @volatile private var neighbourCache: (Double, Array[Array[Int]]) = (Double.NaN, Array.empty)
+
+  /** For every point, the points after it (larger numbers, ascending) within `2 * maxRadius`: the only ones that can be
+    * in a simplex of circumradius at most `maxRadius` with it, whose vertices are all that close (the diameter of a
+    * simplex is at most twice its circumradius). Empty when `maxRadius` is not finite, which stands for every pair. The
+    * lists of the last radius asked are kept.
+    */
+  def laterNeighbours(maxRadius: Double): Array[Array[Int]] =
+    if !maxRadius.isFinite then Array.empty
+    else
+      val (kept, lists) = neighbourCache
+      if kept == maxRadius then lists
+      else
+        val reach = 4.0 * maxRadius * maxRadius * (1 + 1e-9)
+        val built = new Array[Array[Int]](size)
+        Parallel.tasks(size) { i =>
+          val here = Array.newBuilder[Int]
+          var j = i + 1
+          while j < size do
+            if squaredDistance(j, points(i)) <= reach then here += j
+            j += 1
+          built(i) = here.result()
+        }
+        neighbourCache = (maxRadius, built)
+        built
+
   /** The circumscribed ball of the vertices in their affine hull (the smallest ball with all of them on its boundary
     * whose centre is in that hull), by solving the Gram system. `ok` is false when the vertices are affinely dependent.
     */
@@ -243,37 +269,66 @@ trait UncrowdedLister:
 
 object UncrowdedLister:
 
-  /** The sets of `count` strictly increasing numbers below `n` that `keep` accepts, found in parallel over the smallest
-    * element. The building block of the listers below.
+  /** The sets of `count` strictly increasing point numbers that `keep` accepts, found in parallel over the smallest
+    * one. Only sets whose points are all within `2 * maxRadius` of one another are tried (a simplex of circumradius at
+    * most `maxRadius` is no wider), so under a threshold the work is that of the cliques of the neighbour graph, not of
+    * all subsets. The building block of the listers below.
     */
-  def subsets(n: Int, count: Int)(keep: Array[Int] => Boolean): Array[Array[Int]] =
+  def subsets(geometry: CechGeometry, count: Int, maxRadius: Double)(keep: Array[Int] => Boolean): Array[Array[Int]] =
+    val n = geometry.size
     if count < 1 || count > n then Array.empty
     else
+      val dense = !maxRadius.isFinite
+      val later = geometry.laterNeighbours(maxRadius)
+      def after(v: Int): Array[Int] = if dense then Array.range(v + 1, n) else later(v)
       val found = new Array[Array[Array[Int]]](n)
       Parallel.tasks(n) { first =>
         val here = Array.newBuilder[Array[Int]]
         val chosen = new Array[Int](count)
-        def extend(filled: Int, next: Int): Unit =
-          if filled == count then
-            if keep(chosen) then here += chosen.clone()
-          else
-            var j = next
-            while j <= n - (count - filled) do
-              chosen(filled) = j
-              extend(filled + 1, j + 1)
-              j += 1
         chosen(0) = first
-        extend(1, first + 1)
+        // `candidates` are the points after the last chosen one that are within reach of every chosen one, ascending.
+        def extend(filled: Int, candidates: Array[Int]): Unit =
+          var i = 0
+          while i < candidates.length && candidates.length - i >= count - filled do
+            val v = candidates(i)
+            chosen(filled) = v
+            if filled + 1 == count then
+              if keep(chosen) then here += chosen.clone()
+            else extend(filled + 1, meet(candidates, i + 1, after(v), dense))
+            i += 1
+        if count == 1 then
+          if keep(chosen) then here += chosen.clone()
+        else extend(1, after(first))
         found(first) = here.result()
       }
       found.flatMap(identity)
+
+  /** The elements of `a` from `from` on that are also in `b`; both ascending (`b` is everything after some point when
+    * `dense`, and then so is the result a suffix of `a`).
+    */
+  private def meet(a: Array[Int], from: Int, b: Array[Int], dense: Boolean): Array[Int] =
+    if dense then java.util.Arrays.copyOfRange(a, from, a.length)
+    else
+      val out = new Array[Int](math.max(0, math.min(a.length - from, b.length)))
+      var i = from
+      var j = 0
+      var k = 0
+      while i < a.length && j < b.length do
+        if a(i) < b(j) then i += 1
+        else if a(i) > b(j) then j += 1
+        else
+          out(k) = a(i)
+          k += 1
+          i += 1
+          j += 1
+      java.util.Arrays.copyOf(out, k)
 
   /** Tests every set of `size` points. Exact and the reference for the others; the work is `n^size / size!`. */
   object BruteForce extends UncrowdedLister:
     def list(geometry: CechGeometry, size: Int, maxRadius: Double): Array[Array[Int]] =
       if size < 2 || size > geometry.dimension + 1 then Array.empty
       else
-        subsets(geometry.size, size) { vertices =>
+        subsets(geometry, size, maxRadius) { vertices =>
           geometry.isUncrowded(vertices) && geometry.circumradius(vertices) <= maxRadius * (1 + 1e-12)
         }
 
@@ -298,13 +353,29 @@ object UncrowdedLister:
         Parallel.tasks(from.length) { s =>
           val facet = from(s)
           val here = Array.newBuilder[Array[Int]]
-          var v = 0
-          while v < geometry.size do
-            if java.util.Arrays.binarySearch(facet, v) < 0 then
+          // Only points within `2 * maxRadius` of every vertex of the facet can complete it to a simplex of radius at most
+          // `maxRadius`; the facet's first vertex's list is the cheap cut, the distances to the rest the exact one.
+          val reach = 4.0 * maxRadius * maxRadius * (1 + 1e-9)
+          def near(v: Int): Boolean =
+            var k = 1
+            while k < facet.length && geometry.squaredDistance(v, geometry.points(facet(k))) <= reach do k += 1
+            k == facet.length
+          def test(v: Int): Unit =
+            if java.util.Arrays.binarySearch(facet, v) < 0 && near(v) then
               val candidate = insert(facet, v)
               if geometry.isUncrowded(candidate) && geometry.circumradius(candidate) <= maxRadius * (1 + 1e-12) then
                 here += candidate
-            v += 1
+          if maxRadius.isFinite then
+            // Every neighbour of the first vertex, before it or after it.
+            var v = 0
+            while v < geometry.size do
+              if geometry.squaredDistance(v, geometry.points(facet(0))) <= reach then test(v)
+              v += 1
+          else
+            var v = 0
+            while v < geometry.size do
+              test(v)
+              v += 1
           found(s) = here.result()
         }
         val seen = scala.collection.mutable.HashSet.empty[VertexKey]
@@ -349,7 +420,7 @@ object UncrowdedLister:
       if size == 2 then Array.tabulate(geometry.size)(Array(_))
       else
         val wanted = ratio(size - 1)
-        subsets(geometry.size, size - 1) { facet =>
+        subsets(geometry, size - 1, maxRadius) { facet =>
           // The circumradius of a face never exceeds that of a simplex containing it.
           geometry.passesCore(facet, wanted) && geometry.circumradius(facet) <= maxRadius * (1 + 1e-12)
         }

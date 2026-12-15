@@ -109,3 +109,29 @@ class VelocechFacadeSpec extends Specification:
           throwWith[IllegalArgumentException]("complex=cech"))
     }
   }
+
+  "engine=velocech-general" should {
+    "give the bars of the cohomology engine on the Cech stream in degrees 0 to 3, over Z, Q and R" >> {
+      def sameAs(field: String, degree: String): Boolean =
+        val expected = bars(compute("engine", "cohomology", "field", field, "maxDimension", degree))
+        sameBars(bars(compute("engine", "velocech-general", "field", field, "maxDimension", degree)), expected)
+      (sameAs("Z", "3") must beTrue) and (sameAs("Z", "1") must beTrue) and (sameAs("Q", "3") must beTrue) and
+        (sameAs("R", "2") must beTrue)
+    }
+    "give cycles that close, and stop at maxFiltrationValue as the cohomology engine does" >> {
+      val r = compute("engine", "velocech-general", "maxDimension", "3")
+      val expected = bars(compute("engine", "cohomology", "maxFiltrationValue", "0.7", "maxDimension", "3"))
+      val cut = bars(compute("engine", "velocech-general", "maxFiltrationValue", "0.7", "maxDimension", "3"))
+      (r.size() must beGreaterThan(0)) and
+        ((0 until r.size()).forall(i => r.cycleVertices(i).nonEmpty) must beTrue) and
+        (sameBars(cut, expected) must beTrue)
+    }
+    "refuse what it cannot do, naming what to change" >> {
+      (compute("engine", "velocech-general", "representativeType", "cocycles") must
+        throwWith[IllegalArgumentException]("cycles only")) and
+        (compute("engine", "velocech-general", "includeZeroLength", "true") must
+          throwWith[IllegalArgumentException]("includeZeroLength")) and
+        (TDA4j.computeFromPoints(cloud, Array("complex", "vr", "engine", "velocech-general")) must
+          throwWith[IllegalArgumentException]("complex=cech"))
+    }
+  }

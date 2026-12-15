@@ -134,7 +134,8 @@ def persistence(points, **options) -> Result:
 
     Options (keyword arguments): ``complex`` (``"vr"`` by default, or ``"cech"``, ``"alpha"``, ``"witness"``,
     ``"dtm-rips"``, ``"dtm-alpha"``, ``"sparse-rips"``), ``engine`` (``"velocech"`` for ``complex="cech"`` in degrees up
-    to 2, which it is when no engine is named), ``max_dimension`` (2), ``max_filtration_value``,
+    to 2, which it is when no engine is named; ``"velocech-general"`` for any degree, with cycles only),
+    ``max_dimension`` (2), ``max_filtration_value``,
     ``prime`` (17), ``field`` (``"Z"``, ``"R"`` for the reals or ``"Q"`` for exact rationals),
     ``representative_type`` (``"cycles"`` or ``"cocycles"``), ``min_persistence``, ``min_persistence_fraction``,
     ``include_zero_length`` and the rest of the interface's options.

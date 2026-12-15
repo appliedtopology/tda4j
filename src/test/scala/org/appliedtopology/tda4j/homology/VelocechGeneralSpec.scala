@@ -255,6 +255,31 @@ class VelocechGeneralSpec extends mutable.Specification:
       (failures.take(2) must beEmpty) and (looked(1) must be_>(10)) and (looked(2) must be_>(3))
     }
 
+  "the representatives of degree 0 are points: a finite bar's has coefficients summing to zero and is a boundary at the death and " +
+    "not before, an essential bar's has a coefficient sum that is not zero" >> {
+      val ring = Coefficients(17)
+      import ring.given
+      val failures = for
+        seed <- 0L until TestPlatform.perPlatform(jvm = 6L, js = 2L)
+        points = cloud(12, 3, 70L + seed)
+        ms = EuclideanMetricSpace(points)
+        bar <- VelocechGeneral.run[ring.C](points, 0).bars
+        terms = bar.cycle().toSeq.map((vertices, c) => (vertices.toSeq, c))
+        sum = terms.map(_._2).foldLeft(summon[ring.C is Field].zero)(summon[ring.C is Field].plus)
+        zero = summon[ring.C is Field].isEqual(sum, summon[ring.C is Field].zero)
+        message <-
+          if terms.isEmpty then Some("empty representative")
+          else if bar.death.isInfinite then Option.when(zero)("an essential bar with coefficient sum zero")
+          else if !zero then Some(s"${bar.birth}..${bar.death}: coefficient sum is not zero")
+          else if !isBoundaryAt(ms, terms, 1, bar.death + 1e-9) then
+            Some(s"${bar.birth}..${bar.death}: not a boundary at its death")
+          else if isBoundaryAt(ms, terms, 1, bar.death - 1e-9) then
+            Some(s"${bar.birth}..${bar.death}: a boundary before its death")
+          else None
+      yield s"seed $seed: $message"
+      failures.take(2) must beEmpty
+    }
+
   // ---------------------------------------------------------------------------------------------------------
   // The plug-in: what the engine asks of a lister, and what it can tell when the lister fails.
   // ---------------------------------------------------------------------------------------------------------

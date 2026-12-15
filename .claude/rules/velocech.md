@@ -5,6 +5,11 @@ paths:
   - "src/test/scala/org/appliedtopology/tda4j/homology/VelocechDegree2Spec.scala"
   - "src/test/scala/org/appliedtopology/tda4j/matlab/VelocechFacadeSpec.scala"
   - "src/test/scalajvm/org/appliedtopology/tda4j/homology/VelocechBenchmarkSpec.scala"
+  - "src/main/scala/org/appliedtopology/tda4j/homology/VelocechGeneral.scala"
+  - "src/main/scala/org/appliedtopology/tda4j/homology/UncrowdedLister.scala"
+  - "src/test/scala/org/appliedtopology/tda4j/homology/VelocechGeneral*Spec.scala"
+  - "src/test/scala/org/appliedtopology/tda4j/homology/UncrowdedListerContract.scala"
+  - "src/test/scala/org/appliedtopology/tda4j/homology/CoreBallListerSpec.scala"
 ---
 
 # Velocech: Cech degrees 0 to 2 from the uncrowded edges and triangles
@@ -53,11 +58,9 @@ lister reads another `8 n^2` bytes). Contract and the algorithm: developers guid
   not catch: a noisy torus in R^4 at 1,000 points hits it; no spec reaches it). They equal `Engine.Cohomology`'s cell for cell
   (245,000 bars in 26,000 runs, with and without a threshold, Z/3 and Z/17). The tie order among triangles of one
   value is the stream's (smaller colex older, `colexBefore`); in degree 1 flipping it changes nothing observable, in degree 2 it does (below). A lattice is refused.
-- **Generic over `Field`** (Mikael, 2026-12-14: generic unless spectacularly slow): a coefficient is boxed in an `Array[AnyRef]` and cast back,
-  the cocycle working column is a `LongRefMap`. Against the earlier `Int` engine it costs 10-17% on cycles (R^8 22-30%) and 7-25% on
-  cocycles (doubles on a torus 51%): `WORKLOG-velocech-generic-coefficients.md`. `Fp`'s own arithmetic takes a compare-and-adjust
-  (`FiniteFieldFastPathSpec`). `VelocechFieldsSpec` holds the oracle for Q and R and a sampled projective plane, whose barcode differs
-  between Z/2 and Z/3: an engine blind to the field fails it.
+- **Generic over `Field`** (Mikael, 2026-12-14): coefficients boxed in an `Array[AnyRef]`, the cocycle column a `LongRefMap`; against the earlier
+  `Int` engine 10-17% on cycles, 7-25% on cocycles (`WORKLOG-velocech-generic-coefficients.md`); `Fp` takes a compare-and-adjust
+  (`FiniteFieldFastPathSpec`). `VelocechFieldsSpec` holds the Q/R oracle and a projective plane whose barcode differs between Z/2 and Z/3.
 - Memory is `7 n^2` bytes (`d2` 8, `witness` 2 and `bound` 4 per pair); `Velocech.MaxPoints` is the `Short` of the witness.
 - **Degree 2** (`degreeTwo`, `WORKLOG-velocech-degree-2.md`; counts in `WORKLOG-velocech-uncrowded-counts.md`): Ripser-style cohomology on the
   uncrowded acute triangles that no degree-1 bar dies at; crowded simplices are implicit. The simplices with one ball are `S + A`, `A` a subset
@@ -77,3 +80,24 @@ lister reads another `8 n^2` bytes). Contract and the algorithm: developers guid
   pairing does not see would surface then as an `IllegalStateException`, which no cloud tried has produced outside a moved run.
 - Not done: degrees 3 and up (the paper's method is stated for any degree; the code is degree 2), the paper's lower threshold and k+2 column
   copies (the crowded-triangle test took their place); a sparse form for a small `maxFiltrationValue` (#376).
+
+## `VelocechGeneral`: any degree, a pluggable lister (`WORKLOG-velocech-general.md`, #384 to #387)
+
+`Engine.VelocechGeneral` / `VelocechGeneral.run(points, maxDimension, maxRadius, lister)`: the Morse complex of the uncrowded simplices in any degree,
+beside the code above (`Auto` never picks it). Cycles only; ties refused (`DegenerateInput`, no moved runs); plain left-to-right reduction. The verb
+takes `lister = ...`; MATLAB, CLI and Python take `engine=velocech-general` and the default lister. Contract and costs: developers guide section 9.
+
+- **Matching** `A <-> A xor {m}`, `m` the smallest point strictly inside (`Matching.flow`, after `MorseComplex.flow`): a face with `m` outside goes UP
+  (eliminated by `d(a + m)`, coefficient `(-1)^position of m`), one with `m` in it goes DOWN and is dropped; a face neither listed nor matched is a
+  missed simplex (`IllegalStateException` naming the lister). **A point has no boundary**: `flow` on a vertex must not look at the empty set.
+- **Lister contract** (`UncrowdedLister`): exactly the uncrowded simplices of the size with circumradius at most `maxRadius`, once, increasing. The
+  engine refuses a listed cell with a point inside, but **a lister that misses simplices gives wrong bars silently** unless a gradient path reaches
+  the missing face: every lister extends `UncrowdedListerContract` (oracle per size, threshold, nothing above `dimension + 1`, alternating count 1);
+  `CoreBallListerSpec` is the example for one with sources (a facet of every uncrowded simplex is a source; a ratio above the proved one is caught).
+- **Core-ball ratio `sqrt((k-1)/(k+1))`** is proved (Euler `R >= k r`, circumsphere form, so non-centred facets too; proof in `CoreBall`'s scaladoc).
+  Do not raise the default: 0.9 loses nothing on random clouds and is not proved (#386).
+- **Reach**: a simplex of circumradius `r` has diameter at most `2 r`, so both listers enumerate only sets within `2 * maxRadius`
+  (`CechGeometry.laterNeighbours`, `UncrowdedLister.subsets`): 400 points in R^6 under a threshold, degree 3, 218 s without it, 3.4 s with.
+- **Tests**: oracle `Engine.Cohomology` on `Cech`; points exactly on a sphere tie in the top size (`VelocechGeneralSpec.sphere` adds radial noise).
+- **Speed**: 4 to 10 times slower than `Velocech` in degrees 0 to 2; level with `Cohomology` under a small threshold; 10 times faster on a dense
+  degree-3 complex (R^6, n = 60: 0.6 s against 7.3 s), and the only engine that finishes n = 100 in 2 GB.
