@@ -85,7 +85,8 @@ lister reads another `8 n^2` bytes). Contract and the algorithm: developers guid
 
 `Engine.VelocechGeneral` / `VelocechGeneral.run(points, maxDimension, maxRadius, lister)`: the Morse complex of the uncrowded simplices in any degree,
 beside the code above (`Auto` never picks it). Cycles only; ties refused (`DegenerateInput`, no moved runs); plain left-to-right reduction. The verb
-takes `lister = ...`; MATLAB, CLI and Python take `engine=velocech-general` and the default lister. Contract and costs: developers guide section 9.
+uses `CoreBall()`; `Persistence.velocechGeneral(points, ..., lister = ...)` takes another (a new parameter on `Persistence.apply` fails MiMa against 0.7.0:
+no change of the verb's binary signature for a research hook); MATLAB, CLI and Python take `engine=velocech-general` and the default lister. Contract and costs: developers guide section 9.
 
 - **Matching** `A <-> A xor {m}`, `m` the smallest point strictly inside (`Matching.flow`, after `MorseComplex.flow`): a face with `m` outside goes UP
   (eliminated by `d(a + m)`, coefficient `(-1)^position of m`), one with `m` in it goes DOWN and is dropped; a face neither listed nor matched is a

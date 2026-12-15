@@ -88,11 +88,6 @@ object Image:
   *   or the smaller (`SmallerIndexFirst`, the order of Bauer's hybrid); see [[Persistence.BlockOrder]]. The bars do not
   *   depend on it. Setting `SmallerIndexFirst` makes `Engine.Auto` choose `ParallelRipser`, on one thread if need be;
   *   `Engine.Ripser` refuses it.
-  * @param lister
-  *   read only by `Engine.VelocechGeneral`: what lists the uncrowded simplices of the cloud ([[UncrowdedLister]]).
-  *   Unset (default), `UncrowdedLister.CoreBall()`; `UncrowdedLister.BruteForce` is the slow reference, and a lister of
-  *   your own plugs in the same way. The bars do not depend on it, as long as it lists every uncrowded simplex. Another
-  *   engine refuses it.
   * @param threads
   *   how many threads the computation may use, the representatives built later included (default: all the processors).
   *   `1` is the sequential computation, and makes `Engine.Auto` choose `Engine.Ripser`. The bars do not depend on it.
@@ -125,10 +120,10 @@ object Persistence:
     *     Orders of magnitude faster than `Cohomology` on a Čech complex, which enumerates every triangle.
     *   - `VelocechGeneral`: the Čech filtration of a point cloud in any degree, from the uncrowded simplices alone
     *     ([[VelocechGeneral]]); `complex = Cech`, any coefficient field, bars of positive length, cycles only, clouds
-    *     without ties (it names what it refuses). The lister of those simplices is the `lister` argument
-    *     ([[UncrowdedLister]]; the default is `UncrowdedLister.CoreBall()`). Beyond degree 2 this is the only engine
-    *     that avoids building the Čech complex; in degrees 0 to 2 `Velocech` is faster, and `Auto` never chooses this
-    *     one.
+    *     without ties (it names what it refuses). It finds those simplices with `UncrowdedLister.CoreBall()`;
+    *     `Persistence.velocechGeneral` takes any other lister ([[UncrowdedLister]]). Beyond degree 2 this is the only
+    *     engine that avoids building the Čech complex; in degrees 0 to 2 `Velocech` is faster, and `Auto` never chooses
+    *     this one.
     *   - `ParallelRipser`: Ripser's reduction cut into blocks that run on every processor, for the Vietoris-Rips
     *     complex of points or a metric space with `Z/p` coefficients (p a prime up to 46,000), and bars of positive
     *     length only. `Auto` chooses it instead of `Ripser` when there is more than one thread and it applies. Cocycles
@@ -590,8 +585,7 @@ object Persistence:
     threads: Optional[Int] = Optional.empty,
     coefficients: Optional[Coefficients] = Optional.empty,
     edgeTies: Optional[EdgeTies] = Optional.empty,
-    blockOrder: Optional[BlockOrder] = Optional.empty,
-    lister: Optional[UncrowdedLister] = Optional.empty
+    blockOrder: Optional[BlockOrder] = Optional.empty
   ): PersistenceDiagram[CellT] =
     val field = coefficients.toOption match
       case Some(chosen) =>
@@ -616,8 +610,7 @@ object Persistence:
             representatives,
             computeAllRepresentatives,
             edgeTies.toOption,
-            blockOrder.toOption,
-            lister.toOption
+            blockOrder.toOption
           )
         )
       case None =>
@@ -632,9 +625,27 @@ object Persistence:
           representatives,
           computeAllRepresentatives,
           edgeTies.toOption,
-          blockOrder.toOption,
-          lister.toOption
+          blockOrder.toOption
         )
+
+  /** The diagram of `Engine.VelocechGeneral` with the lister of uncrowded simplices of your choosing:
+    * `Persistence(points, complex = Cech, engine = Engine.VelocechGeneral)` is this with `UncrowdedLister.CoreBall()`.
+    * The Cech filtration of the points in degrees 0 to `maxDimension`, cycles, bars of positive length; see
+    * [[VelocechGeneral]] for what it refuses.
+    */
+  def velocechGeneral(
+    points: PointCloud,
+    maxDimension: Int = DefaultMaxDimension,
+    maxFiltrationValue: Optional[Double] = Optional.empty,
+    characteristic: Int = FiniteField.DefaultPrime,
+    coefficients: Optional[Coefficients] = Optional.empty,
+    lister: UncrowdedLister = UncrowdedLister.CoreBall()
+  ): PersistenceDiagram[Simplex[Int]] =
+    require(maxDimension >= 0, s"Persistence: maxDimension must be >= 0, got $maxDimension")
+    val field = coefficients.toOption.getOrElse(Coefficients(characteristic))
+    Input
+      .fromPointCloud(points)
+      .velocechGeneral(maxDimension, maxFiltrationValue.toOption, Cech, field, false, true, lister)
 
   private def solve[CellT](
     input: Input[CellT],
@@ -647,8 +658,7 @@ object Persistence:
     representatives: Representatives,
     computeAllRepresentatives: Boolean,
     edgeTies: Option[EdgeTies],
-    blockOrder: Option[BlockOrder],
-    lister: Option[UncrowdedLister]
+    blockOrder: Option[BlockOrder]
   ): PersistenceDiagram[CellT] =
     val cycles = representatives == Representatives.Cycles
     val requested = maxDimension.toOption
@@ -670,10 +680,6 @@ object Persistence:
         else if input.velocechApplies(complex, requested, includeZeroLength) then Engine.Velocech
         else Engine.Cohomology
       case other => other
-    require(
-      lister.isEmpty || chosen == Engine.VelocechGeneral,
-      "Persistence: lister is read by Engine.VelocechGeneral only; set engine = Engine.VelocechGeneral"
-    )
     if !cycles && chosen == Engine.FastCubical then
       throw new IllegalArgumentException(
         "Persistence: engine = FastCubical gives cycles only; for cocycles use Engine.Auto or Engine.Cohomology"
@@ -735,7 +741,7 @@ object Persistence:
         coefficients,
         includeZeroLength,
         cycles,
-        lister.getOrElse(UncrowdedLister.CoreBall())
+        UncrowdedLister.CoreBall()
       )
     else if chosen == Engine.Ripser then
       require(

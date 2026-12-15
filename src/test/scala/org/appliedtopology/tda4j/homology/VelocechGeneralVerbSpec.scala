@@ -5,8 +5,9 @@ import scala.language.experimental.modularity
 import org.appliedtopology.tda4j.SpecThrows.throwWith
 import org.specs2.mutable
 
-/** `Persistence(..., engine = Engine.VelocechGeneral)`: the diagram of the general-degree engine, the `lister` argument
-  * that plugs a lister into it, and the refusals that name what to change. The engine is `VelocechGeneralSpec`'s.
+/** `Persistence(..., engine = Engine.VelocechGeneral)`: the diagram of the general-degree engine,
+  * `Persistence.velocechGeneral` that plugs a lister into it, and the refusals that name what to change. The engine is
+  * `VelocechGeneralSpec`'s.
   */
 class VelocechGeneralVerbSpec extends mutable.Specification:
 
@@ -18,7 +19,6 @@ class VelocechGeneralVerbSpec extends mutable.Specification:
   private def run(
     engine: Persistence.Engine,
     degree: Int = 3,
-    lister: Optional[UncrowdedLister] = Optional.empty,
     representatives: Representatives = Representatives.Cycles
   ) =
     Persistence(
@@ -27,8 +27,7 @@ class VelocechGeneralVerbSpec extends mutable.Specification:
       complex = Cech,
       characteristic = 3,
       engine = engine,
-      representatives = representatives,
-      lister = lister
+      representatives = representatives
     )
 
   "the verb gives the bars of the cohomology engine in degree 3, with a cycle for every bar" >> {
@@ -62,16 +61,19 @@ class VelocechGeneralVerbSpec extends mutable.Specification:
     closed must beTrue
   }
 
-  "the lister argument chooses the lister: the brute-force reference and a recording one give the same bars, the second is asked" >> {
+  "Persistence.velocechGeneral takes the lister: the brute-force reference, the default and a recording one give the same bars, and the last is asked" >> {
     val asked = scala.collection.mutable.ArrayBuffer.empty[Int]
     val recording = new UncrowdedLister:
       override def name = "Recording"
       def list(geometry: CechGeometry, size: Int, maxRadius: Double) =
         asked += size
         UncrowdedLister.BruteForce.list(geometry, size, maxRadius)
-    val reference = barsOf(run(Persistence.Engine.VelocechGeneral, lister = UncrowdedLister.BruteForce))
-    val plugged = barsOf(run(Persistence.Engine.VelocechGeneral, degree = 2, lister = recording))
+    def with_(lister: UncrowdedLister, degree: Int = 3) =
+      barsOf(Persistence.velocechGeneral(points, degree, characteristic = 3, lister = lister))
+    val reference = with_(UncrowdedLister.BruteForce)
+    val plugged = with_(recording, degree = 2)
     (reference must beEqualTo(barsOf(run(Persistence.Engine.VelocechGeneral)))) and
+      (with_(UncrowdedLister.CoreBall()) must beEqualTo(reference)) and
       (asked.toSeq must beEqualTo(Seq(2, 3, 4))) and
       (plugged must beEqualTo(barsOf(run(Persistence.Engine.Cohomology, degree = 2))))
   }
@@ -93,8 +95,6 @@ class VelocechGeneralVerbSpec extends mutable.Specification:
         engine = Persistence.Engine.VelocechGeneral,
         includeZeroLength = true
       ) must throwWith[IllegalArgumentException]("zero-length")) and
-      (run(Persistence.Engine.Cohomology, lister = UncrowdedLister.BruteForce) must
-        throwWith[IllegalArgumentException]("Engine.VelocechGeneral")) and
       (Persistence(
         EuclideanMetricSpace(points),
         maxDimension = 2,

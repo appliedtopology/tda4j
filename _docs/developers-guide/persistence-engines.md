@@ -478,7 +478,8 @@ shortcuts carry the speed; none changes a bar.
 
 `VelocechGeneral.run` (`homology/VelocechGeneral.scala`, shared code) computes the bars of the Cech filtration of points in
 every degree up to `maxDimension`, over any `C is Field`, from the *uncrowded* simplices alone. `Engine.VelocechGeneral`
-reaches it from the verb (`Input.velocechGeneral`), with the `lister` argument; `Auto` never chooses it. It is a second
+reaches it from the verb (`Input.velocechGeneral`, with `UncrowdedLister.CoreBall()`), and `Persistence.velocechGeneral` takes
+any lister; `Auto` never chooses it. It is a second
 engine beside section 8's, not a generalisation of it: `Velocech` is built for degrees up to 2 (packed triangle numbers,
 closed forms for the tetrahedron's value, lazy cursors) and is 4 to 10 times faster there; this one has no degree in it.
 
@@ -526,7 +527,7 @@ crowded (a point beyond each edge's midpoint), which is why one cannot grow from
 
 **A lister of your own** is a class that extends `UncrowdedLister`, or `UncrowdedLister.CofacetLister` when it can name a short
 list of sources (`UncrowdedLister.subsets(geometry, count, maxRadius)(keep)` enumerates the vertex sets within reach in parallel).
-Pass it as `Persistence(..., engine = Engine.VelocechGeneral, lister = mine)` or to `VelocechGeneral.run`. To test it, extend
+Pass it to `Persistence.velocechGeneral(points, maxDimension, lister = mine)` or to `VelocechGeneral.run`. To test it, extend
 `UncrowdedListerContract` (`src/test/.../homology/UncrowdedListerContract.scala`), which is the template:
 
 ```scala

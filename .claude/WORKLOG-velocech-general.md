@@ -35,6 +35,9 @@ here in a way that makes it work as a useful template for such future lister alt
   a centre on a face of the hull), two cells at one value, an Up partner with another `smallestInside`. Never moved. Throws `IllegalStateException`
   (naming the lister) for a listed simplex with a point inside and for a gradient path that ends at a face nobody listed.
 - Cycles only (`Bar.cocycle` throws), no zero-length bars, no cap on the number of points (the listers' cost is the cap).
+- The lister reaches the user through `Persistence.velocechGeneral(points, maxDimension, ..., lister)`, not a new parameter of `Persistence.apply`: `mimaReportBinaryIssues`
+  failed against 0.7.0 on the changed signature of the verb (0.7.1-SNAPSHOT), and the commented-filter-plus-Breaking-line route is for machinery, not the most used method.
+  `Engine.VelocechGeneral` through the verb uses `CoreBall()`.
 
 ## Traps met
 

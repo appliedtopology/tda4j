@@ -162,8 +162,9 @@ val classes = diagram.longest(3)
 * A cloud with ties (a lattice, duplicated points, cocircular points, points exactly on one sphere once `maxDimension`
   is at least the ambient dimension less one) is refused by name, with `Engine.Cohomology` as the way out; it is never
   computed on a moved copy.
-* `lister = ...` chooses what finds the uncrowded simplices (`UncrowdedLister`):
-  `UncrowdedLister.CoreBall()` by default, `UncrowdedLister.BruteForce` as the reference that tests every set of points. The
+* What finds the uncrowded simplices is an `UncrowdedLister`: the engine uses `UncrowdedLister.CoreBall()`, and
+  `Persistence.velocechGeneral(points, maxDimension, lister = ...)` takes another, such as `UncrowdedLister.BruteForce`, the
+  reference that tests every set of points. The
   bars do not depend on it, as long as it lists every uncrowded simplex. A lister of your own is a class with a `list` method,
   or a `CofacetLister` that names the facets to grow from:
 
@@ -178,8 +179,7 @@ val classes = diagram.longest(3)
 
   val rng = new scala.util.Random(2)
   val cloud = Array.fill(30)(Array.fill(5)(rng.nextGaussian()))
-  val checked = Persistence(cloud, maxDimension = 2, complex = Cech,
-    engine = Persistence.Engine.VelocechGeneral, lister = new EveryFacet)
+  val checked = Persistence.velocechGeneral(cloud, maxDimension = 2, lister = new EveryFacet)
   ```
 
   The developers guide (section 9) has the contract a lister must meet and the spec to extend to test one.
