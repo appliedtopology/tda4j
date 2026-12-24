@@ -9,14 +9,13 @@ a JVM that the package starts for you. It needs Python 3.10 or newer, and Java 2
 
 ### Install
 
-The package is not on PyPI yet, so `pip install tda4j` does not find it. Take `tda4j-VERSION-py3-none-any.whl` from the
-[releases](https://github.com/appliedtopology/tda4j/releases) and install that:
+The package is on [PyPI](https://pypi.org/project/tda4j/):
 
 ```
-pip install tda4j-VERSION-py3-none-any.whl
+pip install tda4j
 ```
 
-The wheel carries the library's jar, so there is nothing else to install. For the development version, build the wheel from
+The package carries the library's jar, so there is nothing else to install. For the development version, build the wheel from
 a [source checkout](installation.md#from-source) (Java 21 and sbt 2):
 
 ```

@@ -52,8 +52,7 @@ Node.js 20.16 or newer is required. In a browser, load the package as an ES modu
   `tda4j.start_jvm()` before it does. A JVM cannot restart in one process, so an option such as `-Xmx` has to be given to
   the first start: `tda4j.start_jvm(["-Xmx16g"])`.
 * `MemoryError` from the library: the JVM ran out of heap; the line above gives it more.
-* `pip install tda4j` finds nothing: the package is not on PyPI yet; install the wheel from the
-  [releases](https://github.com/appliedtopology/tda4j/releases).
+* `pip install tda4j` finds no matching version: the package needs Python 3.10 or newer; check `python --version`.
 
 ### Still stuck
 
