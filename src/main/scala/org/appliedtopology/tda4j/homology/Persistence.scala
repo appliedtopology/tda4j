@@ -26,72 +26,6 @@ object Image:
   def apply(rows: Array[Array[Double]]): Image =
     Image(rows.flatten.toIndexedSeq, IndexedSeq(rows.length, if rows.isEmpty then 0 else rows.head.length))
 
-/** Persistent homology in one call: `Persistence(points)`.
-  *
-  * {{{
-  * Persistence(points)                                   // Vietoris-Rips, degrees 0..2, coefficients F_17, cycles
-  * Persistence(points, representatives = Representatives.Cocycles)   // the same bars, with cocycles
-  * Persistence(points, complex = Cech, maxDimension = 1)
-  * Persistence(points, maxFiltrationValue = 0.5)
-  * Persistence(Image(pixels))                            // cubical, sublevel
-  * Persistence(stream)                                   // any complex you built yourself (witness, Dowker, ...)
-  * }}}
-  *
-  * Returns a [[PersistenceDiagram]]: the bars of degree `0 .. maxDimension`, each with its representative, as an
-  * immutable value. Representatives are '''cycles''' by default (a loop's cycle runs around it, showing where it is);
-  * `representatives = Representatives.Cocycles` gives '''cocycles''' instead (a loop's cocycle cuts across it; circular
-  * coordinates are built from cocycles). The pairing is computed by cohomology either way, which is fast in degree 2;
-  * cycles then cost one more reduction, of the boundaries of the cells that end bars. Zero-length bars are left out;
-  * short ones are one call away (`diagram.longerThan(0.05)`, `diagram.longerThanFraction()`). This runs the computation
-  * to the end; for a long run you want to inspect while it goes (or keep if it dies), build an engine and use its
-  * cursor (`advanceFor`, `diagramAt`) instead.
-  *
-  * @param input
-  *   points (`Array[Array[Double]]`, `Seq[Seq[Double]]`, `Seq[Array[Double]]`), a `FiniteMetricSpace[Int]`, an
-  *   [[Image]], or any `StratifiedCellStream` -- converted to [[Persistence.Input]] at the call site.
-  * @param maxDimension
-  *   the top homological degree to compute (default [[Persistence.DefaultMaxDimension]]). For a stream built for
-  *   degrees `0..k` (such as `VietorisRips(points, maxDimension = k)`), the default is `k` and a larger value is an
-  *   error.
-  * @param maxFiltrationValue
-  *   for point clouds and metric spaces: where to stop the filtration (a number; default: the minimum enclosing radius,
-  *   past which nothing new happens). Ignored for images and streams.
-  * @param complex
-  *   for point clouds: `VietorisRips` (default), `Cech` or `AlphaShapes`.
-  * @param characteristic
-  *   the coefficient field: a prime `p` for `Z/p` (default `FiniteField.DefaultPrime`, 17), or `0` for real
-  *   coefficients.
-  * @param coefficients
-  *   the coefficient field as an object, for the one `characteristic` cannot name: `Coefficients.Rationals` for exact
-  *   rational numbers. When given it replaces `characteristic`, which must then be left alone or agree with it
-  *   (`Coefficients.Rationals` has characteristic 0).
-  * @param engine
-  *   `Persistence.Engine.Auto` (default) picks one for the input and `representatives`; see [[Persistence.Engine]].
-  *   Most users never set it.
-  * @param includeZeroLength
-  *   also report zero-length bars `[v, v)` (cells paired with cells entering at the same value). Default `false`.
-  * @param representatives
-  *   `Representatives.Cycles` (default) or `Representatives.Cocycles`.
-  * @param computeAllRepresentatives
-  *   read only by `Engine.ParallelRipser`: `true` (default) builds every bar's representative before returning, as the
-  *   other engines do; `false` builds each cocycle when it is first read (`bar.representative.terms`), which costs
-  *   nothing for the bars you never look at. Cycles are assembled together on the first cycle read.
-  * @param edgeTies
-  *   read only by `Engine.Ripser` and `Engine.ParallelRipser`: how edges of one length are ranked, which decides how
-  *   many columns have to be reduced on inputs with many equal distances (lattices, integer-valued data); see
-  *   [[Persistence.EdgeTies]]. The bars do not depend on it. Unset (default), `ParallelRipser` ranks them
-  *   `Lexicographic` and `Ripser` orders simplices as Ripser does, by diameter and then index (no edge order); set,
-  *   both order a simplex by its last edge in the order chosen.
-  * @param blockOrder
-  *   read only by `Engine.ParallelRipser`: which of two simplices filed under the same edge (same dimension, same last
-  *   longest edge) is older, the one with the larger combinatorial index (`LargerIndexFirst`, default, Ripser's order)
-  *   or the smaller (`SmallerIndexFirst`, the order of Bauer's hybrid); see [[Persistence.BlockOrder]]. The bars do not
-  *   depend on it. Setting `SmallerIndexFirst` makes `Engine.Auto` choose `ParallelRipser`, on one thread if need be;
-  *   `Engine.Ripser` refuses it.
-  * @param threads
-  *   how many threads the computation may use, the representatives built later included (default: all the processors).
-  *   `1` is the sequential computation, and makes `Engine.Auto` choose `Engine.Ripser`. The bars do not depend on it.
-  */
 /** Which representative `Persistence` gives each bar: a '''cycle''' (a chain without boundary, born at the bar's start
   * and a boundary at its end; for a loop, a path of edges around it) or a '''cocycle''' (a cochain whose coboundary is
   * zero; for a loop, a set of edges cutting across it, what circular coordinates are built from).
@@ -99,14 +33,18 @@ object Image:
 enum Representatives:
   case Cycles, Cocycles
 
+/** Persistent homology in one call: `Persistence(points)` takes points, a metric space, an [[Image]] or any stream and
+  * returns a [[PersistenceDiagram]]. The options are described at [[Persistence.apply]], the algorithms at
+  * [[Persistence.Engine]].
+  */
 object Persistence:
   /** Which algorithm computes the diagram. All give the same bars; they differ in cost and in the representatives.
     *
     *   - `Auto` (default): `Ripser` for the Vietoris-Rips complex of points or a metric space (`ParallelRipser` instead
     *     when there is more than one thread and it applies), `FastCubical` for an image (or cubical grid) of dimension
-    *     2 and up when cycles are asked for, `Velocech` for the Čech complex of points when `maxDimension` is given as
-    *     0 or 1 and it applies (below; up to 8,000 points, and it hands a degenerate cloud over to `Cohomology`),
-    *     `Cohomology` for everything else.
+    *     2 and up when cycles are asked for, `Velocech` for the Čech complex of points when `maxDimension` is at most 2
+    *     (the default) and it applies (below; up to 8,000 points, or 4,000 in degree 2, and it hands a degenerate cloud
+    *     over to `Cohomology`), `Cohomology` for everything else.
     *   - `Ripser`: Bauer's Ripser, for the Vietoris-Rips complex of points or a metric space only; the fastest there.
     *     Cycles or cocycles.
     *   - `Cohomology`: persistent cohomology of any complex. Cycles or cocycles.
@@ -114,10 +52,10 @@ object Persistence:
     *   - `Chunks`: homology by clearing and compression, with union-find in degrees 0 and 1. Cycles or cocycles. Slow
     *     in degree 2 and up on Vietoris-Rips and Čech complexes, which have many cells of the top dimension.
     *   - `Naive`: the reference algorithm, one cell at a time. Cycles or cocycles.
-    *   - `Velocech`: the Čech filtration of a point cloud in degrees 0 and 1 without building the complex
-    *     ([[Velocech]]); `complex = Cech`, `maxDimension` at most 1 (the default for this engine), any coefficient
-    *     field, bars of positive length. Cycles of its own, or the cocycles of `Cohomology` for points without ties.
-    *     Orders of magnitude faster than `Cohomology` on a Čech complex, which enumerates every triangle.
+    *   - `Velocech`: the Čech filtration of a point cloud in degrees 0 to 2 without building the complex
+    *     ([[Velocech]]); `complex = Cech`, `maxDimension` at most 2 (the default), any coefficient field, bars of
+    *     positive length. Cycles of its own, or the cocycles of `Cohomology` for points without ties. Orders of
+    *     magnitude faster than `Cohomology` on a Čech complex, which enumerates every triangle.
     *   - `VelocechGeneral`: the Čech filtration of a point cloud in any degree, from the uncrowded simplices alone
     *     ([[VelocechGeneral]]); `complex = Cech`, any coefficient field, bars of positive length, cycles only, clouds
     *     without ties (it names what it refuses). It finds those simplices with `UncrowdedLister.CoreBall()`;
@@ -572,6 +510,73 @@ object Persistence:
   private def kindOf(cycles: Boolean): Representatives =
     if cycles then Representatives.Cycles else Representatives.Cocycles
 
+  /** Persistent homology in one call: `Persistence(points)`.
+    *
+    * {{{
+    * Persistence(points)                                   // Vietoris-Rips, degrees 0..2, coefficients F_17, cycles
+    * Persistence(points, representatives = Representatives.Cocycles)   // the same bars, with cocycles
+    * Persistence(points, complex = Cech, maxDimension = 1)
+    * Persistence(points, maxFiltrationValue = 0.5)
+    * Persistence(Image(pixels))                            // cubical, sublevel
+    * Persistence(stream)                                   // any complex you built yourself (witness, Dowker, ...)
+    * }}}
+    *
+    * Returns a [[PersistenceDiagram]]: the bars of degree `0 .. maxDimension`, each with its representative, as an
+    * immutable value. Representatives are '''cycles''' by default (a loop's cycle runs around it, showing where it is);
+    * `representatives = Representatives.Cocycles` gives '''cocycles''' instead (a loop's cocycle cuts across it;
+    * circular coordinates are built from cocycles). The pairing is computed by cohomology either way, which is fast in
+    * degree 2; cycles then cost one more reduction, of the boundaries of the cells that end bars. Zero-length bars are
+    * left out; short ones are one call away (`diagram.longerThan(0.05)`, `diagram.longerThanFraction()`). This runs the
+    * computation to the end; for a long run you want to inspect while it goes (or keep if it dies), build an engine and
+    * use its cursor (`advanceFor`, `diagramAt`) instead.
+    *
+    * @param input
+    *   points (`Array[Array[Double]]`, `Seq[Seq[Double]]`, `Seq[Array[Double]]`), a `FiniteMetricSpace[Int]`, an
+    *   [[Image]], or any `StratifiedCellStream` -- converted to [[Persistence.Input]] at the call site.
+    * @param maxDimension
+    *   the top homological degree to compute (default [[Persistence.DefaultMaxDimension]]). For a stream built for
+    *   degrees `0..k` (such as `VietorisRips(points, maxDimension = k)`), the default is `k` and a larger value is an
+    *   error.
+    * @param maxFiltrationValue
+    *   for point clouds and metric spaces: where to stop the filtration (a number; default: the minimum enclosing
+    *   radius, past which nothing new happens). Ignored for images and streams.
+    * @param complex
+    *   for point clouds: `VietorisRips` (default), `Cech` or `AlphaShapes`.
+    * @param characteristic
+    *   the coefficient field: a prime `p` for `Z/p` (default `FiniteField.DefaultPrime`, 17), or `0` for real
+    *   coefficients.
+    * @param coefficients
+    *   the coefficient field as an object, for the one `characteristic` cannot name: `Coefficients.Rationals` for exact
+    *   rational numbers. When given it replaces `characteristic`, which must then be left alone or agree with it
+    *   (`Coefficients.Rationals` has characteristic 0).
+    * @param engine
+    *   `Persistence.Engine.Auto` (default) picks one for the input and `representatives`; see [[Persistence.Engine]].
+    *   Most users never set it.
+    * @param includeZeroLength
+    *   also report zero-length bars `[v, v)` (cells paired with cells entering at the same value). Default `false`.
+    * @param representatives
+    *   `Representatives.Cycles` (default) or `Representatives.Cocycles`.
+    * @param computeAllRepresentatives
+    *   read only by `Engine.ParallelRipser`: `true` (default) builds every bar's representative before returning, as
+    *   the other engines do; `false` builds each cocycle when it is first read (`bar.representative.terms`), which
+    *   costs nothing for the bars you never look at. Cycles are assembled together on the first cycle read.
+    * @param edgeTies
+    *   read only by `Engine.Ripser` and `Engine.ParallelRipser`: how edges of one length are ranked, which decides how
+    *   many columns have to be reduced on inputs with many equal distances (lattices, integer-valued data); see
+    *   [[Persistence.EdgeTies]]. The bars do not depend on it. Unset (default), `ParallelRipser` ranks them
+    *   `Lexicographic` and `Ripser` orders simplices as Ripser does, by diameter and then index (no edge order); set,
+    *   both order a simplex by its last edge in the order chosen.
+    * @param blockOrder
+    *   read only by `Engine.ParallelRipser`: which of two simplices filed under the same edge (same dimension, same
+    *   last longest edge) is older, the one with the larger combinatorial index (`LargerIndexFirst`, default, Ripser's
+    *   order) or the smaller (`SmallerIndexFirst`, the order of Bauer's hybrid); see [[Persistence.BlockOrder]]. The
+    *   bars do not depend on it. Setting `SmallerIndexFirst` makes `Engine.Auto` choose `ParallelRipser`, on one thread
+    *   if need be; `Engine.Ripser` refuses it.
+    * @param threads
+    *   how many threads the computation may use, the representatives built later included (default: all the
+    *   processors). `1` is the sequential computation, and makes `Engine.Auto` choose `Engine.Ripser`. The bars do not
+    *   depend on it.
+    */
   def apply[CellT](
     input: Input[CellT],
     maxDimension: Optional[Int] = Optional.empty,

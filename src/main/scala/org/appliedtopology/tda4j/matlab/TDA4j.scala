@@ -1656,14 +1656,6 @@ object TDA4j:
       case other =>
         throw new IllegalArgumentException(s"unrecognized landmarkSelector '$other'; expected 'maxmin' or 'random'")
 
-  /** `"field"`/`"prime"`/`"epsilon"` -> a resolved coefficient type `C`, shared by `dispatch` (the one-shot path) and
-    * step 2's `dispatchWitnessFromLandmarks`, so the `Z`/`R` branching -- and the `given C is Field` each branch brings
-    * into scope -- exists in exactly one place for both. (`dispatchCubical` has its own, still-separate copy of the
-    * identical `Z`/`R` match -- not routed through this helper in this pass, since the cubical path isn't part of what
-    * this arc touches or tests; a future session could fold it in too.) `compute` is a polymorphic function value so
-    * `C` (and the `given` it needs) stay resolved together, at the call site, rather than threading a `C` type
-    * parameter and a separate `toDouble: C => Double` through every caller by hand.
-    */
   /** The coefficient field the `field`, `prime` and `epsilon` options name: `Z/prime` (17 unless set), the doubles
     * within `epsilon`, or the exact rationals.
     */
@@ -3113,11 +3105,9 @@ object TDA4j:
     case OpenEndpoint(v)    => v
     case ClosedEndpoint(v)  => v
 
-  /** `cellVertices(dim, cell)` gives a chain cell's vertex array; it takes the bar's degree `dim` because the Ripser
-    * engine's packed cells do not carry their size.
-    */
   /** The boundary matrix of `cells` (in filtration order), one column per cell. Built from the same stream the naive
     * engine reads for that complex, whichever engine computed the bars, so it is the same for every `engine`.
+    * `cellVertices(dim, cell)` gives a cell's vertex array.
     */
   private def buildBoundaryMatrix[CellT: OrderedCell, C: Field](
     cells: Iterable[CellT],

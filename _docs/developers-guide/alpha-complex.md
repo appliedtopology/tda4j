@@ -95,7 +95,9 @@ prints the phases of one input: triangulation, faces and values, sort, reduction
 triangulation on near-cospherical point configurations. Every result is checked,
 and an invalid one is repaired by retriangulating slightly perturbed points
 (see Triangulation repair below). At a very small tolerance (`1e-9`) a 3-D grid
-can still fail to repair.
+can still fail to repair. On points sampled from a sphere the repair can fail at the
+default tolerance too, and the barcode then has wrong long bars; `requireValidTriangulation`
+reports most of these cases, not all (issue #389).
 
 For this reason, broad randomized DQP-vs-Helix cross-validation is kept out of
 the default test suite; Helix should not be treated as an unconditional oracle

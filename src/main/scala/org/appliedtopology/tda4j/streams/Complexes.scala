@@ -38,7 +38,9 @@ open class TruncatedSimplexStream(stream: LevelwiseSimplexStream[Int, Double], m
   override def filtrationOrdering: Ordering[Simplex[Int]] = stream.filtrationOrdering
   override def filtrationValue: PartialFunction[Simplex[Int], Double] = stream.filtrationValue
 
-/** The Cech complex of a Euclidean point cloud; `maxFiltrationValue` is in Cech RADIUS units. */
+/** The Cech complex of a Euclidean point cloud; `maxFiltrationValue` is in Cech RADIUS units. [[AlphaShapes]] has the
+  * same barcode up to rounding: compare the two with a tolerance, not with `==`.
+  */
 object Cech extends PointCloudComplex:
   def fromPoints(points: PointCloud, maxDimension: Int, maxFiltrationValue: Option[Double]) =
     apply(points.metricSpace, maxDimension, maxFiltrationValue)

@@ -10,6 +10,9 @@ radius `r`. It has the same persistent homology as the [Čech complex](cech-comp
 the 60-point circle of the [tutorials](../../tutorials/choosing-a-complex.md), 325 against 36,050. It needs coordinates,
 in a low-dimensional space.
 
+The two barcodes agree up to rounding, not to the last digit, because the radii are computed in different ways. When you
+compare them, allow a tolerance (a relative `1e-9` is ample for points in general position) instead of using `==`.
+
 ```scala 3
 import scala.language.experimental.modularity
 import org.appliedtopology.tda4j.*
@@ -36,8 +39,8 @@ the whole complex.
   validly, and the result does not depend on the order of the points. For points spanning at most 4 dimensions; in 2-D
   and 3-D it is the fastest backend by far.
 * **`AlphaBackend.Helix`** (`HelixDelaunay`): builds the whole Delaunay triangulation in any dimension, then reads the
-  alpha values off it. It checks every triangulation it builds and repairs one that fails, so degenerate inputs such
-  as grids come out valid.
+  alpha values off it. It checks every triangulation it builds and repairs one that fails, which makes grids
+  come out valid. The repair can fail for points on a sphere (see [below](#points-on-a-sphere)).
 * **`AlphaBackend.DQP`** (`AlphaShapeDQP`): decides each simplex by a dual active-set quadratic program (Carlsson and
   Carlsson 2024), dimension by dimension, among points within twice the radius of each other. It never builds the
   whole triangulation, so a small radius makes it cheap, and in high ambient dimension it reaches the low-dimensional
@@ -51,8 +54,39 @@ the whole complex.
 
 In degenerate position the alpha complex contains higher-dimensional simplices than a triangulation would: four
 cospherical points span a 3-simplex, so a square grid in the plane produces 3-simplices with DQP. Bowyer-Watson and
-Helix triangulate such a cluster instead (not necessarily the same way). The persistent homology is the same, up to
-zero-length bars.
+Helix triangulate such a cluster instead (not necessarily the same way). The persistent homology of a valid triangulation is the same, up to
+bars of rounding-error length.
+
+### Points on a sphere
+
+Points on a common sphere or circle are not in general position: every top-dimensional cell has the radius of the sphere.
+The computed radii differ in their last digits, so pairs of cells that should cancel at the same value leave very short
+bars at that radius, which the Čech complex does not have. On the unit sphere they are shorter than `1e-12` with
+Bowyer-Watson, and up to about `1e-7` with DQP. Drop them with a threshold well below the features you care about:
+
+```scala 3
+import scala.language.experimental.modularity
+import org.appliedtopology.tda4j.*
+
+val rng = scala.util.Random(1)
+def onSphere(coordinates: Int): Array[Double] =
+  val v = Array.fill(coordinates)(rng.nextGaussian())
+  val length = math.sqrt(v.map(x => x * x).sum)
+  v.map(_ / length)
+
+val inSpace = Array.fill(25)(onSphere(3))
+val diagram = Persistence(inSpace, complex = AlphaShapes).longerThan(1e-6)
+
+val inFiveDimensions = Array.fill(18)(onSphere(5))
+val stream = AlphaShapes.upToEnclosingRadius(inFiveDimensions, AlphaBackend.DQP, maxDimension = 2)
+val higher = Persistence(stream, maxDimension = 2).longerThan(1e-6)
+```
+
+> **Helix can give wrong long bars on a sphere.** Its triangulation of such points is sometimes invalid, and then bars of
+> any length can be missing or added, without an error ([issue 389](https://github.com/appliedtopology/tda4j/issues/389)).
+> Helix is usually the default above 4 coordinates, so choose `AlphaBackend.DQP` there, as above (`alphaBackend` `DQP` in MATLAB
+> and Python, `--alpha-backend DQP` on the command line), or use `complex = Cech`. `requireValidTriangulation = true`
+> turns most of these cases into an error, but not all. Up to 4 coordinates the default, Bowyer-Watson, is not affected.
 
 For large point clouds, the [fast alpha engine](../homology-computation/fast-alpha-complexes.md) computes the diagram
 of a triangulated (Bowyer-Watson or Helix) alpha complex without general matrix reduction.

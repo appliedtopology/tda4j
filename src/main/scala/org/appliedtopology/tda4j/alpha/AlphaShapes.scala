@@ -61,7 +61,17 @@ object AlphaBackend:
 abstract class AlphaShapes extends LevelwiseSimplexStream[Int, Double]() with DoubleFiltration[Simplex[Int]]():
   val metricSpace: FiniteMetricSpace[Int]
 
-/** Alpha complexes of point clouds: `AlphaShapes(points)`, or `Persistence(points, complex = AlphaShapes)`. */
+/** Alpha complexes of point clouds: `AlphaShapes(points)`, or `Persistence(points, complex = AlphaShapes)`.
+  *
+  * The barcode is the Čech complex's ([[Cech]]) up to rounding: compare the two with a tolerance (a relative `1e-9`,
+  * say), never with `==`.
+  *
+  * '''Points on a common sphere''' (or circle, or a grid) are not in general position. All the top cells of points on a
+  * sphere have its radius, so bars that should have length zero come out as very short ones at that radius;
+  * `diagram.longerThan(1e-6)`, for a sphere of radius about 1, removes them. The `Helix` backend, usually the default
+  * above 4 coordinates, can also lose or add long bars on such points; use `AlphaBackend.DQP` there, or
+  * `complex = Cech`.
+  */
 object AlphaShapes extends PointCloudComplex:
   /** The alpha complex up to the alpha value `maxFiltrationValue`. Without one, up to the points' minimum enclosing
     * radius (see [[upToEnclosingRadius]]).
@@ -110,7 +120,9 @@ object AlphaShapes extends PointCloudComplex:
     *
     * In general position every backend gives the same complex: the simplices whose alpha value (radius) is at most
     * `maxRadius`, with the same values. On cospherical points DQP keeps the higher-dimensional simplex they span where
-    * BowyerWatson and Helix triangulate it (each its own way); the barcode is the same up to zero-length bars.
+    * BowyerWatson and Helix triangulate it (each its own way); the barcode of a valid triangulation is the same up to
+    * bars of rounding-error length. Helix's triangulation can be invalid there, and its barcode wrong (see
+    * [[AlphaShapes]]).
     *
     * @param maxRadius
     *   keep only simplices with alpha value (radius) at most this. Default: no limit.
@@ -189,8 +201,8 @@ object AlphaShapes extends PointCloudComplex:
   /** Whether `DQP` is expected to build the alpha complex truncated at radius `r` faster than a triangulation
     * (`BowyerWatson` up to 4 dimensions, `Helix` above) builds the whole one. DQP's cost grows with the number of
     * points within `2r` of each point (its neighbour graph); a triangulation's with the point count and the ambient
-    * dimension. The thresholds are measured (`.claude/WORKLOG-helix-construction-speed.md`): the largest average
-    * neighbour count at which DQP was still faster, by point count and ambient dimension.
+    * dimension. The thresholds are measured: the largest average neighbour count at which DQP was still faster, by
+    * point count and ambient dimension.
     */
   def prefersDQP(points: PointCloud, r: Double): Boolean =
     val pts = points.points
@@ -1136,6 +1148,10 @@ abstract class DelaunayAlphaShapes(using epsilon: Epsilon) extends AlphaShapes w
   * points, with every radius recomputed from the original coordinates. The perturbation (1e-4 of the point spacing)
   * decides how exact ties are broken, and can also flip a near-tie closer than that. The same `pts` and `seed` always
   * give the same triangulation.
+  *
+  * Limitation: many points on a common sphere can leave the triangulation invalid and its barcode wrong, long bars
+  * included. `requireValidTriangulation` catches most of these cases, not all. [[BowyerWatsonDelaunay]] (up to 4
+  * dimensions) and `AlphaBackend.DQP` do not have this problem.
   *
   * Limitation: a very small `Epsilon` (far below the default `1e-5`) can leave an exactly degenerate input (a 3-D grid)
   * with an invalid triangulation when the perturbed retriangulation does not converge.

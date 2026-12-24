@@ -21,6 +21,14 @@ version of this directly: two near-collinear rows produce two "sliver" simplices
 40-60x the point cloud's diameter, and both the DQP and Helix backends correctly include them. See
 [Alpha complex: DQP vs Helix](alpha-complex.md) for the developer-facing detail on both backends.
 
+## Points on a sphere give very short alpha bars
+
+All top-dimensional cells of points on a common sphere have the sphere's radius, computed cell by cell, so their values
+differ by rounding. A pair that would be a zero-length bar in exact arithmetic becomes a bar of rounding-error length, and the
+`isZeroLength` filter, which compares values exactly, keeps it. The Čech complex of the same points has no such bars.
+`AlphaSphereSpec` checks that the rest of the barcode is Čech's. A *long* bar that differs is an error, not this effect:
+`HelixDelaunay` has that problem on spheres ([alpha complexes](alpha-complex.md), known limitation).
+
 ## Zero-length bars: computed, then left out
 
 A cell paired with a cell entering at the same filtration value gives a zero-length bar `[v, v)`: an edge tied with
