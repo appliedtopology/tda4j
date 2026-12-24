@@ -25,11 +25,7 @@ the cohomology engine computes the degrees in between. It does not work with the
 `maxDimension + 1` are built and the dual graph is walked only when `maxDimension` reaches the top degree `d - 1`.
 `persistentHomologyTopDegree(delaunay)` gives the top degree alone, by the dual union-find with no matrix reduction.
 
-It relies on the triangulation being valid. Bowyer-Watson's exact predicates guarantee it. Helix checks every
-triangulation it builds and repairs one that fails (it moves the points slightly, triangulates again, and recomputes
-every radius from the original coordinates). If a triangulation is still invalid, the engine throws a
-`FastAlphaTriangulationException`, and any general engine handles the same points. `HelixDelaunay(points, requireValidTriangulation = true)` (also an option
-of `AlphaShapes(...)`, MATLAB and the command line) adds a check for cavities and raises an error instead of returning
-a triangulation it could not repair.
+It relies on the triangulation being valid, which those of Bowyer-Watson and Helix always are, on grids and points on a
+sphere too.
 
 From MATLAB and the command line: `complex=alpha` with `engine=fast-alpha`.

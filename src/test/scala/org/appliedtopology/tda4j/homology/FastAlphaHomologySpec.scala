@@ -5,8 +5,6 @@ import org.specs2.execute.{AsResult, Result}
 import org.specs2.ScalaCheck
 import org.scalacheck.*
 
-import scala.util.control.NonFatal
-
 /** `FastAlphaHomologyEngine` (`.claude/DESIGN-alpha-dual-unionfind.md`, a follow-on to the cubical engine,
   * `.claude/DESIGN-fast-cubical-engine.md`/`FastCubicalHomologySpec`) -- cross-validated against
   * `SimplicialHomologyEngine` (the naive engine) the same way the cubical spec cross-validates against
@@ -130,16 +128,10 @@ class FastAlphaHomologySpec extends mutable.Specification with ScalaCheck:
       }
       .reduce(_ and _)
 
-  // No test exercises FastAlphaHomologyEngine's own `require(ambientDimension >= 2, ...)` directly (unlike
-  // FastCubicalHomologySpec's own "requires ambient dimension at least 2," which uses a legitimate 1-axis
-  // CubicalGridStream): HelixDelaunay itself does not appear to support constructing a 1-dimensional
-  // triangulation at all -- `HelixDelaunay(Array(Array(0.0), Array(1.0), Array(2.0), Array(3.0)))` throws its
-  // OWN `ArrayIndexOutOfBoundsException` deep in `HelixDelaunayBuilder.compute`/`Hypersphere.apply`, before
-  // `FastAlphaHomologyEngine.persistentHomology` is ever reached -- a pre-existing HelixDelaunay limitation,
-  // not something introduced or fixed by this session's own work, and out of scope for it. The `require` is
-  // kept anyway (documents the actual constraint, matches `FastCubicalHomologyEngine`'s parallel structure,
-  // costs nothing), just currently unreachable via any `HelixDelaunay` this codebase's own constructor can
-  // produce.
+  "requires ambient dimension at least 2" >> {
+    val line = HelixDelaunay(Array(Array(0.0), Array(1.0), Array(2.0), Array(3.0)))
+    FastAlphaHomologyEngine[Double]().persistentHomology(line) must throwA[IllegalArgumentException]
+  }
 
   // ---------------------------------------------------------------------------------------------------------
   // d=3: the hybrid path (.claude/DESIGN-fast-engines-hybrid-middle-dimensions.md), mirroring
@@ -149,7 +141,7 @@ class FastAlphaHomologySpec extends mutable.Specification with ScalaCheck:
   // a targeted search (not hand-derived -- Delaunay triangulations in 3D aren't practical to hand-verify the
   // way a cubical grid's cell counts are) and is pinned here deterministically, the same discipline
   // facetMultiplicityViolationFixture below already uses: it has a genuine nonzero-persistence H1 bar and
-  // triggers neither known HelixDelaunay limitation.
+  // is triangulated validly.
   // ---------------------------------------------------------------------------------------------------------
 
   val d3Fixture: HelixDelaunay = HelixDelaunay(
@@ -187,11 +179,8 @@ class FastAlphaHomologySpec extends mutable.Specification with ScalaCheck:
   }
 
   // ---------------------------------------------------------------------------------------------------------
-  // Regression: the facet-multiplicity precondition genuinely fails on real input (see the design note's "new
-  // finding" section -- measured ~1-in-18700 at this exact ambient dimension, a real, rare HelixDelaunay
-  // limitation, not hypothetical). This EXACT 12-point set was found by a targeted search and is pinned here
-  // deterministically -- the same "pin the exact failing input, don't rely on a seed rediscovering it"
-  // discipline AlphaComplexDQPRegressionSpec already uses in this codebase for comparably rare failures.
+  // Regression: 12 points in the plane on which an earlier Helix walk gave one facet three cofaces
+  // (.claude/WORKLOG-helix-triangulation-repair.md).
   // ---------------------------------------------------------------------------------------------------------
 
   val facetMultiplicityViolationFixture: HelixDelaunay = HelixDelaunay(
@@ -237,9 +226,7 @@ class FastAlphaHomologySpec extends mutable.Specification with ScalaCheck:
     }
 
   // ---------------------------------------------------------------------------------------------------------
-  // requireValidTriangulation=true (.claude/DESIGN-helix-triangulation-repair.md): the SAME 12-point set that
-  // throws above no longer does when the flag is set, and the resulting barcode agrees with the naive engine's
-  // OWN barcode computed on this SAME repaired stream.
+  // The same points with requireValidTriangulation=true, which has no effect any more.
   // ---------------------------------------------------------------------------------------------------------
 
   val repairedFixture: HelixDelaunay = HelixDelaunay(
@@ -269,14 +256,7 @@ class FastAlphaHomologySpec extends mutable.Specification with ScalaCheck:
     }
 
   // ---------------------------------------------------------------------------------------------------------
-  // Random 2D point clouds, cross-validated against the naive engine. Two real, KNOWN HelixDelaunay limitations
-  // (not bugs in this class -- see the design note) can legitimately fire on random input: the facet-
-  // multiplicity precondition above (~1-in-18700 at this dimension) and HelixDelaunay's own separate,
-  // pre-existing construction failure (AlphaCrossValidationSpec's own doc comment, ~1-in-600 across a wider
-  // dimension range). Both are caught and classified rather than either failing the property outright or being
-  // silently swallowed: the facet-multiplicity case must be EXACTLY this class's own named
-  // FastAlphaTriangulationException (anything else there is a genuine bug), and a HelixDelaunay construction
-  // failure is recorded but not asserted on (already covered, and not caused by anything in this file).
+  // Random 2D point clouds, cross-validated against the naive engine.
   // ---------------------------------------------------------------------------------------------------------
 
   case class RandomPoints(points: Array[Array[Double]])
@@ -286,31 +266,20 @@ class FastAlphaHomologySpec extends mutable.Specification with ScalaCheck:
 
   given Arbitrary[RandomPoints] = Arbitrary(genRandomPoints)
 
-  "matches the naive engine's barcode, and every H1 representative is a genuine cycle, on random 2D point clouds " +
-    "(a real facet-multiplicity violation is accepted as this class's own named exception, not a failure)" >>
+  "matches the naive engine's barcode, and every H1 representative is a genuine cycle, on random 2D point clouds" >>
     AsResult {
       prop { (rp: RandomPoints) =>
-        try
-          val helix = HelixDelaunay(rp.points)
-          val bars = FastAlphaHomologyEngine[Double]().persistentHomology(helix)
-          val triples = bars.map(b => (b.dim, endpoint(b.lower), endpoint(b.upper)))
-          val allCycles = bars.filter(_.dim == 1).forall(b => Chain.from(b.annotation.get.boundary).isZero())
-          allCycles && triples.sorted == naiveBars(helix).sorted
-        catch
-          case _: FastAlphaTriangulationException => true
-          case NonFatal(_)                        =>
-            true // a pre-existing, unrelated HelixDelaunay construction failure -- not this class's bug
+        val helix = HelixDelaunay(rp.points)
+        val bars = FastAlphaHomologyEngine[Double]().persistentHomology(helix)
+        val triples = bars.map(b => (b.dim, endpoint(b.lower), endpoint(b.upper)))
+        val allCycles = bars.filter(_.dim == 1).forall(b => Chain.from(b.annotation.get.boundary).isZero())
+        allCycles && triples.sorted == naiveBars(helix).sorted
       }
     }
 
   // ---------------------------------------------------------------------------------------------------------
-  // The same cross-validation, at d=3 -- exercising the hybrid path's own middle dimension (H1, from chunks on
-  // a LimitedAlphaShapesStream view) together with the two union-finds (H0/H2). Both known HelixDelaunay
-  // limitations are classified the same way as the 2D property test above, but the facet-multiplicity one is
-  // no longer as rare here: measured at roughly 1-in-1666 with 20-30 points at this dimension (vs 1-in-18700 at
-  // d=2) -- see .claude/DESIGN-fast-engines-hybrid-middle-dimensions.md's own measurement -- so a small
-  // generator (5-8 points, kept well below that regime) is used to keep this property test's own pass rate
-  // reasonable while still genuinely exercising the hybrid path.
+  // The same cross-validation, at d=3 -- exercising the hybrid path's own middle dimension (H1, on a
+  // LimitedAlphaShapesStream view) together with the two union-finds (H0/H2).
   // ---------------------------------------------------------------------------------------------------------
 
   // A distinct case class + Arbitrary (not reusing genRandomPoints's own dimension=2 generator) -- wired in via
@@ -329,26 +298,17 @@ class FastAlphaHomologySpec extends mutable.Specification with ScalaCheck:
     "clouds (the hybrid path's own middle dimension, not just the two union-finds)" >>
     AsResult {
       prop { (rp: RandomPoints3D) =>
-        try
-          val helix = HelixDelaunay(rp.points)
-          val bars = FastAlphaHomologyEngine[Double]().persistentHomology(helix)
-          val triples = bars.map(b => (b.dim, endpoint(b.lower), endpoint(b.upper)))
-          val allCycles = bars.filter(_.dim > 0).forall(b => Chain.from(b.annotation.get.boundary).isZero())
-          allCycles && triples.sorted == naiveBars(helix).sorted
-        catch
-          case _: FastAlphaTriangulationException => true
-          case NonFatal(_)                        =>
-            true // a pre-existing, unrelated HelixDelaunay construction failure -- not this class's bug
+        val helix = HelixDelaunay(rp.points)
+        val bars = FastAlphaHomologyEngine[Double]().persistentHomology(helix)
+        val triples = bars.map(b => (b.dim, endpoint(b.lower), endpoint(b.upper)))
+        val allCycles = bars.filter(_.dim > 0).forall(b => Chain.from(b.annotation.get.boundary).isZero())
+        allCycles && triples.sorted == naiveBars(helix).sorted
       }
     }
 
   // ---------------------------------------------------------------------------------------------------------
-  // requireValidTriangulation=true at d=3 (.claude/DESIGN-helix-triangulation-repair.md): a real point cloud
-  // found by a targeted stress sweep, pinned here because an earlier version of the repair -- checking only
-  // "no facet has >2 claimants" -- passed structurally on this exact input but produced a barcode missing a
-  // real essential H2 bar (the repaired triangulation had a genuine interior gap: a real ~33% total-tetrahedra-
-  // volume shortfall, confirmed directly, not merely inferred from the barcode mismatch). The current repair's
-  // own hasNoInteriorVoid check catches this.
+  // A point cloud in space on which an earlier Helix walk, and its repair, left a cavity
+  // (.claude/WORKLOG-helix-triangulation-repair.md).
   // ---------------------------------------------------------------------------------------------------------
 
   val repairedFixture3D: HelixDelaunay = HelixDelaunay(

@@ -50,7 +50,14 @@ The shared base of the two triangulating backends: a subclass supplies the top s
 repeated points; the base enumerates the faces (a hash table of sorted vertex rows per dimension, each face found from
 its immediate cofaces), assigns values top-down by the Gabriel rule below, and sorts each dimension in the filtration
 order. Circumspheres come from a Householder QR of the edge vectors (the Gram system squares the condition number and
-lost digits on slivers).
+loses digits on slivers).
+
+Cospherical points, moved by rounding, need two more rules. A rotated square grid in space has tetrahedra that are flat up to
+rounding: the exact circumsphere of such a cell can be any sphere through the square, although its triangles have the square's own
+circle. So a flat simplex with a vertex on the circumsphere of the opposite facet (up to `GabrielTolerance`) takes that sphere,
+and any other flat simplex is solved in exact arithmetic. And values within a relative `ValueTolerance` (`1e-12`) of each
+other are made equal over all dimensions (`mergeRoundedValues`), a monotone map, so that cells with a common circumsphere leave
+no bars of rounding-error length.
 
 The geometry it works with is public. `Hyperplane(normal, offset)` is `{ x : normal . x = offset }`, with `isLight`
 telling which side a point is on. `Hypersphere(center, radius)` (given an `Epsilon`) has `contains` and `onSphere`, and
@@ -74,8 +81,30 @@ than 4 dimensions is refused (the determinant expansion is `n!` terms; Helix and
 
 ## `HelixDelaunay` — an actual Delaunay triangulation
 
-Builds an actual Delaunay triangulation incrementally: finds a bootstrap simplex, then walks the frontier of
-facets, testing candidate points against each facet's supporting hyperplane and circumsphere.
+`alpha/HelixTriangulation.scala`. From a first cell, the walk takes the facets that have a cell on one side only, in the
+order they were made, and finds the cell on the other side. The spheres through a facet form a pencil, with centres on a
+line; each point beyond the facet's hyperplane lies on one of them, at the parameter `t = power / (2 distance)` (its power with
+respect to the facet's smallest sphere, and its distance from the hyperplane). The point with the smallest `t` completes the
+empty sphere, so it is the vertex of the new cell. A facet with no point beyond it is on the hull. Cells and facets are kept in
+`FaceTable`s, and the table of facets is also the queue.
+
+**Cospherical points.** Points with the same `t` are cospherical, and any choice among them that is made facet by facet, or
+cluster by cluster, can give cells that overlap or leave gaps. The walk therefore compares them as `DelaunayPredicates`
+does: the squared norm of point `i` is taken to be larger by an infinitesimal, the larger the index the larger by far. A
+comparison of two tied points is then the sign of one coefficient of the affine dependency between the facet and the two
+points. Every comparison refers to the same perturbed point set, so the cells are its Delaunay triangulation, whichever
+facet they are reached from, and up to 4 dimensions they are Bowyer-Watson's (`AlphaCosphericalSpec`).
+
+**Exactness.** `t` is an interval in floating point, from a Householder QR of the facet and a bound on its residuals. When
+one point's interval is below all the others, it is the answer. Otherwise the remaining candidates are compared in integers:
+the coordinates are binary fractions, so one power of two makes them all integers, and one fraction-free elimination (`ExactArithmetic`)
+gives the facet's plane and sphere, after which each candidate costs `O(d)` multiplications. No determinant is expanded, so there is no
+limit on the dimension. `HelixDelaunay.exactFacets` counts the facets that needed it: none for points in general position,
+nearly all for points on a sphere.
+
+**The first cell** is the one that contains a random point: a simplex around it is improved by exchanging a vertex for a point
+inside its circumsphere until there is none (the simplex method on the lifted points).
+
 `filtrationValue` returns unsquared radii, matching DQP's own units after `radiusOf`. Values are assigned top-down: a
 top-dimensional simplex gets its circumradius; a lower simplex gets the radius of its own smallest circumsphere (centre
 in its affine hull) if it is Gabriel -- no vertex of a coface strictly inside that sphere -- and otherwise the smallest
@@ -91,18 +120,6 @@ for the ones above. `filtrationValue` looks a simplex up in its face table. Fort
 four cores (GUDHI, which builds the same face lattice top-down, takes 56 s); `AlphaProfileDriver` (`src/test/scalajvm`)
 prints the phases of one input: triangulation, faces and values, sort, reduction.
 
-**Known limitation:** `HelixDelaunay`'s greedy walk can produce an invalid
-triangulation on near-cospherical point configurations. Every result is checked,
-and an invalid one is repaired by retriangulating slightly perturbed points
-(see Triangulation repair below). At a very small tolerance (`1e-9`) a 3-D grid
-can still fail to repair. On points sampled from a sphere the repair can fail at the
-default tolerance too, and the barcode then has wrong long bars; `requireValidTriangulation`
-reports most of these cases, not all (issue #389).
-
-For this reason, broad randomized DQP-vs-Helix cross-validation is kept out of
-the default test suite; Helix should not be treated as an unconditional oracle
-on near-degenerate inputs.
-
 ### `FastAlphaHomologyEngine`
 
 `FastAlphaHomologyEngine` applies the dual-graph union-find strategy used by
@@ -110,9 +127,8 @@ on near-degenerate inputs.
 or `HelixDelaunay`).
 
 It requires a full triangulation in which every codimension-1 facet has one
-or two top-dimensional cofaces. `BowyerWatsonDelaunay`'s exact predicates
-guarantee this. Because `HelixDelaunay` can violate it on rare degenerate
-inputs, the engine validates the triangulation and throws
+or two top-dimensional cofaces. `BowyerWatsonDelaunay` and `HelixDelaunay`
+guarantee this. The engine accepts any `DelaunayAlphaShapes`, so it checks, and throws
 `FastAlphaTriangulationException` rather than constructing an invalid dual
 graph.
 
@@ -122,17 +138,6 @@ paths while intermediate dimensions are delegated to
 
 The engine is exposed as `engine="fast-alpha"` and is available with the
 triangulating alpha backends (`default`, `bowyer-watson`, `helix`), not DQP.
-
-### Triangulation repair
-
-When `requireValidTriangulation` is enabled, a Helix triangulation that violates
-the facet-multiplicity requirement is retriangulated after a small perturbation
-of the near-degenerate points. Filtration values are then recomputed from the
-original coordinates. Without the option, a cheaper structural check runs on
-every triangulation, and a failure is repaired the same way.
-
-This option is mainly intended for `FastAlphaHomologyEngine`, whose dual graph
-requires a valid triangulation.
 
 ## `AlphaComplexDQP` — dual active-set QP, never builds Delaunay at all
 
@@ -199,10 +204,9 @@ The alpha complex shares its work between the threads of the JVM's common `ForkJ
 whatever the number of threads: the same simplices, values to the last bit, and stream order.
 
 - `AlphaDQPSettings.parallel` (on by default) solves the QPs of different vertices at the same time.
-- The Helix walk evaluates the next queued frontier facets together: for each, the Delaunay cofacet, the points on its
-  circumsphere and the hyperplanes of its other facets depend on the points alone. The walk then takes the facets in
-  queue order, as it always did, and uses what was computed; a facet that is cancelled or visited before its turn was
-  evaluated for nothing. The batch is eight facets per thread, and only for clouds with at least 500 coordinates.
+- The Helix walk decides the next open facets together, because the vertex beyond a facet depends on the points alone. It then
+  takes the facets in order and uses the answers; a facet that has got its second cell in the meantime was decided for
+  nothing. The batch is eight facets per thread, and only for clouds with at least 500 coordinates.
 - The face tables of each dimension are numbered in the order the faces first occur, as a sequential pass would, but the
   faces are found by one thread per partition of their hash, and the numbers are the ranks of the first occurrences.
 - Circumspheres, the Gabriel test, alpha values, the `Simplex` objects and the sort of each dimension run on ranges of

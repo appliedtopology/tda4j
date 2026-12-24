@@ -2409,8 +2409,8 @@ object TDA4j:
                       s"${helix.ambientDimension}-dimensional point cloud. Use engine=naive, engine=chunks, or " +
                       s"engine=cohomology instead."
                   )
-                // FastAlphaHomologyEngine's own FastAlphaTriangulationException (a rare, real HelixDelaunay
-                // triangulation limitation; never raised on BowyerWatsonDelaunay -- see that class's own doc) is deliberately NOT caught and
+                // FastAlphaHomologyEngine's own FastAlphaTriangulationException (an invalid triangulation, which neither
+                // backend builds -- see that class's own doc) is deliberately NOT caught and
                 // rewrapped here: its own message is already written for an unsuspecting MATLAB/CLI caller,
                 // not just a Scala developer, the same way NoIntegerCocycleException's own message already is
                 // for circularCoordinates -- catching and re-throwing a DIFFERENT exception here would only

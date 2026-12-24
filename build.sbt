@@ -223,6 +223,14 @@ val jvmSettings: Seq[Setting[?]] = Seq(
     ),
     ProblemFilters.exclude[DirectMissingMethodProblem](
       "org.appliedtopology.tda4j.ParallelPackedCohomology#Owner.this"
+    ),
+    // Helix has no slow candidate search and no cells larger than a top simplex any more, so the count of the first and
+    // the table for the second are gone (`HelixDelaunay.exactFacets` is the diagnostic now).
+    ProblemFilters.exclude[DirectMissingMethodProblem](
+      "org.appliedtopology.tda4j.HelixDelaunay.sphereScanFallbacks"
+    ),
+    ProblemFilters.exclude[DirectMissingMethodProblem](
+      "org.appliedtopology.tda4j.HelixDelaunay.smallestCircumradii"
     )
   ),
   // Tutorial pages are tests: every `_docs/tutorials/*.md` with a "## The whole script" section has that section's first

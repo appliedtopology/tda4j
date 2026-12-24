@@ -55,9 +55,8 @@ and every Delaunay-based tool then triangulates the one degenerate cell its own 
 `--count` also counts the cells (dimension 0 to dim + 1) of the complex TDA4j's stream and GUDHI's simplex tree build on
 each draw (the `cells` column and a table in sweep.md), so time can be set against the size of the triangulation.
 `--validity shape:d:n:draws;..` runs the Helix failure rate in one JVM per cell (`PaperBenchmarkDriver task=helix-validity`,
-its own draws): the clouds whose triangulation fails the fast alpha engine's checks, those where
-`requireValidTriangulation` throws, and those where the walk fell back to its slow search; validity.csv and a table in
-sweep.md. A rate of 1 in 170 needs on the order of 1000 draws per cell.
+its own draws): the clouds whose triangulation fails the fast alpha engine's checks, and those where the walk needed exact
+arithmetic for some facet; validity.csv and a table in sweep.md. A rate of 1 in 170 needs on the order of 1000 draws per cell.
 
 Output, in --out (default $WORKDIR/sweeps/alpha-<timestamp>): sweep.csv (one row per run), bars/, logs/, sweep.md (time,
 memory, and the distance to the reference barcode). `sweep_alpha.py --summarize DIR` rebuilds the tables.
@@ -87,7 +86,7 @@ TOP_ONLY = ("tda4j-fastalpha-top",)  # the tools that report only degree d - 1
 REFERENCES = ["gudhi", "tda4j-cech", "tda4j-dqp"]  # the barcode a row is compared with: the first that finished
 COLUMNS = ["shape", "n", "d", "series", "radius", "seed", "tool", "status", "reason", "degenerate", "densest_facet",
            "cold_wall_s", "cold_s", "warm_median_s", "rss_mb", "rss_src", "heap_peak_mb", "old_peak_mb", "bars", "cells"]
-VALIDITY_COLUMNS = ["shape", "d", "n", "draws", "status", "invalid", "repair_threw", "fallback_draws", "seconds"]
+VALIDITY_COLUMNS = ["shape", "d", "n", "draws", "status", "invalid", "exact_draws", "seconds"]
 COUNTED = ("tda4j", "gudhi")  # the tools whose complex is counted per draw: TDA4j's own stream and GUDHI's simplex tree
 
 
@@ -288,8 +287,8 @@ def validity_runs(args, out):
         proc = bench.run_proc(cmd, args.timeout * 4, out / "logs" / f"validity_{shape}_{d}_{n}")
         j = bench.last_json(proc.text) if proc.status == "ok" else None
         rows.append({"shape": shape, "d": d, "n": n, "draws": draws, "status": proc.status,
-                     "invalid": j["invalid"] if j else "", "repair_threw": j["repair_threw"] if j else "",
-                     "fallback_draws": j["fallback_draws"] if j else "", "seconds": f"{proc.wall:.0f}"})
+                     "invalid": j["invalid"] if j else "",
+                     "exact_draws": j["exact_draws"] if j else "", "seconds": f"{proc.wall:.0f}"})
         print(f"validity {item}: {rows[-1]}", flush=True)
     with open(out / "validity.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=VALIDITY_COLUMNS)
@@ -571,11 +570,11 @@ def summarize(out, bottleneck=None):
         with open(out / "validity.csv") as f:
             vrows = list(csv.DictReader(f))
         lines += ["## Helix triangulation failure rate", "",
-                  "Clouds whose triangulation fails the fast alpha engine's checks (`invalid`), for which "
-                  "`requireValidTriangulation` throws (`repair threw`), and where the walk used its slow fallback.", "",
-                  "| shape | d | n | draws | invalid | repair threw | fallback | status |", "|---|---|---|---|---|---|---|---|"]
-        lines += [f"| {v['shape']} | {v['d']} | {v['n']} | {v['draws']} | {v['invalid']} | {v['repair_threw']} | "
-                  f"{v['fallback_draws']} | {v['status']} |" for v in vrows]
+                  "Clouds whose triangulation fails the fast alpha engine's checks (`invalid`), and those for which the "
+                  "walk needed exact arithmetic (`exact`).", "",
+                  "| shape | d | n | draws | invalid | exact | status |", "|---|---|---|---|---|---|---|"]
+        lines += [f"| {v['shape']} | {v['d']} | {v['n']} | {v['draws']} | {v['invalid']} | "
+                  f"{v['exact_draws']} | {v['status']} |" for v in vrows]
         lines.append("")
     (out / "sweep.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
