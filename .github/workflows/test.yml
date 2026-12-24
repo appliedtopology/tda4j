@@ -100,7 +100,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Run tests
         run: sbt --server "clean ; tda4j/test"
       # The fat jar is what the CLI and MATLAB users run; release.yml builds it, so a break (a merge strategy, a missing
@@ -136,7 +136,7 @@ jobs:
         with:
           node-version: 22
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Run the Scala.js tests
         run: sbt --server "clean ; tda4jJS/test"
 
@@ -161,7 +161,7 @@ jobs:
         with:
           node-version: 22
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Build the package
         run: sbt --server tda4jJS/npmPack
       - name: Install and run it
@@ -207,7 +207,7 @@ jobs:
         with:
           node-version: 22
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Write the Gallery
         run: sbt --server "tda4j/Test/runMain org.appliedtopology.tda4j.plot.Gallery $RUNNER_TEMP/gallery"
       - name: Install Playwright and its browsers
@@ -255,7 +255,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Setup Python 3.13
         uses: actions/setup-python@v7
         with:
@@ -305,7 +305,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Build docs
         env:
           TDA4J_SCALA_VERSION: "3.8.4" # docs only; see build.sbt. TODO: remove when 3.9.1 is released.
@@ -331,6 +331,6 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Binary Compatibility Checks
         run: sbt --server tda4j/mimaReportBinaryIssues

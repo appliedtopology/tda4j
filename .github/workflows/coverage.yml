@@ -29,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       # `--server` runs sbt in the foreground, so no sbt server is left to race setup-sbt's post-job cache step (test.yml's
       # header says why).
       - name: Run the tests with coverage

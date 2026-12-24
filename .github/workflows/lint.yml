@@ -88,7 +88,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       # One sbt launch, stops at the first failure (a single quoted `;` string, so the same line works locally, where sbt 2's thin
       # client re-joins separate arguments and loses the quotes around `Test / scalafmtCheck`): the build files (`build.sbt`), the
       # main sources, and the test sources. `--server` runs sbt in the foreground (test.yml's header says why).
