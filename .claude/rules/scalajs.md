@@ -43,7 +43,7 @@ checkout files through `checkout` (the build's base directory), never `baseDirec
 
 ## Shared code: what not to use
 
-No `Locale`, `System.exit`, `ThreadLocal.withInitial`, `FileNotFoundException` (`FileAccess.noSuchFile` makes the right
+No `Locale`, `System.exit`, `ThreadLocal.withInitial`, `java.util.Arrays.compare` (the JVM-only linking error names the caller; write the loop), `FileNotFoundException` (`FileAccess.noSuchFile` makes the right
 one per platform), `TrieMap`, `LinkedBlockingDeque`. A Scallop option names itself (`opt[T](name = "max-dimension", ...)`;
 Scallop on Scala.js cannot guess names). No `cask`, `scala-parallel-collections`, `commons-math3`/`commons-numbers`, `jvptree`, `miniball` (the Java libraries cannot
 be compiled by Scala.js at all; they are JVM test-scope oracles for the pure-Scala replacements, see

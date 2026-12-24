@@ -146,7 +146,8 @@ class TDA4jSpec extends mutable.Specification:
           (0 until default.size()).forall(i =>
             default.cycleVertices(i).map(_.toList).toList == explicit.cycleVertices(i).map(_.toList).toList
           )
-      val cech = Array("complex", "cech", "maxDimension", "1")
+      // Degrees 0 and 1 of a Cech complex of points go to velocech by default (`VelocechFacadeSpec`), so ask for 2.
+      val cech = Array("complex", "cech", "maxDimension", "2")
       val pixels = Array(Array(0.0, 1.0, 0.0), Array(1.0, 2.0, 1.0), Array(0.0, 1.0, 0.0))
       val relation = Array(Array(0.0, 1.0, 2.0), Array(1.0, 0.0, 1.0), Array(2.0, 1.0, 0.0))
       same(

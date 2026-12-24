@@ -244,9 +244,11 @@ class PersistenceEnginesSpec extends org.specs2.mutable.Specification:
       val points = Array.fill(15)(Array(rnd.nextDouble(), rnd.nextDouble()))
       def rounded(d: PersistenceDiagram[Simplex[Int]]) =
         d.triples.map((k, b, e) => (k, math.rint(b * 1e9), if e.isInfinite then e else math.rint(e * 1e9))).sorted
-      // The parallel engine refuses on JavaScript: `ParallelRipserEngineSpec`, `ParallelRipserRefusalSpec`.
+      // The parallel engine refuses on JavaScript: `ParallelRipserEngineSpec`, `ParallelRipserRefusalSpec`. The two
+      // Velocech engines compute the Cech complex, not this Vietoris-Rips one: `VelocechSpec`, `VelocechGeneralVerbSpec`.
       val forPoints = Persistence.Engine.values.toList.filterNot(e =>
-        e == Persistence.Engine.FastCubical || e == Persistence.Engine.ParallelRipser
+        e == Persistence.Engine.FastCubical || e == Persistence.Engine.ParallelRipser ||
+          e == Persistence.Engine.Velocech || e == Persistence.Engine.VelocechGeneral
       )
       val diagrams = forPoints.map(e => Persistence(points, engine = e))
       val ripser = Persistence(points, engine = Persistence.Engine.Ripser)

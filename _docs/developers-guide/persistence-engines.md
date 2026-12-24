@@ -386,6 +386,174 @@ See [Alpha complex](alpha-complex.md) for backend limitations and triangulation
 repair.
 
 
+## 8. `Velocech` — Cech degrees 0 to 2 from the uncrowded edges and triangles
+
+`Velocech.run` (`homology/Velocech.scala`, shared code) is the method of Bjerkevik, Giunti, Schenfisch and Scolamiero
+([arXiv:2612.07128](https://arxiv.org/abs/2612.07128)) over any `C is Field` (`Velocech.run[C]`): degrees 0 and 1 as the paper has them, and degree 2 by the same
+idea one dimension up (below). `Persistence.Input.velocech`
+calls it from `Engine.Velocech` and turns its bars into a `PersistenceDiagram` (cycles as `LazyChain`s, the birth edge
+and the killing triangle as the bar's cells). It reads points, not a stream, so there is no `Simplex` stream to
+compare cell for cell: `VelocechSpec` compares the bars with `Engine.Cohomology` on `Cech`. `Engine.Auto` chooses it
+(`Input.velocechApplies`) for `complex = Cech` on points when `maxDimension` is at most 2 (or not given: the default degrees are 0 to 2), with no
+zero-length bars and at most `Velocech.AutoMaxPoints` points (`AutoMaxPointsDegree2` for degree 2), and runs `Cohomology` instead when `run`
+throws `Velocech.DegenerateInput`; the MATLAB facade makes the same choice when no engine is named.
+
+An edge is *crowded* when a point lies strictly inside the ball on it as diameter. A crowded edge `ab` with such a
+point `w` is the apparent partner of the triangle `abw`, which has the same ball, so the reduction never keeps one as a
+pivot: it replaces the entry by the other two edges of `abw` (`eliminateCrowded`). Stored columns therefore have
+uncrowded pivots, and an edge that is a pivot of nothing is a bar's birth. The loop takes every edge that is not in the
+minimum spanning tree, shortest first. For each it computes `deadGrade`, the smallest ball value at which its class is
+zero, and then looks at the triangles on it by increasing distance, skipping the obtuse and right ones (their ball is
+that of their longest edge: a crowded edge already accounts for it) until their value reaches `deadGrade`. Each
+triangle's boundary is reduced against the stored columns that come before it (`reduceWork`: every entry, so what is
+stored has no entry that another stored column could remove), and a column that lands on a stored pivot swaps with it
+when it is the earlier one and carries on with the one displaced (`processTriangle`). Degree 0 is Kruskal over the
+spanning tree. A cycle is a stored column plus the tree path that closes it (`cycleOf`).
+
+Cocycles are not derived from this reduction (it never builds a crowded edge's column or the triangles beyond the stored
+ones) but from the coboundaries of the birth edges, `Involution.cocycles` on the cells that matter (`computeCocycles`).
+A reduced column is the coboundary of its generator, so only the generator (a few edges) is kept and the column is
+rebuilt when an elimination needs it; the working column is capped at 8 million entries (`Velocech.TooExpensive`).
+Births go youngest first; a birth's working column is the coboundary of its edge, a triangle for every other point, kept
+in a heap in the order (value, then the smaller colexicographic number is older, the Cech stream's order). A leading triangle is either the first
+coface of its own value of a crowded edge, whose column is that edge's coboundary and needs no reduction (an apparent
+pair: `partnerEdge`, `oldestOnEdge`), or the pivot of an earlier birth, or the pivot of this one: its death. Tree edges
+have zero columns. The death value the reduction finds must be the bar's, or the run is refused. Degree 0 is the
+indicator of the component that dies. The result equals `Engine.Cohomology`'s cocycles cell for cell; a run on a moved
+copy has no such order, so `Velocech.run(cocycles = true)` refuses it.
+
+Most edges of a cloud in a few dimensions are crowded, and most acute triangles have a point inside their ball, so three
+shortcuts carry the speed; none changes a bar.
+
+* **A bound on `deadGrade` for crowded edges** (`untilOf`, `bound`). The cascade for a crowded edge only matters if it
+  reaches something alive or a column of larger grade. A crowded edge whose two shorter edges `aw`, `bw` are bounded by
+  its own grade has `deadGrade` equal to its grade and gets no search. The bound is a `Float` rounded up, set when an edge
+  is searched or shortcut: it is an upper bound at that time, and the true value only falls as columns are stored, so
+  an old bound is never too small. Skipping the search for every crowded edge is wrong, the death of some classes is
+  found only through one.
+* **Triangles with a point inside their ball are left out** (`crowdedTriangle`). An acute triangle with a point strictly
+  inside its circumscribed ball is the youngest facet of a tetrahedron of its own value, so it is positive and its column
+  reduces to zero. The test looks at the six points nearest to one vertex, from the three squared distances of each to the
+  vertices (no coordinates); a miss proves nothing and only costs a reduction. A sample of a surface in R^4 otherwise
+  reduces millions of columns for a thousand stored ones.
+* **The witness scan** reads the neighbour lists of `a` and `b` side by side up to the first of the two endpoints, because
+  a point inside the ball is before `b` in the list of `a` and before `a` in that of `b`.
+
+* **Order of equal values.** A triangle's value is the diameter of its smallest ball, as a `Double`. A nearly right
+  triangle's value can round to its longest edge's, so its value is raised to the next `Double` above that edge's:
+  faces precede cofaces in the comparison and not only in exact arithmetic.
+* **Ties.** The argument needs a unique order. Equal squared distances, a point on a diametral ball (within a relative
+  `1e-12`), a nearly right triangle, equal values with different simplices: each sets `tied`, the run throws
+  `Solver.Degenerate`, and `Velocech.run` repeats on a copy moved by a relative `1e-9`, `1e-8`, `1e-7` of the cloud's
+  extent, then once more with other draws of each size (a lattice meets a near-tie within the tolerance in one move of
+  about 3,000). Values and bars are computed from the original coordinates, so a perturbation only picks a tie-break
+  that is consistent for every simplex; it cannot change a bar unless two simplices differ by less than the move.
+  Generic clouds never set `tied` and are computed as they are. In a moved run, equal values of two triangles are the
+  rounding of two nearly right triangles on one hypotenuse and no longer a reason to retry; they are ordered by number.
+  After the last attempt the run throws `Velocech.DegenerateInput` and names `Engine.Cohomology`. `VelocechSpec` has a
+  list of degenerate inputs (cube corners in two orders among them) and a noisy-circle input whose representatives
+  fail where one coefficient of a crowded column has the wrong sign.
+* **Memory** is a triangular table of squared distances (`Double`), one `Short` per pair (tree, unknown, uncrowded,
+  or the witness point) and one `Float` per pair (the bound), so `7 n^2` bytes; the neighbour lists are built when an
+  edge first needs one.
+* **Degree 2** (`degreeTwo`). The same idea one dimension up, as cohomology in the way of Ripser. Every uncrowded acute
+  triangle that no degree-1 bar dies at (`cleared`) is a birth; `uncrowdedTriangles` lists them with an `n^3` loop that stops early
+  through the sorted neighbour lists, parallel over the first vertex. The simplices that have one ball `B` are `S + A`, `S` the support of
+  `B` and `A` any subset of the points strictly inside; a crowded simplex is the facet of its partner `A xor {m}` with the same value, where `m` is
+  the smallest-numbered point inside `B` and, among equal values, the smaller colexicographic number is older (as in the Cech stream; the other
+  direction gives the same bars and other cocycles). A triangle's column is its coboundary, and the leading tetrahedron of a working column is
+  either the upper cell of a crowded triangle (`upperPartner`: add that triangle's coboundary), a stored pivot (add its stored column, kept as a
+  generator `R = delta V`), or the death. A tetrahedron's value is the circumdiameter when the circumcentre is strictly inside it and the largest
+  of its faces' values otherwise. Columns are heaps of lazy cursors over the cofaces (`Cursor`, `Column`), so no coboundary is listed; a column that
+  stands for more than 32 million entries throws `Velocech.TooExpensive`. Cocycles are the generators, equal to `Engine.Cohomology`'s cell for
+  cell. A finite bar's cycle is the reduced boundary of its death tetrahedron (`computeCycles2`: the tetrahedra of the finite bars in order,
+  a crowded face replaced by its partner's boundary); an essential bar's (a threshold cut off its death) is its triangle less the chain that
+  degree 1 made of its boundary, which a second degree-1 run keeps (`trackChains`, `essentialCycles`).
+  A cloud with ties is not moved in degree 2: flat, nearly cospherical quadruples round to tetrahedra whose value is below a face's, so
+  `run` makes one attempt and a tie ends in `DegenerateInput` (`Auto` then computes it by `Cohomology`).
+* **Not done** (#376, #381, #382): degrees 3 and up (section 9 has them, from another engine), a sparse form of the tables for a small `maxFiltrationValue`, a bound on the death
+  grade of a degree-2 column (a noisy torus in R^4 with 1,000 points is refused), and degree 2 on lattices.
+
+## 9. `VelocechGeneral` — the Cech filtration in any degree, from a pluggable lister
+
+`VelocechGeneral.run` (`homology/VelocechGeneral.scala`, shared code) computes the bars of the Cech filtration of points in
+every degree up to `maxDimension`, over any `C is Field`, from the *uncrowded* simplices alone. `Engine.VelocechGeneral`
+reaches it from the verb (`Input.velocechGeneral`, with `UncrowdedLister.CoreBall()`), and `Persistence.velocechGeneral` takes
+any lister; `Auto` never chooses it. It is a second
+engine beside section 8's, not a generalisation of it: `Velocech` is built for degrees up to 2 (packed triangle numbers,
+closed forms for the tetrahedron's value, lazy cursors) and is 4 to 10 times faster there; this one has no degree in it.
+
+**The mathematics.** A simplex is uncrowded when its vertices are affinely independent, the centre of their circumscribed ball
+is inside their hull, and no other point of the cloud is in that ball. The simplices with one ball `B` are `S + A`, `S`
+the support (the vertices on the sphere) and `A` any subset of the points strictly inside; matching `sigma` with `sigma xor {m}`,
+`m` the smallest-numbered point strictly inside `B`, pairs all of them except the uncrowded ones (`A` empty). The
+matching depends only on the ball, so it is acyclic and compatible with the filtration: the Cech radius is a generalized
+discrete Morse function (Bauer and Edelsbrunner, [arXiv:1312.1231](https://arxiv.org/abs/1312.1231)), and the
+Morse complex of the uncrowded simplices has the persistent homology of the Cech filtration.
+
+**The engine.** The cells are the points (value 0) and the listed simplices of 2 to `maxDimension + 2` vertices, valued by
+their circumradius and sorted by (value, size, vertices). A cell's Morse boundary is the gradient flow of its ordinary
+boundary: a face `a` with `m = smallestInside(a)` not in `a` is matched with `a + m` upwards and is replaced by the other
+faces of `a + m` (the coefficient is `(-1)^position`); a face with `m` in it is matched downwards and dropped. What is
+left, the faces with no point inside, must be listed cells: a face that is not listed means the lister missed a simplex, and the
+run stops with `IllegalStateException` naming the lister (`VelocechGeneralSpec`). The columns are reduced left to right with
+the combination that made each column (`V`). A finite bar's cycle is the lift of its reduced column, an essential bar's the
+lift of its `V` column; the lift of a chain is the sum of the cells the flow passed through. The cells are valued by their
+own circumradius; a pair of cells at the same value is a tie, and the run refuses it.
+
+**Ties are refused, not moved.** `CechGeometry` marks a near-tie (a point within a relative `1e-9` of a ball's boundary
+that is not a vertex, a centre on a face of the hull, a partner whose ball differs from its partner's, two cells at one
+value) and the run throws `Velocech.DegenerateInput`, which names `Engine.Cohomology`. Points exactly on one sphere are a tie
+for every simplex of the top size, so a test cloud on a sphere carries a little radial noise.
+
+**The lister contract.** `UncrowdedLister.list(geometry, size, maxRadius)` returns every uncrowded simplex of `size`
+vertices whose circumradius is at most `maxRadius`, each once, as increasing vertex arrays, and nothing else. It is asked once for
+each size from 2 to `min(maxDimension + 2, dimension + 1)`. It may mark a tie on `geometry` (`markTie()`); it must not
+return a crowded simplex (the engine checks every listed cell for an interior point and throws `IllegalStateException`) and need not
+return anything above `dimension + 1` points. A lister that returns too little gives wrong bars (caught when a gradient path
+reaches a face it did not list, not otherwise), so it is tested against an oracle first.
+
+**Two listers.** `UncrowdedLister.BruteForce` tests every set of `size` points (`n^size / size!`), restricted to the sets whose points are
+all within `2 * maxRadius` of one another (a simplex of circumradius `r` has diameter at most `2 r`; `CechGeometry.laterNeighbours`).
+`UncrowdedLister.CoreBall` is a `CofacetLister`: it names a shorter list of `size - 1` vertex sets (the *sources*) and adds every
+point to every source, so the exact test runs on `|sources| * n` candidates, not `n^size / size!`. A facet is a source when
+no point lies strictly inside the ball of `ratio(k)` times its circumradius around its circumcentre, `ratio(k) = sqrt((k - 1) / (k + 1))`
+for simplices of dimension `k`. This loses no uncrowded simplex (proof in the scaladoc: the cones from the circumcentre
+over the facets give `sum t_i V_i = k vol(S)`, so some facet has `t <= inradius <= R / k` by Euler's inequality, and for it
+every point is at least `R - t` from the facet's circumcentre, which is `r / (R + t) >= ratio(k)` times `r`). A larger ratio
+passes fewer sources and is not proved: on random clouds the best facet passed at 0.94 every time, and a ratio of 0.995 loses
+simplices (`CoreBallListerSpec` sees it). The facet with the lowest `t` can be crowded: an uncrowded triangle can have all three edges
+crowded (a point beyond each edge's midpoint), which is why one cannot grow from uncrowded facets.
+
+**A lister of your own** is a class that extends `UncrowdedLister`, or `UncrowdedLister.CofacetLister` when it can name a short
+list of sources (`UncrowdedLister.subsets(geometry, count, maxRadius)(keep)` enumerates the vertex sets within reach in parallel).
+Pass it to `Persistence.velocechGeneral(points, maxDimension, lister = mine)` or to `VelocechGeneral.run`. To test it, extend
+`UncrowdedListerContract` (`src/test/.../homology/UncrowdedListerContract.scala`), which is the template:
+
+```scala sc:nocompile
+class MyListerSpec extends UncrowdedListerContract:
+  def lister: UncrowdedLister = MyLister()
+```
+
+The contract checks, on random clouds in two to five dimensions, that the lister returns exactly the uncrowded simplices
+of an independent oracle (`UncrowdedOracle`, built on `MinimumEnclosingBall` and sharing no code with the engine) for each size, each once and
+in increasing vertices; that a radius threshold keeps those of that radius and no others, whatever the threshold; that nothing is
+listed above `dimension + 1` vertices and a generic cloud sets no tie; and that the alternating count of the simplices listed over
+all sizes is 1 (the critical cells of a contractible complex, an oracle for a complete list that needs no other
+engine). `CoreBallListerSpec` extends it and adds what is particular to its sources, which a lister with sources should copy: that every
+uncrowded simplex has a source among its facets, and that a ratio above the proved one is caught. `VelocechGeneralSpec` checks the engine
+against `Engine.Cohomology` bar for bar (degrees 0 to 3 over `Z/2`, `Z/3`, `Z/17`, `Q` and doubles, with and without a threshold), the
+matching by code of its own, representatives (a cycle, not later than the birth, not a boundary before the death, a boundary at it) and
+the failures of a bad lister.
+
+**What it costs.** The listers' work is `n^(size - 1)` tests of a few `Double` loops, parallel over the first vertex, within reach.
+Degree 3 in six dimensions (4 cores, one engine per JVM, bars equal to `Cohomology`'s everywhere): 60 points 0.6 s against 7.3 s,
+100 points 4.5 s (`Cohomology` exhausts a 2 GB heap), 150 points 15 s; `BruteForce` is 3.7 times slower than `CoreBall` at 100 points and
+level with it under a small threshold, where few sets are within reach. With `maxFiltrationValue = 1` in six dimensions, 400 points take 3.4 s in
+degree 3, as `Cohomology` does, and 2.4 s in degree 2 against `Velocech`'s 0.7 s. Not done (#384 to #387): cocycles,
+a lazy form of the top size (the cells of `maxDimension + 2` vertices are listed, not enumerated lazily, so the work and memory grow with them),
+listers faster than `n^(size-1)`, and tie handling.
+
 ## Harmonic chains: `HarmonicChainBarcode` and `HarmonicRepresentatives`
 
 These are not engines in the sense above: they do not reduce the boundary matrix to find a barcode, they follow the
@@ -519,6 +687,8 @@ listed below.
 | Dowker relation (`computeFromRelation`, no `complex` key) | `cohomology` | **no** — not a flag complex (edges seen by different witnesses need not have one witness for the whole simplex) | yes | **no** — same conservative refusal `witness`/general has (use `naive`/`cohomology`) | yes | **no** | **no** |
 | simplicial sets               | *(no `matlab`/`cli` entry point at all — construct `SimplicialSetStream`/`FilteredSimplicialSetStream` and drive any generic engine directly)* | | | | | | |
 
+`velocech` is not a column of this table: it takes `cech` over points alone (degrees 0 to 2, any field; section 8).
+
 Unsupported combinations fall into a few categories:
 
 - **Non-flag filtrations** — Cech, general witness, Dowker, and Sheehy
@@ -553,7 +723,8 @@ The CLI prints representatives with `--representatives` (text output only).
 
 Most callers should not choose: `Persistence(...)` with `Engine.Auto` picks
 packed Ripser for Vietoris-Rips on points, fast cubical for images (when cycles
-are asked for) and cohomology for everything else. See
+are asked for), Velocech for the Cech complex of points in degrees 0 to 2 (section 8) and cohomology for everything
+else. See
 [The public API](public-api.md). The table is for building on an engine
 directly.
 
