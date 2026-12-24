@@ -39,7 +39,9 @@
  </div>
 </div>
 <div class="cover">
- <div class="doc"></div>
+ <div class="doc">
+  <p>Persistent homology in one call: <code>Persistence(points)</code> takes points, a metric space, an <a href="Image.html">Image</a> or any stream and returns a <a href="PersistenceDiagram.html">PersistenceDiagram</a>. The options are described at <a href="Persistence$.html#apply-a12">Persistence.apply</a>, the algorithms at <a href="Persistence$$Engine.html">Persistence.Engine</a>.</p>
+ </div>
  <section id="attributes">
   <h2 class="h500">Attributes</h2>
   <dl class="attributes">
@@ -53,7 +55,7 @@
     Source
    </dt>
    <dd class="body-medium">
-    <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L102" target="_blank">Persistence.scala</a>
+    <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L40" target="_blank">Persistence.scala</a>
    </dd>
    <dt class="body-small">
     Graph
@@ -148,13 +150,13 @@ node3 -> node2;
              <div class="doc">
               <p>Which algorithm computes the diagram. All give the same bars; they differ in cost and in the representatives.</p>
               <ul>
-               <li><code>Auto</code> (default): <code>Ripser</code> for the Vietoris-Rips complex of points or a metric space (<code>ParallelRipser</code> instead when there is more than one thread and it applies), <code>FastCubical</code> for an image (or cubical grid) of dimension 2 and up when cycles are asked for, <code>Velocech</code> for the Čech complex of points when <code>maxDimension</code> is given as 0 or 1 and it applies (below; up to 8,000 points, and it hands a degenerate cloud over to <code>Cohomology</code>), <code>Cohomology</code> for everything else.</li>
+               <li><code>Auto</code> (default): <code>Ripser</code> for the Vietoris-Rips complex of points or a metric space (<code>ParallelRipser</code> instead when there is more than one thread and it applies), <code>FastCubical</code> for an image (or cubical grid) of dimension 2 and up when cycles are asked for, <code>Velocech</code> for the Čech complex of points when <code>maxDimension</code> is at most 2 (the default) and it applies (below; up to 8,000 points, or 4,000 in degree 2, and it hands a degenerate cloud over to <code>Cohomology</code>), <code>Cohomology</code> for everything else.</li>
                <li><code>Ripser</code>: Bauer's Ripser, for the Vietoris-Rips complex of points or a metric space only; the fastest there. Cycles or cocycles.</li>
                <li><code>Cohomology</code>: persistent cohomology of any complex. Cycles or cocycles.</li>
                <li><code>FastCubical</code>: union-find on an image and its dual grid, for images of dimension 2 and up. Cycles only.</li>
                <li><code>Chunks</code>: homology by clearing and compression, with union-find in degrees 0 and 1. Cycles or cocycles. Slow in degree 2 and up on Vietoris-Rips and Čech complexes, which have many cells of the top dimension.</li>
                <li><code>Naive</code>: the reference algorithm, one cell at a time. Cycles or cocycles.</li>
-               <li><code>Velocech</code>: the Čech filtration of a point cloud in degrees 0 and 1 without building the complex (<a href="Velocech$.html">Velocech</a>); <code>complex = Cech</code>, <code>maxDimension</code> at most 1 (the default for this engine), any coefficient field, bars of positive length. Cycles of its own, or the cocycles of <code>Cohomology</code> for points without ties. Orders of magnitude faster than <code>Cohomology</code> on a Čech complex, which enumerates every triangle.</li>
+               <li><code>Velocech</code>: the Čech filtration of a point cloud in degrees 0 to 2 without building the complex (<a href="Velocech$.html">Velocech</a>); <code>complex = Cech</code>, <code>maxDimension</code> at most 2 (the default), any coefficient field, bars of positive length. Cycles of its own, or the cocycles of <code>Cohomology</code> for points without ties. Orders of magnitude faster than <code>Cohomology</code> on a Čech complex, which enumerates every triangle.</li>
                <li><code>VelocechGeneral</code>: the Čech filtration of a point cloud in any degree, from the uncrowded simplices alone (<a href="VelocechGeneral$.html">VelocechGeneral</a>); <code>complex = Cech</code>, any coefficient field, bars of positive length, cycles only, clouds without ties (it names what it refuses). It finds those simplices with <code>UncrowdedLister.CoreBall()</code>; <code>Persistence.velocechGeneral</code> takes any other lister (<a href="UncrowdedLister.html">UncrowdedLister</a>). Beyond degree 2 this is the only engine that avoids building the Čech complex; in degrees 0 to 2 <code>Velocech</code> is faster, and <code>Auto</code> never chooses this one.</li>
                <li><code>ParallelRipser</code>: Ripser's reduction cut into blocks that run on every processor, for the Vietoris-Rips complex of points or a metric space with <code>Z/p</code> coefficients (p a prime up to 1,000,000), and bars of positive length only. <code>Auto</code> chooses it instead of <code>Ripser</code> when there is more than one thread and it applies. Cocycles are native; cycles cost one more (sequential) reduction. Its representatives are computed when first read unless <code>computeAllRepresentatives</code> is true (the default). On JavaScript it runs on its one thread. It ranks the edges within the threshold, so its memory grows with their number (and its construction with the square of the number of points). Ties between simplices of equal diameter are broken differently from <code>Ripser</code>'s, so the bars are the same and the representatives need not be; <code>edgeTies</code> chooses the order of equal edges it breaks them by.</li>
               </ul>
@@ -166,7 +168,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L140" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L78" target="_blank">Persistence.scala</a>
               </dd>
               <dt class="body-small">
                Supertypes
@@ -230,7 +232,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L271" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L209" target="_blank">Persistence.scala</a>
               </dd>
               <dt class="body-small">
                Supertypes
@@ -298,7 +300,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L165" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L103" target="_blank">Persistence.scala</a>
               </dd>
               <dt class="body-small">
                Supertypes
@@ -357,7 +359,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L158" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L96" target="_blank">Persistence.scala</a>
               </dd>
              </dl>
             </div>
@@ -392,7 +394,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L150" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L88" target="_blank">Persistence.scala</a>
               </dd>
              </dl>
             </div>
@@ -429,15 +431,112 @@ node3 -> node2;
           <div>
            <div class="originInfo"></div>
            <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Persistent homology in one call: <code>Persistence(points)</code>.</p>
+            </div>
             <div class="cover">
-             <div class="doc"></div>
+             <div class="doc">
+              <p>Persistent homology in one call: <code>Persistence(points)</code>.</p>
+              <div class="snippet mono-small-block">
+               <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>Persistence(points)                                   // Vietoris-Rips, degrees 0..2, coefficients F_17, cycles
+</span><span line-number="2" class=""><span class="tooltip-container"></span>Persistence(points, representatives = Representatives.Cocycles)   // the same bars, with cocycles
+</span><span line-number="3" class=""><span class="tooltip-container"></span>Persistence(points, complex = Cech, maxDimension = 1)
+</span><span line-number="4" class=""><span class="tooltip-container"></span>Persistence(points, maxFiltrationValue = 0.5)
+</span><span line-number="5" class=""><span class="tooltip-container"></span>Persistence(Image(pixels))                            // cubical, sublevel
+</span><span line-number="6" class=""><span class="tooltip-container"></span>Persistence(stream)                                   // any complex you built yourself (witness, Dowker, ...)
+</span></code></pre>
+               <div class="buttons"></div>
+              </div>
+              <p>Returns a <a href="PersistenceDiagram.html">PersistenceDiagram</a>: the bars of degree <code>0 .. maxDimension</code>, each with its representative, as an immutable value. Representatives are '''cycles''' by default (a loop's cycle runs around it, showing where it is); <code>representatives = Representatives.Cocycles</code> gives '''cocycles''' instead (a loop's cocycle cuts across it; circular coordinates are built from cocycles). The pairing is computed by cohomology either way, which is fast in degree 2; cycles then cost one more reduction, of the boundaries of the cells that end bars. Zero-length bars are left out; short ones are one call away (<code>diagram.longerThan(0.05)</code>, <code>diagram.longerThanFraction()</code>). This runs the computation to the end; for a long run you want to inspect while it goes (or keep if it dies), build an engine and use its cursor (<code>advanceFor</code>, <code>diagramAt</code>) instead.</p>
+             </div>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">
+               blockOrder
+              </dt>
+              <dd class="body-medium">
+               <p>read only by <code>Engine.ParallelRipser</code>: which of two simplices filed under the same edge (same dimension, same last longest edge) is older, the one with the larger combinatorial index (<code>LargerIndexFirst</code>, default, Ripser's order) or the smaller (<code>SmallerIndexFirst</code>, the order of Bauer's hybrid); see <a href="Persistence$.html#BlockOrder-0">Persistence.BlockOrder</a>. The bars do not depend on it. Setting <code>SmallerIndexFirst</code> makes <code>Engine.Auto</code> choose <code>ParallelRipser</code>, on one thread if need be; <code>Engine.Ripser</code> refuses it.</p>
+              </dd>
+              <dt class="body-small">
+               characteristic
+              </dt>
+              <dd class="body-medium">
+               <p>the coefficient field: a prime <code>p</code> for <code>Z/p</code> (default <code>FiniteField.DefaultPrime</code>, 17), or <code>0</code> for real coefficients.</p>
+              </dd>
+              <dt class="body-small">
+               coefficients
+              </dt>
+              <dd class="body-medium">
+               <p>the coefficient field as an object, for the one <code>characteristic</code> cannot name: <code>Coefficients.Rationals</code> for exact rational numbers. When given it replaces <code>characteristic</code>, which must then be left alone or agree with it (<code>Coefficients.Rationals</code> has characteristic 0).</p>
+              </dd>
+              <dt class="body-small">
+               complex
+              </dt>
+              <dd class="body-medium">
+               <p>for point clouds: <code>VietorisRips</code> (default), <code>Cech</code> or <code>AlphaShapes</code>.</p>
+              </dd>
+              <dt class="body-small">
+               computeAllRepresentatives
+              </dt>
+              <dd class="body-medium">
+               <p>read only by <code>Engine.ParallelRipser</code>: <code>true</code> (default) builds every bar's representative before returning, as the other engines do; <code>false</code> builds each cocycle when it is first read (<code>bar.representative.terms</code>), which costs nothing for the bars you never look at. Cycles are assembled together on the first cycle read.</p>
+              </dd>
+              <dt class="body-small">
+               edgeTies
+              </dt>
+              <dd class="body-medium">
+               <p>read only by <code>Engine.Ripser</code> and <code>Engine.ParallelRipser</code>: how edges of one length are ranked, which decides how many columns have to be reduced on inputs with many equal distances (lattices, integer-valued data); see <a href="Persistence$.html#EdgeTies-0">Persistence.EdgeTies</a>. The bars do not depend on it. Unset (default), <code>ParallelRipser</code> ranks them <code>Lexicographic</code> and <code>Ripser</code> orders simplices as Ripser does, by diameter and then index (no edge order); set, both order a simplex by its last edge in the order chosen.</p>
+              </dd>
+              <dt class="body-small">
+               engine
+              </dt>
+              <dd class="body-medium">
+               <p><code>Persistence.Engine.Auto</code> (default) picks one for the input and <code>representatives</code>; see <a href="Persistence$$Engine.html">Persistence.Engine</a>. Most users never set it.</p>
+              </dd>
+              <dt class="body-small">
+               includeZeroLength
+              </dt>
+              <dd class="body-medium">
+               <p>also report zero-length bars <code>[v, v)</code> (cells paired with cells entering at the same value). Default <code>false</code>.</p>
+              </dd>
+              <dt class="body-small">
+               input
+              </dt>
+              <dd class="body-medium">
+               <p>points (<code>Array[Array[Double]]</code>, <code>Seq[Seq[Double]]</code>, <code>Seq[Array[Double]]</code>), a <code>FiniteMetricSpace[Int]</code>, an <a href="Image.html">Image</a>, or any <code>StratifiedCellStream</code> -- converted to <a href="Persistence$$Input.html">Persistence.Input</a> at the call site.</p>
+              </dd>
+              <dt class="body-small">
+               maxDimension
+              </dt>
+              <dd class="body-medium">
+               <p>the top homological degree to compute (default <a href="Persistence$.html#DefaultMaxDimension-0">Persistence.DefaultMaxDimension</a>). For a stream built for degrees <code>0..k</code> (such as <code>VietorisRips(points, maxDimension = k)</code>), the default is <code>k</code> and a larger value is an error.</p>
+              </dd>
+              <dt class="body-small">
+               maxFiltrationValue
+              </dt>
+              <dd class="body-medium">
+               <p>for point clouds and metric spaces: where to stop the filtration (a number; default: the minimum enclosing radius, past which nothing new happens). Ignored for images and streams.</p>
+              </dd>
+              <dt class="body-small">
+               representatives
+              </dt>
+              <dd class="body-medium">
+               <p><code>Representatives.Cycles</code> (default) or <code>Representatives.Cocycles</code>.</p>
+              </dd>
+              <dt class="body-small">
+               threads
+              </dt>
+              <dd class="body-medium">
+               <p>how many threads the computation may use, the representatives built later included (default: all the processors). <code>1</code> is the sequential computation, and makes <code>Engine.Auto</code> choose <code>Engine.Ripser</code>. The bars do not depend on it.</p>
+              </dd>
+             </dl>
              <h2 class="h200">Attributes</h2>
              <dl class="attributes attributes-small">
               <dt class="body-small">
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L575" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L580" target="_blank">Persistence.scala</a>
               </dd>
              </dl>
             </div>
@@ -472,7 +571,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L636" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L641" target="_blank">Persistence.scala</a>
               </dd>
              </dl>
             </div>
@@ -510,7 +609,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L159" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L97" target="_blank">Persistence.scala</a>
               </dd>
              </dl>
             </div>
@@ -545,7 +644,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L570" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L508" target="_blank">Persistence.scala</a>
               </dd>
              </dl>
             </div>
@@ -575,7 +674,7 @@ node3 -> node2;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L151" target="_blank">Persistence.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/homology/Persistence.scala#L89" target="_blank">Persistence.scala</a>
               </dd>
              </dl>
             </div>

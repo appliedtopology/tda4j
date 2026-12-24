@@ -45,6 +45,7 @@
  <div class="doc">
   <p>The Delaunay triangulation of a point cloud, built by an incremental frontier walk (<a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10917453">https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10917453</a>), filtered as an alpha complex.</p>
   <p>The walk starts from a hull facet found by gift wrapping and, across each frontier facet, takes the point whose sphere through the facet is met first: one pass over the points per facet. Points that are exactly cospherical (grids) are tiled as a cluster. Every result is checked cheaply (each point a vertex, no facet in three top simplices, every boundary facet on the convex hull); a result that fails is re-triangulated from slightly perturbed points, with every radius recomputed from the original coordinates. The perturbation (1e-4 of the point spacing) decides how exact ties are broken, and can also flip a near-tie closer than that. The same <code>pts</code> and <code>seed</code> always give the same triangulation.</p>
+  <p>Limitation: many points on a common sphere can leave the triangulation invalid and its barcode wrong, long bars included. <code>requireValidTriangulation</code> catches most of these cases, not all. <a href="BowyerWatsonDelaunay.html">BowyerWatsonDelaunay</a> (up to 4 dimensions) and <code>AlphaBackend.DQP</code> do not have this problem.</p>
   <p>Limitation: a very small <code>Epsilon</code> (far below the default <code>1e-5</code>) can leave an exactly degenerate input (a 3-D grid) with an invalid triangulation when the perturbed retriangulation does not converge.</p>
  </div>
  <section id="attributes">
@@ -87,7 +88,7 @@
     Source
    </dt>
    <dd class="body-medium">
-    <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1151" target="_blank">AlphaShapes.scala</a>
+    <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1167" target="_blank">AlphaShapes.scala</a>
    </dd>
    <dt class="body-small">
     Graph
@@ -240,7 +241,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1173" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1189" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -292,7 +293,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1126" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1138" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -336,7 +337,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1050" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1062" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -385,7 +386,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1088" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1100" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -475,7 +476,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1114" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1126" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -601,7 +602,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1112" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1124" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -637,7 +638,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1109" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1121" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -678,7 +679,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1021" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1033" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -771,7 +772,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1176" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1192" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -801,7 +802,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1175" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1191" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -836,7 +837,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1174" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1190" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -866,7 +867,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1177" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1193" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -946,7 +947,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1016" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1028" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>
@@ -982,7 +983,7 @@ node13 -> node3;
                Source
               </dt>
               <dd class="body-medium">
-               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1082" target="_blank">AlphaShapes.scala</a>
+               <a href="https://github.com/appliedtopology/tda4j/blob/scala/src/main/scala/org/appliedtopology/tda4j/alpha/AlphaShapes.scala#L1094" target="_blank">AlphaShapes.scala</a>
               </dd>
              </dl>
             </div>

@@ -159,6 +159,7 @@
  <section id="alpha-complexes">
   <h3 class="h400"><a href="#alpha-complexes" class="anchor"></a>Alpha complexes</h3>
   <p>The alpha complex is the part of the Delaunay triangulation of the points that lies inside the union of balls of radius <code>r</code>. It has the same persistent homology as the <a href="cech-complexes.html">Čech complex</a>, with far fewer simplices: on the 60-point circle of the <a href="../../../tutorials/choosing-a-complex.html">tutorials</a>, 325 against 36,050. It needs coordinates, in a low-dimensional space.</p>
+  <p>The two barcodes agree up to rounding, not to the last digit, because the radii are computed in different ways. When you compare them, allow a tolerance (a relative <code>1e-9</code> is ample for points in general position) instead of using <code>==</code>.</p>
   <div class="snippet mono-small-block" scala-snippet="" runnable="">
    <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
 </span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
@@ -177,11 +178,37 @@
   <h3 class="h400"><a href="#backends" class="anchor"></a>Backends</h3>
   <ul>
    <li><strong><code>AlphaBackend.BowyerWatson</code></strong> (<code>BowyerWatsonDelaunay</code>): builds the whole Delaunay triangulation incrementally with exact geometric predicates, then reads the alpha values off it. Degenerate inputs such as grids are triangulated validly, and the result does not depend on the order of the points. For points spanning at most 4 dimensions; in 2-D and 3-D it is the fastest backend by far.</li>
-   <li><strong><code>AlphaBackend.Helix</code></strong> (<code>HelixDelaunay</code>): builds the whole Delaunay triangulation in any dimension, then reads the alpha values off it. It checks every triangulation it builds and repairs one that fails, so degenerate inputs such as grids come out valid.</li>
+   <li><strong><code>AlphaBackend.Helix</code></strong> (<code>HelixDelaunay</code>): builds the whole Delaunay triangulation in any dimension, then reads the alpha values off it. It checks every triangulation it builds and repairs one that fails, which makes grids come out valid. The repair can fail for points on a sphere (see <a href="#points-on-a-sphere">below</a>).</li>
    <li><strong><code>AlphaBackend.DQP</code></strong> (<code>AlphaShapeDQP</code>): decides each simplex by a dual active-set quadratic program (Carlsson and Carlsson 2024), dimension by dimension, among points within twice the radius of each other. It never builds the whole triangulation, so a small radius makes it cheap, and in high ambient dimension it reaches the low-dimensional simplices where a Delaunay triangulation is out of reach. Without a radius it is much slower than a triangulation.</li>
    <li><strong><code>AlphaBackend.Default</code></strong> (the default): Bowyer-Watson for points in at most 4 dimensions, Helix above; with a radius, DQP instead when it is expected to be faster, judged from how many points lie within twice the radius of a point. <code>Persistence</code> without a radius stops at the enclosing radius and uses DQP when the points have at least 8 coordinates and <code>maxDimension</code> is at most two below that: its cost follows <code>maxDimension</code> and a triangulation's does not (with 40 points in 12 dimensions and <code>maxDimension = 4</code>, 25 seconds against 12 minutes, and in 15 dimensions it is the only one that finishes). In general position the result is the same whichever is used.</li>
   </ul>
-  <p>In degenerate position the alpha complex contains higher-dimensional simplices than a triangulation would: four cospherical points span a 3-simplex, so a square grid in the plane produces 3-simplices with DQP. Bowyer-Watson and Helix triangulate such a cluster instead (not necessarily the same way). The persistent homology is the same, up to zero-length bars.</p>
+  <p>In degenerate position the alpha complex contains higher-dimensional simplices than a triangulation would: four cospherical points span a 3-simplex, so a square grid in the plane produces 3-simplices with DQP. Bowyer-Watson and Helix triangulate such a cluster instead (not necessarily the same way). The persistent homology of a valid triangulation is the same, up to bars of rounding-error length.</p>
+ </section>
+ <section id="points-on-a-sphere">
+  <h3 class="h400"><a href="#points-on-a-sphere" class="anchor"></a>Points on a sphere</h3>
+  <p>Points on a common sphere or circle are not in general position: every top-dimensional cell has the radius of the sphere. The computed radii differ in their last digits, so pairs of cells that should cancel at the same value leave very short bars at that radius, which the Čech complex does not have. On the unit sphere they are shorter than <code>1e-12</code> with Bowyer-Watson, and up to about <code>1e-7</code> with DQP. Drop them with a threshold well below the features you care about:</p>
+  <div class="snippet mono-small-block" scala-snippet="" runnable="">
+   <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>import scala.language.experimental.modularity
+</span><span line-number="2" class=""><span class="tooltip-container"></span>import org.appliedtopology.tda4j.*
+</span><span line-number="3" class=""><span class="tooltip-container"></span>
+</span><span line-number="4" class=""><span class="tooltip-container"></span>val rng = scala.util.Random(1)
+</span><span line-number="5" class=""><span class="tooltip-container"></span>def onSphere(coordinates: Int): Array[Double] =
+</span><span line-number="6" class=""><span class="tooltip-container"></span>  val v = Array.fill(coordinates)(rng.nextGaussian())
+</span><span line-number="7" class=""><span class="tooltip-container"></span>  val length = math.sqrt(v.map(x =&gt; x * x).sum)
+</span><span line-number="8" class=""><span class="tooltip-container"></span>  v.map(_ / length)
+</span><span line-number="9" class=""><span class="tooltip-container"></span>
+</span><span line-number="10" class=""><span class="tooltip-container"></span>val inSpace = Array.fill(25)(onSphere(3))
+</span><span line-number="11" class=""><span class="tooltip-container"></span>val diagram = Persistence(inSpace, complex = AlphaShapes).longerThan(1e-6)
+</span><span line-number="12" class=""><span class="tooltip-container"></span>
+</span><span line-number="13" class=""><span class="tooltip-container"></span>val inFiveDimensions = Array.fill(18)(onSphere(5))
+</span><span line-number="14" class=""><span class="tooltip-container"></span>val stream = AlphaShapes.upToEnclosingRadius(inFiveDimensions, AlphaBackend.DQP, maxDimension = 2)
+</span><span line-number="15" class=""><span class="tooltip-container"></span>val higher = Persistence(stream, maxDimension = 2).longerThan(1e-6)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <blockquote>
+   <p><strong>Helix can give wrong long bars on a sphere.</strong> Its triangulation of such points is sometimes invalid, and then bars of any length can be missing or added, without an error (<a href="https://github.com/appliedtopology/tda4j/issues/389">issue 389</a>). Helix is usually the default above 4 coordinates, so choose <code>AlphaBackend.DQP</code> there, as above (<code>alphaBackend</code> <code>DQP</code> in MATLAB and Python, <code>--alpha-backend DQP</code> on the command line), or use <code>complex = Cech</code>. <code>requireValidTriangulation = true</code> turns most of these cases into an error, but not all. Up to 4 coordinates the default, Bowyer-Watson, is not affected.</p>
+  </blockquote>
   <p>For large point clouds, the <a href="../homology-computation/fast-alpha-complexes.html">fast alpha engine</a> computes the diagram of a triangulated (Bowyer-Watson or Helix) alpha complex without general matrix reduction.</p>
  </section>
-</main></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#alpha-complexes">Alpha complexes</a></li><li><a href="#backends">Backends</a></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div></div></div></body></html>
+</main></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#alpha-complexes">Alpha complexes</a></li><li><a href="#backends">Backends</a></li><li><a href="#points-on-a-sphere">Points on a sphere</a></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><a href="https://github.com/appliedtopology/tda4j"><button class="icon-button gh"></button></a><div class="text">TDA4j is built by the TDA @ CUNY workgroup</div></div><div class="text-mobile">TDA4j is built by the TDA @ CUNY workgroup</div></div></div></div></body></html>
