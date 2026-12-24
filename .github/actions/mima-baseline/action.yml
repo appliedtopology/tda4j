@@ -1,0 +1,30 @@
+name: Cache the MiMa baseline
+description: >-
+  Keeps the released jar that `mimaReportBinaryIssues` compares against (`mimaPreviousArtifacts`) in a cache of its own,
+  so that Maven Central is asked for it once per release, not in every run: a rate limit there (HTTP 429) failed the
+  `mima` job after 8 minutes. setup-sbt's cache does not hold it, because that one is saved after `sbt update`, which does
+  not fetch it. Needs the git tags (`fetch-depth: 0`) and must come after setup-sbt. The key is the newest plain release
+  tag; the restore key keeps the jars of earlier releases, so a new release fetches only its own.
+runs:
+  using: composite
+  steps:
+    - name: Name the newest release
+      id: release
+      shell: bash
+      # The `v*` tags without a suffix, as `mimaBaselineVersions` in build.sbt takes them.
+      run: |
+        tag=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p || true)
+        echo "tag=${tag:-none}" >> "$GITHUB_OUTPUT"
+    - name: Restore the baseline
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/coursier/v1/https/repo1.maven.org/maven2/org/appliedtopology
+        key: mima-baseline-${{ steps.release.outputs.tag }}
+        restore-keys: |
+          mima-baseline-
+    - name: Fetch the baseline
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      # Without sbt's disk cache: it would hand back the task's earlier result and download nothing.
+      run: sbt --server "set Global / cacheStores := Nil ; tda4j/mimaPreviousClassfiles"

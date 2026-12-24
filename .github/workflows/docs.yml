@@ -71,3 +71,9 @@ jobs:
           fi
           cd "$GITHUB_WORKSPACE"
           git worktree remove /tmp/gh-pages --force
+      # For test.yml's `mima` job. A pull request can read a cache saved by a run on `scala`, not one saved by another pull
+      # request or by the merge queue, and `mima` itself seldom runs on `scala` (test.yml, `changes`), so it is filled here.
+      # Last, and never a reason for this job to fail: the site is already published.
+      - name: Cache the MiMa baseline
+        continue-on-error: true
+        uses: ./.github/actions/mima-baseline
