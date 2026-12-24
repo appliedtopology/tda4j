@@ -1,0 +1,21 @@
+name: Report downloads
+description: >-
+  Lists the build files this job fetched although setup-sbt had restored and filled the shared cache. Each one is asked of
+  Maven Central in every run, where a rate limit (HTTP 429) fails the job: add what fetches it to setup-sbt's resolve
+  step. A report only; it never fails a job.
+runs:
+  using: composite
+  steps:
+    - name: List what the shared cache lacked
+      shell: bash
+      run: |
+        marker="$RUNNER_TEMP/setup-sbt-done"
+        [ -f "$marker" ] || { echo "setup-sbt did not finish"; exit 0; }
+        files=$(find ~/.cache/coursier ~/.ivy2 ~/.sbt/boot -type f -cnewer "$marker" 2> /dev/null \
+          \( -name '*.jar' -o -name '*.pom' -o -name '*.xml' \) | sed "s#^$HOME/##" | sort || true)
+        if [ -z "$files" ]; then
+          echo "Nothing: every build file came from the shared cache."
+        else
+          echo "$files"
+          echo "::warning::$(echo "$files" | wc -l) build files came from the network, not from the shared cache; the 'Report downloads' step lists them"
+        fi

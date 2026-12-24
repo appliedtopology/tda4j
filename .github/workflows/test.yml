@@ -114,6 +114,9 @@ jobs:
           java -jar "$jar" --help > /dev/null
           bars=$(java -jar "$jar" --max-dimension 1 _docs/tutorials/data/noisy-circle.csv | grep -c '^1:')
           test "$bars" = 1 || { echo "expected one degree-1 bar on the noisy circle, got $bars"; exit 1; }
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads
 
   # The Scala.js build: the specs that live in `src/test/scala` run on Node.js, linked as ES modules (`tda4jJS/test`).
   # Node 22 because the file access reads `process.getBuiltinModule` (Node 20.16 and newer have it). A spec that needs
@@ -139,6 +142,9 @@ jobs:
         uses: ./.github/actions/setup-sbt
       - name: Run the Scala.js tests
         run: sbt --server "clean ; tda4jJS/test"
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads
 
   # The npm package the release attaches (and publishes to npm once a token is configured, see release.yml): built from
   # the optimized link, installed from its tarball into an empty project, and run the way a user runs it, as a library
@@ -182,6 +188,9 @@ jobs:
           printf '0,0\n1,0\n1,1\n0,1\n' > square.csv
           bars=$(npx tda4j --max-dimension 1 square.csv | grep -c '^1:')
           test "$bars" = 1 || { echo "expected one degree-1 bar from the command, got $bars"; exit 1; }
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads
 
   # The interactive plot pages in browsers (#330, #333): `Gallery` writes the pages and the stills of the states the
   # script drives them to (a slider value, a zoom window on every kind of axis, a brushed rectangle), and
@@ -235,6 +244,9 @@ jobs:
           BROWSER: webkit
           NODE_PATH: ${{ runner.temp }}/playwright/node_modules
         run: node .claude/scripts/check-interactive-page.mjs "$RUNNER_TEMP/gallery"
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads
 
   # The Python package the release attaches (and publishes to PyPI once that is set up, see release.yml and RELEASE.md): the
   # wheel built around the fat jar, installed into clean virtual environments on the oldest and the newest Python it
@@ -288,6 +300,9 @@ jobs:
         run: |
           python -m pip install pytest numpy jpype1
           PYTHONPATH="$PWD/python/src" TDA4J_JAR=$(ls "$PWD"/python/src/tda4j/jars/*-assembly.jar) python -m pytest python/tests/test_release_scripts.py python/tests/test_docs.py -q
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads
 
   # Compiles every Scala fence in `_docs`. The tutorial specs run the same fences inside `test`; this job is what catches a
   # broken fence in a page that has no spec, and a broken site build.
@@ -310,6 +325,9 @@ jobs:
         env:
           TDA4J_SCALA_VERSION: "3.8.4" # docs only; see build.sbt. TODO: remove when 3.9.1 is released.
         run: sbt --server tda4j/doc
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads
 
   # Binary compatibility is enforced within a compatibility series (0.Y.x before 1.0, then X.x) and never across one;
   # `build.sbt` (`mimaBaselineVersions`) derives the baseline from the `v*` git tags, so this job needs the full history
@@ -336,3 +354,6 @@ jobs:
         uses: ./.github/actions/mima-baseline
       - name: Binary Compatibility Checks
         run: sbt --server tda4j/mimaReportBinaryIssues
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads

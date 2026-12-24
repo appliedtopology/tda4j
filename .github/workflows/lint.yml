@@ -102,6 +102,9 @@ jobs:
       # sources this takes seconds, with them it fails with the errors a release meets.
       - name: The root project has no sources
         run: sbt --server "set root / Compile / compile / aggregate := false ; set root / Test / compile / aggregate := false ; root/Test/compile"
+      - name: Report downloads
+        if: always()
+        uses: ./.github/actions/report-downloads
 
   # A pull request's changelog entry is a file in changelog.d/ (changelog.d/README.md), not a line of CHANGELOG.md: two pull
   # requests that add to the same list conflict, and the merge queue drops the second. No build, so it runs on every pull
