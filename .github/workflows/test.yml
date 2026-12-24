@@ -332,5 +332,7 @@ jobs:
           java-version: 21
       - name: Setup sbt launcher
         uses: ./.github/actions/setup-sbt
+      - name: Cache the MiMa baseline
+        uses: ./.github/actions/mima-baseline
       - name: Binary Compatibility Checks
         run: sbt --server tda4j/mimaReportBinaryIssues

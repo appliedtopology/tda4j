@@ -209,8 +209,9 @@ val jvmSettings: Seq[Setting[?]] = Seq(
     case PathList("META-INF", "versions", _, "module-info.class") => MergeStrategy.discard
     case other                                                    => (assembly / assemblyMergeStrategy).value(other)
   },
+  // Intransitive: MiMa reads the released jar only, and CI caches it alone (.github/actions/mima-baseline).
   mimaPreviousArtifacts := mimaBaselineVersions(version.value, releaseTags(checkout.value))
-    .map(v => organization.value %% name.value % v)
+    .map(v => (organization.value %% name.value % v).intransitive())
     .toSet,
   // Deliberate breaks inside the 0.7 series (each is also a line under Breaking in the changelog).
   mimaBinaryIssueFilters ++= Seq(
