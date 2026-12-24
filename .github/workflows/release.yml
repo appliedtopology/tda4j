@@ -65,7 +65,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1
+        uses: ./.github/actions/setup-sbt
       - name: Derive release version
         id: version
         run: |
