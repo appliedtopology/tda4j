@@ -34,7 +34,7 @@ facade), NumPy in and out. Derivation and what was tried: `WORKLOG-more-inputs.m
   boolean, an empty death cell): keep a test only if its plausible wrong answer fails it.
 - **The docs are tests**: `tests/test_docs.py` runs every ```` ```python ```` fence of `_docs/` and the READMEs in a scratch directory
   (`Plot.view` stubbed) and checks the numbers the page quotes; a new fence needs an `ORACLES` entry. It needs the checkout, so
-  it skips itself in the wheel job and runs in `python-package`'s last step. Install wording while PyPI is not set up: `RELEASE.md`.
+  it skips itself in the wheel job and runs in `python-package`'s last step.
 - **Paths are made absolute in Python** (`_jvm.path_in`): the JVM keeps the directory it started in after `os.chdir`, so a relative
   path it read or wrote meant two places (`save` wrote, `load_result` did not find it). Any function that passes a path to Java uses it.
 - **Plot tweaks are forwarded**: `Plot.__getattr__` turns `with_title("x")` into the Java figure's `withTitle("x")` (plain-argument
@@ -44,5 +44,5 @@ facade), NumPy in and out. Derivation and what was tried: `WORKLOG-more-inputs.m
   the lowest pixel; a symmetric grid (a torus on a lattice) has ties that circular coordinates refuse (`ValueError`), so
   perturb the test data.
 - **Python 3.10 floor** (tested 3.10, 3.11, 3.13). The version in `pyproject.toml` is a placeholder; `release.yml` writes the
-  release's PEP 440 version (`scripts/set_version.py`). PyPI publishing needs the one-time setup in `RELEASE.md` and the
-  repository variable `PUBLISH_TO_PYPI`.
+  release's PEP 440 version (`scripts/set_version.py`). PyPI publishing (live since 0.7.0) goes through Trusted Publishing and
+  the repository variable `PUBLISH_TO_PYPI`: `RELEASE.md`.
