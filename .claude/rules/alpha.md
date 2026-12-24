@@ -21,7 +21,7 @@ never the Gram system, it lost 5e-5 on a 4-D sliver). The Gabriel test is up to 
 inside by 1e-5 of the extent made slivers take circumradii (#378, `WORKLOG-alpha-gabriel-tolerance.md`). A Gabriel value
 within it of its smallest coface value is set to it (same sphere; else a ~1e-16 bar).
 
-`WORKLOG-alpha-complex.md`, `HANDOFF-alpha-complex.md`. `AlphaShapes(points, backend)`: `Default` → BowyerWatson
+`WORKLOG-alpha-complex.md`. `AlphaShapes(points, backend)`: `Default` → BowyerWatson
 (width <= 4) or Helix; DQP only with a radius via `prefersDQP`, or explicitly. Alpha and VR/Ripser are separate sections (project lead's call). Never resurrect the ripped-out Miniball-Delaunay backend.
 
 `AlphaComplexDQP` implements Carlsson & Carlsson (Sci. Rep. 14:19824, 2024), DAQP-style dual active-set QP;
@@ -40,6 +40,10 @@ edges (dim 1 before 0), and a vertex with no incident edges is dropped entirely
 (`AlphaComplexDQPVertexAttachmentSpec`, `WORKLOG-dtm-filtrations.md`). Regressions in
 `AlphaComplexDQPRegressionSpec`/`AlphaValidationSpec` (`minTestsOk=2000`).
 
+**Points on a sphere** (`AlphaSphereSpec`, `WORKLOG-alpha-on-spheres.md`): every backend adds bars of rounding-error length
+at the radius (`isZeroLength` is exact on purpose); Helix also gives wrong LONG bars, silently, and `requireValidTriangulation`
+misses some (#389). Compare alpha with Cech by tolerance.
+
 **`Hyperplane.from` returns a canonically signed normal** (the first coordinate of size at least `0.5/sqrt(d)` is
 positive); every use that needs a side orients it itself (`reverse`). The sign only breaks ties inside exactly cospherical
 clusters (`WORKLOG-scalajs-numerics-linear-algebra.md`).
@@ -50,7 +54,7 @@ degenerate ones, and projects a globally coplanar cloud onto its affine span, al
 
 **Helix alpha values are computed top-down** (`built`, read by `valueOf`): top cells take the smallest containing circumradius;
 below that a simplex takes its own smallest circumradius (centre in its affine hull, `smallestCircumsphere`, never
-`Hypersphere.apply`) if Gabriel w.r.t. its cofaces' opposite vertices, else the min over its immediate cofaces. (`WORKLOG-helix-alpha-values.md`). **In general position
+`Hypersphere.apply`) if Gabriel w.r.t. its cofaces' opposite vertices, else the min over its immediate cofaces. **In general position
 Helix must equal DQP bar for bar** (`HelixDqpAgreementSpec`, a CI gate in 2-D to 4-D, and cell for cell in 7-D within
 a radius); only degenerate inputs stay diagnostic.
 
@@ -71,13 +75,13 @@ empty; the old candidate scan is only the fallback (`sphereScanFallbacks`, 0 on 
 Cospherical = within `1e-10 r`, NOT `epsilon` (at `1e-5` near-ties got tiled as clusters and tore the triangulation). EVERY result gets `looksValid` (each point a vertex, no
 facet in 3 tops, every boundary facet on the hull -- Euler characteristic is NOT enough: a partial contractible walk
 passes it); a failure goes to `repairByJitterRetriangulation` (jitter `1e-4` of the spacing, all points when the
-structural check fails; on the PROJECTED points). Exact grids are valid at the default epsilon; at `1e-9` a 3-D grid can fail to repair and the raw walk is returned.
+structural check fails; on the PROJECTED points). Exact grids are valid at the default epsilon; at `1e-9` a 3-D grid can fail to repair (raw walk returned).
 **Dispatch with a radius** (`AlphaShapes(points, maxRadius = r)`, the verb's and facade's `maxFiltrationValue`):
 `Default` = the triangulation without a radius, else `prefersDQP` (mean of `k^1.6`, k = neighbours within `2r`, 64
 samples, vs a fitted cost model in `dqpNeighbourThreshold`; d >= 6 always DQP). Triangulations are filtered (`RadiusLimitedAlphaShapes`), DQP truncated (`AlphaComplexDQPStream`, top dim `maxDimension + 1`); the
 results must be identical in general position (`AlphaDispatchSpec`; cospherical: DQP keeps the spanned simplex, Helix
 triangulates). The facade passes no `Epsilon`: alpha uses `AlphaShapes`' default `1e-5` (the `epsilon` option is `field=R`). Untruncated DQP is ~100x slower than Helix. fast-alpha refuses a
-radius and takes either triangulation. Measurements: `WORKLOG-helix-construction-speed.md`.
+radius and takes either triangulation.
 **Without a radius** the verb (`AlphaShapes.fromPoints` -> `upToEnclosingRadius`) cuts at `minimumEnclosingRadius` (the union of balls
 is contractible past it, so the barcode is unchanged) and picks by the degree cap, not `prefersDQP` (every point is a neighbour there):
 DQP iff d >= 8 and `maxDimension <= d - 2` (`prefersDQPAtEnclosingRadius`; the top degree stays Helix, where DQP needs 1.5-2.5x
@@ -94,7 +98,7 @@ outcomes — don't conflate, a naive set-diff can't tell them apart**:
 2. Genuine incomplete triangulation (real topological hole), **fixed** where it was a bug: `handleCosphericalPoints`'s
    facet-queue now iterates every vertex of the new simplex. Its greedy point-pull still has no empty-circumsphere check
    (out of scope: symbolic perturbation), so `requireValidTriangulation`'s jitter-and-recompute also triggers on a
-   genuine void in the RAW output. Self-consistency, not diff-vs-DQP, is the discriminator.
+   genuine void in the RAW output.
 
 **`FastAlphaHomologyEngine`**: `FastCubicalHomologyEngine`'s dual union-find on a `DelaunayAlphaShapes`' top simplices (BowyerWatson
 or Helix); any ambient dim>=2, never DQP (no adjacency). The "every facet has <=2 cofaces" precondition holds for BowyerWatson,
@@ -106,10 +110,9 @@ hybrid on `LimitedAlphaShapesStream`, capped by `maxDimension` (the dual graph o
 (`WORKLOG-fast-cubical-representatives.md`, `WORKLOG-cubical-performance.md`). `WORKLOG-alpha-dual-unionfind.md`, `DESIGN-alpha-dual-unionfind.md`.
 
 **`HelixDelaunay(pts, seed, requireValidTriangulation = true)` repairs facet-multiplicity violations** (off by
-default): nudges near-tied vertices, re-runs the builder, recomputes circumspheres from the ORIGINAL coordinates. Coning
-and pruning to the smallest-circumradius claimants were rejected (wrong boundary cycle, can punch a real hole); a facet-count
-self-check alone was insufficient, so `HelixDelaunay.interiorVoidVertices` (the full complex of a Delaunay hull is
-contractible: `H_{d-1}` must be trivial) also triggers it, on RAW input too. Not attempted d>=4. `.claude/DESIGN-helix-triangulation-repair.md`.
+default): nudges near-tied vertices, re-runs the builder, recomputes circumspheres from the ORIGINAL coordinates. A facet-count
+self-check alone is insufficient, so `HelixDelaunay.interiorVoidVertices` (the full complex of a Delaunay hull is
+contractible: `H_{d-1}` must be trivial) also triggers it, on RAW input too. Not attempted d>=4. `DESIGN-helix-triangulation-repair.md`.
 
 **Degeneracy hazard**: cospherical `k` sites give a `(k-1)`-simplex (unit grid in R² → 3-simplices) — correct,
 not a bug; truncating at ambient dimension gives the wrong homotopy type.

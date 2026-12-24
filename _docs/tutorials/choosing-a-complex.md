@@ -67,8 +67,8 @@ complexes must not be compared by their endpoints, only by their shape: here, on
 ### Alpha: Čech without the bulk
 
 The alpha complex is a subcomplex of the Delaunay triangulation of the points, chosen so that at each scale it has the same shape
-as the union of balls, which is to say the same shape as the Čech complex. So the two give **identical bars**, the same loop to
-six digits, from 313 simplices instead of 36,050. When you can use it, that is a hundredfold saving for nothing.
+as the union of balls, which is to say the same shape as the Čech complex. So the two give **the same bars** up to rounding (compare them
+with a tolerance, not `==`), from 313 simplices instead of 36,050. When you can use it, that is a hundredfold saving for nothing.
 
 Like the other complexes, `Persistence` runs alpha only up to the points' minimum enclosing radius, past which nothing is
 born, so the 313 leave out the long thin triangles along the hull of the triangulation. `AlphaShapes(points)`, the whole
