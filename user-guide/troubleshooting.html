@@ -197,7 +197,7 @@
    <li><code>no tda4j jar found</code>: a wheel carries the jar, and a source checkout does not. Build it with <code>sbt tda4j/assembly</code> and set <code>TDA4J_JAR</code> to it, or run <code>python/scripts/bundle-jar.sh</code> (see <a href="python.html#install">Python</a>).</li>
    <li><code>a JVM is already running without the tda4j jar on its class path</code>: another library started a JVM first. Call <code>tda4j.start_jvm()</code> before it does. A JVM cannot restart in one process, so an option such as <code>-Xmx</code> has to be given to the first start: <code>tda4j.start_jvm(["-Xmx16g"])</code>.</li>
    <li><code>MemoryError</code> from the library: the JVM ran out of heap; the line above gives it more.</li>
-   <li><code>pip install tda4j</code> finds nothing: the package is not on PyPI yet; install the wheel from the <a href="https://github.com/appliedtopology/tda4j/releases">releases</a>.</li>
+   <li><code>pip install tda4j</code> finds no matching version: the package needs Python 3.10 or newer; check <code>python --version</code>.</li>
   </ul>
  </section>
  <section id="still-stuck">

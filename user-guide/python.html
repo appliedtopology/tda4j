@@ -159,13 +159,13 @@
  <p>The <code>tda4j</code> Python package is the <a href="matlab.html">MATLAB and Java interface</a> with NumPy in and out: the same library, running in a JVM that the package starts for you. It needs Python 3.10 or newer, and Java 21 or newer on the machine (<code>java</code> on the <code>PATH</code>, or <code>JAVA_HOME</code>).</p>
  <section id="install">
   <h3 class="h400"><a href="#install" class="anchor"></a>Install</h3>
-  <p>The package is not on PyPI yet, so <code>pip install tda4j</code> does not find it. Take <code>tda4j-VERSION-py3-none-any.whl</code> from the <a href="https://github.com/appliedtopology/tda4j/releases">releases</a> and install that:</p>
+  <p>The package is on <a href="https://pypi.org/project/tda4j/">PyPI</a>:</p>
   <div class="snippet mono-small-block">
-   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>pip install tda4j-VERSION-py3-none-any.whl
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>pip install tda4j
 </span></code></pre>
    <div class="buttons"></div>
   </div>
-  <p>The wheel carries the library's jar, so there is nothing else to install. For the development version, build the wheel from a <a href="installation.html#from-source">source checkout</a> (Java 21 and sbt 2):</p>
+  <p>The package carries the library's jar, so there is nothing else to install. For the development version, build the wheel from a <a href="installation.html#from-source">source checkout</a> (Java 21 and sbt 2):</p>
   <div class="snippet mono-small-block">
    <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>sbt tda4j/assembly              # the fat jar
 </span><span line-number="2" class=""><span class="tooltip-container"></span>python/scripts/bundle-jar.sh    # copies it into the package
