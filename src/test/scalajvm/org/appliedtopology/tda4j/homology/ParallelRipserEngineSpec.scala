@@ -261,16 +261,13 @@ class ParallelRipserEngineSpec extends Specification:
       Persistence(points, maxDimension = 1, includeZeroLength = true).triples.sorted ===
         Persistence(points, maxDimension = 1, includeZeroLength = true, engine = Engine.Ripser).triples.sorted
     }
-    "refuse zero-length bars, the reals, a composite characteristic, a large prime and other complexes" >> {
+    "refuse zero-length bars, the reals, a composite characteristic and other complexes" >> {
       val points = circle(20, 12L)
       Persistence(points, engine = parallel, includeZeroLength = true) must throwWith[IllegalArgumentException](
         "zero-length"
       )
       Persistence(points, engine = parallel, characteristic = 0) must throwWith[IllegalArgumentException]("prime p")
       Persistence(points, engine = parallel, characteristic = 15) must throwWith[IllegalArgumentException]("prime")
-      Persistence(points, engine = parallel, characteristic = 50021) must throwWith[IllegalArgumentException](
-        "cannot take 20 points"
-      )
       Persistence(points, engine = parallel, complex = Cech) must throwWith[IllegalArgumentException]("VietorisRips")
     }
     "refuse an input that is not points or a metric space" >> {

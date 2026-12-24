@@ -58,7 +58,7 @@ the command line `--threads` and `--engine parallel-ripser`, and an unset engine
 * Each representative is built before `Persistence` returns. With `computeAllRepresentatives = false` each is built when
   you first read it (`bar.representative.terms`), and the ones you never read cost nothing. Cycles are found all at once
   by the first one read.
-* It works over `Z/p` for a prime `p` up to 46,000, drops zero-length bars (`includeZeroLength = true` is an error with
+* It works over `Z/p` for a prime `p` up to 1,000,000, drops zero-length bars (`includeZeroLength = true` is an error with
   the engine by name, and `Auto` uses `Ripser` for it), and its memory follows the number of edges within the
   threshold, not the square of the number of points. The distance of every pair is still computed once to find those
   edges, so a very large cloud wants a small `maxFiltrationValue`. `Auto` uses `Ripser` where it does not apply.

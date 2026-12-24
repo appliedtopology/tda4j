@@ -24,8 +24,27 @@ import scala.collection.mutable
   */
 object ParallelPackedCohomology:
 
-  /** The largest prime a run can use: coefficients are `Int`s, and `(p - 1)^2 + p` must not overflow. */
-  val MaxPrime: Int = 46000
+  /** The largest prime a run can use: coefficients are `Int`s in `[0, p)`, so `p` is any prime below 2^31 (the Mersenne
+    * prime 2^31 - 1 is the largest). Products and sums of two residues are formed in `Long`.
+    */
+  val MaxPrime: Int = Int.MaxValue
+
+  /** Up to this prime the inverses are a table; above it they are computed by the extended Euclidean algorithm. */
+  val InverseTableLimit: Int = 1 << 20
+
+  /** The inverse of `a` in `1 until p` mod the prime `p`, by the extended Euclidean algorithm in `Long`. */
+  private[tda4j] def euclidInverse(a: Int, p: Int): Int =
+    var (r0, r1) = (p.toLong, a.toLong)
+    var (t0, t1) = (0L, 1L)
+    while r1 != 0 do
+      val q = r0 / r1
+      val r2 = r0 - q * r1
+      r0 = r1
+      r1 = r2
+      val t2 = t0 - q * t1
+      t0 = t1
+      t1 = t2
+    (((t0 % p) + p) % p).toInt
 
   /** Up to this many points the rank of an edge is looked up in a dense `n x n` table (at most 64 MB); above it, in the
     * sorted neighbour list of one end (memory proportional to the edges, and no `n x n` array). The table is about a
@@ -434,18 +453,17 @@ object ParallelPackedCohomology:
     lazy val rankedNeighbours: RankedNeighbours = RankedNeighbours.of(this)
     // The index part of a key is `index ^ flip`: `mask - index` (the larger index sorts first) or `index`.
     private val flip: Long = if smallerFirst then 0L else mask
-    // Fermat: a^(p-2); products of two residues and sums of residues and such products must fit an Int (p <= MaxPrime).
+    // Inverses: a table up to `InverseTableLimit` (one lookup in the inner loop), the extended Euclidean algorithm in
+    // Long above it (a table of p entries would not fit for p near 2^31; the inverse is needed once per column added).
     require(p <= MaxPrime, s"ParallelPackedCohomology: coefficients are Ints, so p <= $MaxPrime, got $p")
-    val inverse: Array[Int] = Array.tabulate(p) { a =>
-      var result = 1L
-      var base = a.toLong
-      var e = p - 2
-      while e > 0 do
-        if (e & 1) == 1 then result = result * base % p
-        base = base * base % p
-        e >>= 1
-      if a == 0 then 0 else result.toInt
-    }
+
+    /** The inverse of each residue, as a table; empty above `InverseTableLimit` (use `inverseOf`). */
+    val inverse: Array[Int] =
+      if p > InverseTableLimit then Array.emptyIntArray
+      else Array.tabulate(p)(a => if a == 0 then 0 else euclidInverse(a, p))
+
+    /** The inverse of `a` mod `p` (`a` in `1 until p`); 0 for 0. */
+    def inverseOf(a: Int): Int = if p > InverseTableLimit then euclidInverse(a, p) else inverse(a)
 
     /** A one-word key's block; a two-word key carries its block beside it. */
     def block(key: Long): Int =
@@ -536,7 +554,7 @@ object ParallelPackedCohomology:
         val b = blockAt(0)
         var c = 0
         while size > 0 && keys(0) == k do
-          c = (c + coefs(0)) % p
+          c = ((c.toLong + coefs(0)) % p).toInt
           pop()
         if c != 0 then
           push(k, b, c)
@@ -987,11 +1005,11 @@ object ParallelPackedCohomology:
     val p = space.p
     val a = s.heap.topCoefficient
     if owner.keys != null then
-      val f = (p - a) * space.inverse(owner.coefs(0)) % p
+      val f = ((p - a).toLong * space.inverseOf(owner.coefs(0)) % p).toInt
       var i = 0
       val blocks = owner.blocks
       while i < owner.keys.length do
-        s.heap.push(owner.keys(i), if blocks != null then blocks(i) else 0, owner.coefs(i) * f % p)
+        s.heap.push(owner.keys(i), if blocks != null then blocks(i) else 0, (owner.coefs(i).toLong * f % p).toInt)
         i += 1
       f
     else
@@ -1002,10 +1020,10 @@ object ParallelPackedCohomology:
       while i < count do
         if s.cofKey(i) == row then lead = s.cofCoef(i)
         i += 1
-      val f = (p - a) * space.inverse(lead) % p
+      val f = ((p - a).toLong * space.inverseOf(lead) % p).toInt
       i = 0
       while i < count do
-        s.heap.push(s.cofKey(i), s.cofBlock(i), s.cofCoef(i) * f % p)
+        s.heap.push(s.cofKey(i), s.cofBlock(i), (s.cofCoef(i).toLong * f % p).toInt)
         i += 1
       f
 
@@ -1097,13 +1115,13 @@ object ParallelPackedCohomology:
             result = row
             s.rowBlock = rowBlock
           else
-            val f = (p - s.col.pivotCoefficient) * space.inverse(owner.lead) % p
+            val f = ((p - s.col.pivotCoefficient).toLong * space.inverseOf(owner.lead) % p).toInt
             s.col.cancel(row)
             if owner.vKeys == null then s.col.add(streamOf(space, owner.column, owner.columnBlock, k, f, row, rowBlock))
             else
               var i = 0
               while i < owner.vKeys.length do
-                val factor = f * owner.vCoefs(i) % p
+                val factor = (f.toLong * owner.vCoefs(i) % p).toInt
                 if factor != 0 then
                   val vBlock = if space.wide then owner.vBlocks(i) else space.block(owner.vKeys(i))
                   s.col.add(streamOf(space, owner.vKeys(i), vBlock, k, factor, row, rowBlock))
@@ -1127,7 +1145,7 @@ object ParallelPackedCohomology:
         else
           var j = 0
           while j < o.vKeys.length do
-            v.add(o.vKeys(j), if space.wide then o.vBlocks(j) else 0, f * o.vCoefs(j) % space.p)
+            v.add(o.vKeys(j), if space.wide then o.vBlocks(j) else 0, (f.toLong * o.vCoefs(j) % space.p).toInt)
             j += 1
         i += 1
       val (ks, cs, bs) = v.nonZero()
@@ -1570,7 +1588,8 @@ object ParallelPackedCohomology:
     for (c, f) <- cochain do
       space.decode(space.index(c), k, s.vs)
       val count = cofacets(space, s, k, space.index(c), blockOf(space, s.vs, k))
-      for i <- 0 until count do sum(s.cofKey(i)) = (sum.getOrElse(s.cofKey(i), 0) + f * s.cofCoef(i)) % space.p
+      for i <- 0 until count do
+        sum(s.cofKey(i)) = ((sum.getOrElse(s.cofKey(i), 0) + f.toLong * s.cofCoef(i)) % space.p).toInt
     sum.filter(_._2 != 0).toMap
 
   /** V for a column: the column plus factor * V(added) over its log, expanded depth-first without recursion. */
@@ -1603,7 +1622,7 @@ object ParallelPackedCohomology:
               val (added, factors) = (log.columns, log.multipliers)
               var i = 0
               while i < added.length do
-                for (e, x) <- memo(added(i)) do acc(e) = (acc.getOrElse(e, 0) + factors(i) * x) % p
+                for (e, x) <- memo(added(i)) do acc(e) = ((acc.getOrElse(e, 0) + factors(i).toLong * x) % p).toInt
                 i += 1
               memo(c) = acc.filter(_._2 != 0).toMap
               visiting.remove(c)

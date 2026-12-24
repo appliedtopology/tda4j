@@ -13,8 +13,8 @@ private[tda4j] object ParallelRipser:
   private val UnitsPerThread = 8
 
   /** Whether `run` can take a cloud of `points` points to degree `maxDimension` over Z/`characteristic`: a prime the
-    * engine's Int arithmetic holds, simplex indices that fit a `Long`, and, for cycles, keys that are one word (the
-    * cycles are found on keys; two-word keys give cocycles only).
+    * engine holds (below 2^31), simplex indices that fit a `Long`, and, for cycles, keys that are one word (the cycles
+    * are found on keys; two-word keys give cocycles only).
     */
   def supports(points: Int, maxDimension: Int, characteristic: Int, cycles: Boolean): Boolean =
     characteristic >= 2 && characteristic <= ParallelPackedCohomology.MaxPrime &&
@@ -71,7 +71,7 @@ private[tda4j] object ParallelRipser:
       ParallelPackedCohomology
         .cocycle(result.degrees(degree), p, column)
         .toIndexedSeq
-        .map((key, c) => (vertices(key, degree), ((c % p) + p) % p))
+        .map((key, c) => (vertices(key, degree), (((c % p).toLong + p) % p).toInt))
         .filter(_._2 != 0)
 
     lazy val pairs: IndexedSeq[(Int, Long, Long)] =

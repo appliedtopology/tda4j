@@ -51,7 +51,7 @@ longer stream's bars up to the limit; the fast cubical/alpha engines take `maxDi
    change to the reduction (`WORKLOG-vr-working-column.md`). The heap needs ONE diameter per simplex: non-trusted metrics
    are read as `d(max, min)` (else an asymmetric one grows the column until OOM); Euclidean/Explicit are read as given
    (the distance cache is read by rows). Edge-block units on threads are exact (#192, #194, `WORKLOG-tree-merge.md`); `Engine.ParallelRipser` runs them from the verb (`Auto` picks it with `Parallel.threads > 1` when it applies: prime
-   <= 46,000, no `includeZeroLength`; edge ranks are dense up to `DenseRankLimit` = 4,096 points, sorted neighbour lists
+   <= 10^6 (`FiniteField.MaxPrime`; the engine itself takes any prime below 2^31, products in `Long`, inverses by Euclid above 2^20), no `includeZeroLength`; edge ranks are dense up to `DenseRankLimit` = 4,096 points, sorted neighbour lists
    above: `WORKLOG-sparse-ranks.md`; facade and CLI likewise for an unset `engine`; `threads` runs under
    `Parallel.withThreads`). Its representatives are `LazyChain`s (cocycles from the logs; cycles from one parallel
    `Involution` pass), so they may differ from `Ripser`'s in ties; shared code (one thread on Scala.js). Compare pivots
