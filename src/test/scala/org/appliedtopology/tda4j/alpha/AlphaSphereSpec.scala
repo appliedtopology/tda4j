@@ -44,11 +44,11 @@ class AlphaSphereSpec extends mutable.Specification:
       unmatched(alpha(points, backend), cech(points)) must beEmpty
     ).reduce(_ and _)
 
-  // Clouds on which the Helix triangulation is invalid (#389).
-  "on a sphere in R^5, the DQP backend and Persistence(points, complex = Cech) have the Cech stream's bars" >>
+  "on a sphere in R^5, the default and DQP backends and Persistence(points, complex = Cech) have the Cech stream's bars" >>
     (for seed <- Seq(5L, 12L) yield
       val points = sphere(18, 5, seed)
       val expected = cech(points)
-      (unmatched(alpha(points, AlphaBackend.DQP), expected) must beEmpty) and
+      (unmatched(alpha(points, AlphaBackend.Default), expected) must beEmpty) and
+        (unmatched(alpha(points, AlphaBackend.DQP), expected) must beEmpty) and
         (unmatched(longBars(Persistence(points, complex = Cech)), expected) must beEmpty)
     ).reduce(_ and _)

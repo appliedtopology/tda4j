@@ -82,9 +82,8 @@ class TDA4jConf(arguments: Seq[String]) extends ScallopConf(arguments):
     )
   val requireValidTriangulation: ScallopOption[String] = opt[String](
     name = "require-valid-triangulation",
-    descr = "true or false (default), for --complex=alpha with the helix backend: also check the triangulation for " +
-      "cavities, and fail rather than return one that could not be repaired (every triangulation is checked and " +
-      "repaired by default)"
+    descr = "true or false (default), for --complex=alpha with a triangulating backend: has no effect, every " +
+      "triangulation is valid"
   )
   val maxDimension: ScallopOption[Int] =
     opt[Int](

@@ -495,7 +495,9 @@ final class PersistenceResult private[matlab] (
   /** The cells of the result's complex with value at most `at`, up to dimension `dim`, numbered as the input's points.
     */
   private def complexAt(at: Double, dim: Int, plot: String): Set[Simplex[Int]] =
-    val d = drawn(plot, at)
+    // The complex rebuilt up to a radius may come from another backend than the bars, with values that differ by
+    // rounding: at a bar's birth the cell that gives birth must be in it.
+    val d = drawn(plot, at * (1 + 1e-12))
     d.stream.iterator
       .filter(c => c.dim <= dim && d.stream.filtrationValue(c) <= d.scale)
       .toSet

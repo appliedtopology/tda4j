@@ -39,8 +39,8 @@ the whole complex.
   validly, and the result does not depend on the order of the points. For points spanning at most 4 dimensions; in 2-D
   and 3-D it is the fastest backend by far.
 * **`AlphaBackend.Helix`** (`HelixDelaunay`): builds the whole Delaunay triangulation in any dimension, then reads the
-  alpha values off it. It checks every triangulation it builds and repairs one that fails, which makes grids
-  come out valid. The repair can fail for points on a sphere (see [below](#points-on-a-sphere)).
+  alpha values off it. Comparisons that rounding could get wrong are made in exact arithmetic, so degenerate inputs are
+  triangulated validly here too, and up to 4 dimensions the result is that of Bowyer-Watson.
 * **`AlphaBackend.DQP`** (`AlphaShapeDQP`): decides each simplex by a dual active-set quadratic program (Carlsson and
   Carlsson 2024), dimension by dimension, among points within twice the radius of each other. It never builds the
   whole triangulation, so a small radius makes it cheap, and in high ambient dimension it reaches the low-dimensional
@@ -52,17 +52,26 @@ the whole complex.
   not (with 40 points in 12 dimensions and `maxDimension = 4`, 25 seconds against 12 minutes, and in 15 dimensions it is
   the only one that finishes). In general position the result is the same whichever is used.
 
-In degenerate position the alpha complex contains higher-dimensional simplices than a triangulation would: four
-cospherical points span a 3-simplex, so a square grid in the plane produces 3-simplices with DQP. Bowyer-Watson and
-Helix triangulate such a cluster instead (not necessarily the same way). The persistent homology of a valid triangulation is the same, up to
-bars of rounding-error length.
+### Cospherical points: grids, spheres, circles
 
-### Points on a sphere
+`d + 2` or more points on a common sphere with no point inside it are *cospherical*: the corners of a square or a cube, or any points
+sampled from a sphere. They have many Delaunay triangulations, all equally valid, and the alpha complex as it is usually
+defined takes none of them: it contains the whole simplex that the points span. Four corners of a square in the plane
+span a 3-simplex, 60 points on a sphere in space a 59-simplex.
 
-Points on a common sphere or circle are not in general position: every top-dimensional cell has the radius of the sphere.
-The computed radii differ in their last digits, so pairs of cells that should cancel at the same value leave very short
-bars at that radius, which the Čech complex does not have. On the unit sphere they are shorter than `1e-12` with
-Bowyer-Watson, and up to about `1e-7` with DQP. Drop them with a threshold well below the features you care about:
+* **Bowyer-Watson and Helix** choose one of the triangulations, by one rule for the whole point set: they triangulate the
+  points as if each had been moved by an infinitesimal amount that depends on its index. So neighbouring clusters always
+  agree about the faces they share, and the result has no simplices above the ambient dimension. A different order of the
+  points can give different simplices, but not a different barcode.
+* **DQP** makes no choice, and keeps the higher-dimensional simplices up to the dimension it was asked for.
+
+The persistent homology is the same, and it is that of the Čech complex. Representatives may differ, because they are
+made of different simplices.
+
+All the cells of a cospherical cluster have the radius of the common sphere. The triangulating backends treat values that
+differ by a relative `1e-12` or less as equal, so rounding leaves no bars between such cells. DQP does not, and on points
+sampled from a unit sphere it can give extra bars of length up to about `1e-7`. Drop them with a threshold well
+below the features you care about:
 
 ```scala 3
 import scala.language.experimental.modularity
@@ -74,19 +83,12 @@ def onSphere(coordinates: Int): Array[Double] =
   val length = math.sqrt(v.map(x => x * x).sum)
   v.map(_ / length)
 
-val inSpace = Array.fill(25)(onSphere(3))
-val diagram = Persistence(inSpace, complex = AlphaShapes).longerThan(1e-6)
+val points = Array.fill(18)(onSphere(5))
+val diagram = Persistence(points, complex = AlphaShapes)
 
-val inFiveDimensions = Array.fill(18)(onSphere(5))
-val stream = AlphaShapes.upToEnclosingRadius(inFiveDimensions, AlphaBackend.DQP, maxDimension = 2)
-val higher = Persistence(stream, maxDimension = 2).longerThan(1e-6)
+val stream = AlphaShapes.upToEnclosingRadius(points, AlphaBackend.DQP, maxDimension = 2)
+val byDQP = Persistence(stream, maxDimension = 2).longerThan(1e-6)
 ```
-
-> **Helix can give wrong long bars on a sphere.** Its triangulation of such points is sometimes invalid, and then bars of
-> any length can be missing or added, without an error ([issue 389](https://github.com/appliedtopology/tda4j/issues/389)).
-> Helix is usually the default above 4 coordinates, so choose `AlphaBackend.DQP` there, as above (`alphaBackend` `DQP` in MATLAB
-> and Python, `--alpha-backend DQP` on the command line), or use `complex = Cech`. `requireValidTriangulation = true`
-> turns most of these cases into an error, but not all. Up to 4 coordinates the default, Bowyer-Watson, is not affected.
 
 For large point clouds, the [fast alpha engine](../homology-computation/fast-alpha-complexes.md) computes the diagram
 of a triangulated (Bowyer-Watson or Helix) alpha complex without general matrix reduction.

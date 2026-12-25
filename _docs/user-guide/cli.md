@@ -69,7 +69,7 @@ Options for one complex:
 | `--edge-ties` | `vr` with `ripser` or `parallel-ripser` | `lexicographic`, `reverse-lexicographic`, `colexicographic`, `reverse-colexicographic`, `shuffled` | unset; how edges of one length are ordered, the same bars and a different number of apparent pairs |
 | `--block-order` | `vr` with `parallel-ripser` | `larger-index-first`, `smaller-index-first` | unset, which is `larger-index-first`; which of two simplices under one edge is older, the same bars and possibly other apparent pairs |
 | `--alpha-backend` | `alpha` | `default`, `bowyer-watson`, `helix`, `DQP` | `default`: `bowyer-watson` up to 4 dimensions, `helix` above; `DQP` when it is expected to be faster: with `--max-filtration-value` judged by the radius, without one for points with at least 8 coordinates and a `--max-dimension` at most two below that |
-| `--require-valid-triangulation` | `alpha` with `helix` | `true`, `false` | `false`; `true` also checks for cavities and fails rather than return a triangulation that could not be repaired |
+| `--require-valid-triangulation` | `alpha` with `helix` | `true`, `false` | `false`; has no effect, every triangulation is valid |
 | `--dtm-k` | `dtm-rips`, `dtm-alpha` | integer | required: the number of nearest neighbours, the point itself included |
 | `--dtm-q` | `dtm-rips`, `dtm-alpha` | number | `2.0`, the exponent of the distance to measure |
 | `--dtm-p` | `dtm-rips` | `1.0`, `2.0` | `1.0` |

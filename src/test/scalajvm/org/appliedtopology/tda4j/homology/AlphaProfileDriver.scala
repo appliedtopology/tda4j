@@ -85,15 +85,11 @@ object AlphaProfileDriver:
         case _               => HelixDelaunay(pts)
     }
     val tops = delaunay match
-      case h: HelixDelaunay => h.validated.size
+      case h: HelixDelaunay => h.simplicesInDimension(h.ambientDimension).size
       case _                => -1
     delaunay match
-      case h: HelixDelaunay if opts.contains("claimants") =>
-        val claimed = h.validated.groupBy(_.simplex).filter(_._2.size > 1)
-        println(
-          s"  simplices claimed by several cells: ${claimed.size}, cells larger than top: ${h.validated.count(_.simplex.size > h.ambientDimension + 1)}"
-        )
-      case _ => ()
+      case h: HelixDelaunay => println(s"  facets decided in exact arithmetic: ${h.exactFacets}")
+      case _                => ()
     // `verb=only` skips the all-dimensions phases: the verb reads the stream up to `dim + 1` only, as a user's call does.
     if !opts.get("verb").contains("only") then
       val map = timed("faces + alpha values (simplicesMap)")(delaunay.simplicesMap)

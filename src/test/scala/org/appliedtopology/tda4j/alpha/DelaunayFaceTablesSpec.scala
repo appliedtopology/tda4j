@@ -64,47 +64,28 @@ class DelaunayFaceTablesSpec extends mutable.Specification:
     problems must beEmpty
   }
 
-  "A top simplex has the smallest circumradius of the cells that contain it" >> {
+  "A top simplex has the circumradius of its cell, up to the merging of rounded values" >> {
     val problems = for
       (name, pts) <- inputs
       helix = HelixDelaunay(pts)
       s <- helix.iterateDimension(helix.ambientDimension).toVector
-      expected = helix.validated.filter(c => s.toSet.subsetOf(c.simplex.toSet)).map(_.circumsphere.radius).min
-      if helix.filtrationValue(s) != expected
+      expected = helix.validated.find(_.simplex == s).get.circumsphere.radius
+      if math.abs(helix.filtrationValue(s) - expected) > 2 * DelaunayAlphaShapes.ValueTolerance * expected
     yield s"$name: ${s.toSeq.mkString(",")} has ${helix.filtrationValue(s)}, expected $expected"
     problems must beEmpty
-  }
-
-  "A simplex claimed by several cells keeps the smallest radius, and a larger cell gives its radius to its subsets" >> {
-    def cell(radius: Double, vertices: Int*) =
-      DelaunaySimplex(Simplex.from(vertices), Hypersphere(AlphaShapes.Point(Array(0.0, 0.0)), radius))
-    val radii = HelixDelaunay.smallestCircumradii(
-      Seq(
-        cell(3.0, 0, 1, 2), // claimed twice: the 2.0 below wins
-        cell(2.0, 0, 1, 2),
-        cell(5.0, 3, 4, 5, 6), // a cluster of four taken whole: each of its triples gets 5.0 ...
-        cell(1.0, 4, 5, 6) // ... unless a cell of its own has less
-      ),
-      top = 2
-    )
-    (radii(Simplex(0, 1, 2)) must be_==(2.0)) and
-      (radii(Simplex(3, 4, 5)) must be_==(5.0)) and
-      (radii(Simplex(3, 4, 6)) must be_==(5.0)) and
-      (radii(Simplex(3, 5, 6)) must be_==(5.0)) and
-      (radii(Simplex(4, 5, 6)) must be_==(1.0)) and
-      (radii.size must be_==(5))
   }
 
   "Repeated points are vertices joined to the one kept by an edge of value 0" >> {
     val base = cloud(3, 20, 3)
     val pts = base ++ Array(base(3).clone(), base(7).clone())
-    val delaunay = BowyerWatsonDelaunay(pts)
-    val vertices = delaunay.iterateDimension(0).toVector
-    val zeroEdges = delaunay.iterateDimension(1).filter(e => delaunay.filtrationValue(e) == 0.0).toVector
-    (vertices.size must be_==(22)) and
-      (delaunay.filtrationValue(Simplex(20)) must be_==(0.0)) and
-      (delaunay.filtrationValue(Simplex(21)) must be_==(0.0)) and
-      (zeroEdges.map(_.toSet).toSet must be_==(Set(Set(3, 20), Set(7, 21))))
+    (for delaunay <- Seq(BowyerWatsonDelaunay(pts), HelixDelaunay(pts)) yield
+      val vertices = delaunay.iterateDimension(0).toVector
+      val zeroEdges = delaunay.iterateDimension(1).filter(e => delaunay.filtrationValue(e) == 0.0).toVector
+      (vertices.size must be_==(22)) and
+        (delaunay.filtrationValue(Simplex(20)) must be_==(0.0)) and
+        (delaunay.filtrationValue(Simplex(21)) must be_==(0.0)) and
+        (zeroEdges.map(_.toSet).toSet must be_==(Set(Set(3, 20), Set(7, 21))))
+    ).reduce(_ and _)
   }
 
   "A simplex outside the complex is an error" >> {

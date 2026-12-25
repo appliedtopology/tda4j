@@ -121,6 +121,7 @@ abstract class Lab(characteristic: Int, precision: Double = 1e-9):
     HasDimension,
     HeapChain,
     HelixDelaunay,
+    HelixTriangulation,
     HopcroftKarp,
     Hungarian,
     Hyperplane,

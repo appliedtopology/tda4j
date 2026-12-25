@@ -377,13 +377,11 @@ stream only up to dimension `maxDimension + 1`, and the dual graph is walked onl
 when the cap reaches `d - 1`. `persistentHomologyTopDegree` is that dual pass alone.
 
 The dual construction assumes each facet has at most two cofaces.
-`BowyerWatsonDelaunay`'s exact predicates guarantee this. `HelixDelaunay` can
-violate it in rare degenerate configurations, so the engine validates the
-triangulation and throws `FastAlphaTriangulationException` rather than
-returning an invalid result.
+`BowyerWatsonDelaunay` and `HelixDelaunay` guarantee this. The engine accepts any
+`DelaunayAlphaShapes`, so it still validates the triangulation, and throws
+`FastAlphaTriangulationException` rather than returning an invalid result.
 
-See [Alpha complex](alpha-complex.md) for backend limitations and triangulation
-repair.
+See [Alpha complex](alpha-complex.md) for the triangulations.
 
 
 ## 8. `Velocech` — Cech degrees 0 to 2 from the uncrowded edges and triangles
@@ -736,4 +734,4 @@ directly.
 | A `Simplex[Int]`-keyed reference implementation for hand-debugging engine 4 | `RipserCohomologyEngine` (test oracle, not a production choice) |
 | Cohomology (real cocycle representatives) on `Cube`/`FiniteSimplicialSet`/Cech/Alpha/general witness complex, or any `OrderedCell` type engines 3/4 can't serve | **`CellularCohomologyEngine`** (what `engine="cohomology"` uses) |
 | Fastest option for a cubical grid of any ambient dimension `>= 2` (no `Chain` reduction at all for `H_0`/`H_{d-1}`; a cohomology hybrid for any residual middle dimensions at `d >= 3`) | **`FastCubicalHomologyEngine`** (what `engine="fast-cubical"` uses) |
-| Fastest option for an alpha complex via a triangulation (`BowyerWatsonDelaunay` up to 4-D, `HelixDelaunay` any ambient dimension `>= 2`; same hybrid shape as `FastCubicalHomologyEngine`; on Helix noticeably more likely to throw `FastAlphaTriangulationException` at higher ambient dimension/point count) | **`FastAlphaHomologyEngine`** (what `engine="fast-alpha"` uses) |
+| Fastest option for an alpha complex via a triangulation (`BowyerWatsonDelaunay` up to 4-D, `HelixDelaunay` any ambient dimension `>= 2`; same hybrid shape as `FastCubicalHomologyEngine`) | **`FastAlphaHomologyEngine`** (what `engine="fast-alpha"` uses) |

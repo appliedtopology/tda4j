@@ -21,13 +21,15 @@ version of this directly: two near-collinear rows produce two "sliver" simplices
 40-60x the point cloud's diameter, and both the DQP and Helix backends correctly include them. See
 [Alpha complex: DQP vs Helix](alpha-complex.md) for the developer-facing detail on both backends.
 
-## Points on a sphere give very short alpha bars
+The triangulating backends choose one triangulation of such a cluster instead, by a perturbation that is the same for the
+whole point set, and give all its cells one value ([Alpha complex](alpha-complex.md)). Their barcode is the same.
 
-All top-dimensional cells of points on a common sphere have the sphere's radius, computed cell by cell, so their values
+## Points on a sphere give very short alpha bars with DQP
+
+All cells spanned by points on a common sphere have the sphere's radius, which DQP solves for cell by cell, so the values
 differ by rounding. A pair that would be a zero-length bar in exact arithmetic becomes a bar of rounding-error length, and the
-`isZeroLength` filter, which compares values exactly, keeps it. The Čech complex of the same points has no such bars.
-`AlphaSphereSpec` checks that the rest of the barcode is Čech's. A *long* bar that differs is an error, not this effect:
-`HelixDelaunay` has that problem on spheres ([alpha complexes](alpha-complex.md), known limitation).
+`isZeroLength` filter, which compares values exactly, keeps it. Bowyer-Watson and Helix have no such bars: they make values that
+differ by rounding equal. A *long* bar that differs from the Čech complex's is an error, not this effect.
 
 ## Zero-length bars: computed, then left out
 

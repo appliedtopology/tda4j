@@ -2,22 +2,22 @@ package org.appliedtopology.tda4j
 
 import scala.collection.mutable
 
-/** Thrown by [[FastAlphaHomologyEngine]] when the Helix triangulation has a facet with more than two top-dimensional
-  * cofaces, which its dual graph cannot represent. Not expected on ordinary input (Helix checks and repairs its own
-  * triangulation), and never a problem with the data: the general engines handle the same points. The message says so.
+/** Thrown by [[FastAlphaHomologyEngine]] when a triangulation has a facet with more than two top-dimensional cofaces,
+  * which its dual graph cannot represent. [[BowyerWatsonDelaunay]] and [[HelixDelaunay]] never have one, so this is for
+  * a triangulation from elsewhere (another [[DelaunayAlphaShapes]]), or a bug.
   */
 open class FastAlphaTriangulationException(message: String) extends RuntimeException(message)
 
-/** Persistent homology of a Helix alpha complex by union-find instead of matrix reduction: degree 0 on the vertices and
-  * edges, the top degree `d - 1` on the dual graph of the top-dimensional simplices, as in
+/** Persistent homology of the alpha complex of a Delaunay triangulation by union-find instead of matrix reduction:
+  * degree 0 on the vertices and edges, the top degree `d - 1` on the dual graph of the top-dimensional simplices, as in
   * [[FastCubicalHomologyEngine]]. In the plane those cover everything; in dimension 3 and up the degrees in between are
   * computed by the cohomology engine on the complex without its top simplices. Works in any ambient dimension from 2,
   * with representatives for every bar.
   *
-  * The dual graph needs every facet to have one or two top-dimensional cofaces. Unlike a grid, a triangulation does not
-  * guarantee it, so it is checked first, throwing [[FastAlphaTriangulationException]] when it fails (rare on random
-  * points). A facet's dual-edge value is its own filtration value, which can be smaller than its cofaces' circumradii
-  * (a Gabriel edge).
+  * The dual graph needs every facet to have one or two top-dimensional cofaces. A valid triangulation has that, and the
+  * library's own always are; it is checked first all the same, because any [[DelaunayAlphaShapes]] is accepted,
+  * throwing [[FastAlphaTriangulationException]] when it fails. A facet's dual-edge value is its own filtration value,
+  * which can be smaller than its cofaces' circumradii (a Gabriel edge).
   */
 open class FastAlphaHomologyEngine[CoefficientT: Field]:
   private val fr = summon[CoefficientT is Field]
@@ -269,21 +269,16 @@ object FastAlphaHomologyEngine:
     * graph the engine walks is not defined otherwise.
     */
   def requireDualGraph(facetToTopIds: Map[Simplex[Int], Vector[Int]], ambientDimension: Int): Unit =
-    // Unlike a cubical grid, this is a real precondition: HelixDelaunay does not guarantee it. With the frontier walk
-    // before its minimal-centre candidate search, roughly 1 in 18700 random 2-D clouds and 1 in 1666 3-D clouds of
-    // 20-30 points failed it (.claude/DESIGN-fast-engines-hybrid-middle-dimensions.md); with the current walk none of
-    // 20000 2-D, 3000 3-D and 500 4-D random clouds did (.claude/WORKLOG-helix-construction-speed.md). Fail loudly,
-    // in language that doesn't assume the reader knows this engine's internals.
+    // Checked, not assumed: the engine takes any `DelaunayAlphaShapes`, a user's own included.
     val badFacets = facetToTopIds.filter { case (_, ids) => ids.size < 1 || ids.size > 2 }
     if badFacets.nonEmpty then
       throw new FastAlphaTriangulationException(
         "The fast alpha-complex engine (engine=\"fast-alpha\" / FastAlphaHomologyEngine) could not compute a " +
           "result for this specific set of points.\n\n" +
           "This is NOT an error in your data, and it does NOT mean this point cloud's persistent homology is " +
-          "unusual or unsupported. It is a known limitation of HelixDelaunay, the Delaunay triangulation this " +
-          s"engine's fast algorithm depends on, at ambient dimension ${ambientDimension}: on a fraction of " +
-          "point sets, HelixDelaunay's own triangulation comes out subtly inconsistent in a way this engine can " +
-          "detect but cannot safely work around. This is rare on random points.\n\n" +
+          "unusual or unsupported. The Delaunay triangulation the engine was given is not valid, at ambient " +
+          s"dimension ${ambientDimension}. The library's own triangulations always are, so if you passed points, " +
+          "please report them.\n\n" +
           "TO GET YOUR RESULT: recompute the SAME point cloud with a different engine -- \"naive\", \"chunks\", " +
           "or \"cohomology\" all give the exact same, fully correct persistent homology, via a completely " +
           "different algorithm that this limitation does not affect at all. For example (MATLAB/Java):\n" +

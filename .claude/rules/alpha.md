@@ -40,19 +40,17 @@ edges (dim 1 before 0), and a vertex with no incident edges is dropped entirely
 (`AlphaComplexDQPVertexAttachmentSpec`, `WORKLOG-dtm-filtrations.md`). Regressions in
 `AlphaComplexDQPRegressionSpec`/`AlphaValidationSpec` (`minTestsOk=2000`).
 
-**Points on a sphere** (`AlphaSphereSpec`, `WORKLOG-alpha-on-spheres.md`): every backend adds bars of rounding-error length
-at the radius (`isZeroLength` is exact on purpose); Helix also gives wrong LONG bars, silently, and `requireValidTriangulation`
-misses some (#389). Compare alpha with Cech by tolerance.
+**Points on a sphere, grids** (`AlphaSphereSpec`, `AlphaCosphericalSpec`, `WORKLOG-helix-exact-walk.md`): the triangulating
+backends have Cech's bars and no others. Three rules on VALUES do that; keep all three. A flat simplex (`FlatSine`) with a
+vertex on the circumsphere of its opposite facet takes that sphere (`flatCircumsphere`: its own exact one is arbitrary, while the
+facet counts as Gabriel; without this a rotated grid has long false bars), any other flat one is solved exactly
+(`ExactArithmetic.circumsphere`), and values within `ValueTolerance` (1e-12) are merged over all dimensions
+(`mergeRoundedValues`). DQP still leaves rounding-length bars (`isZeroLength` is exact on purpose).
 
 **`Hyperplane.from` returns a canonically signed normal** (the first coordinate of size at least `0.5/sqrt(d)` is
-positive); every use that needs a side orients it itself (`reverse`). The sign only breaks ties inside exactly cospherical
-clusters (`WORKLOG-scalajs-numerics-linear-algebra.md`).
+positive); every use that needs a side orients it itself (`reverse`; `WORKLOG-scalajs-numerics-linear-algebra.md`).
 
-**HelixDelaunay's bootstrap** retries every affinely-independent hyperplane candidate (smallest span first), rejects
-degenerate ones, and projects a globally coplanar cloud onto its affine span, all through `rankAtEpsilon`
-(`.claude/WORKLOG-helix-bootstrap-fix.md`).
-
-**Helix alpha values are computed top-down** (`built`, read by `valueOf`): top cells take the smallest containing circumradius;
+**Helix alpha values are computed top-down** (`built`, read by `valueOf`): top cells take their circumradius;
 below that a simplex takes its own smallest circumradius (centre in its affine hull, `smallestCircumsphere`, never
 `Hypersphere.apply`) if Gabriel w.r.t. its cofaces' opposite vertices, else the min over its immediate cofaces. **In general position
 Helix must equal DQP bar for bar** (`HelixDqpAgreementSpec`, a CI gate in 2-D to 4-D, and cell for cell in 7-D within
@@ -62,20 +60,20 @@ a radius); only degenerate inputs stay diagnostic.
 is a `FaceTable` per dimension plus value arrays; the `Simplex` objects, the sorted order of a dimension
 (`simplicesOfDimension`, `sortedDimension`) are made when it is first asked for (the verb reads up to `maxDimension + 1`,
 never the millions of faces above), and `filtrationValue` probes the table, not a `HashMap[Simplex, Double]`. Nothing in
-here may be per-simplex hash sets or a scan of the cells per top simplex (`topValue` was quadratic in the cells,
-`HelixDelaunay.smallestCircumradii`); no `tabulate`/`map`/`sum` in
+here may be per-simplex hash sets or a scan of the cells per top simplex (`topValue` was once quadratic in the cells); no `tabulate`/`map`/`sum` in
 `circumsphere` (boxing, once per face). Any change here is checked by a before/after dump of every simplex, value (hex
 doubles) and stream order (`AlphaProfileDriver dump=`), not by Betti numbers. DQP and Cech pay for the
 3-skeleton only (at most C(n, <= 4)) when capped.
 
-**Helix walk** (`WORKLOG-helix-construction-speed.md`): hull facet by gift wrapping (deterministic, no RNG); across
-each frontier facet the cofacet is the light point with the smallest centre parameter `t` (sphere centre `c0 + t n`),
-ties to the smallest index, its sphere taken from `t` (never re-solved: ill-conditioned on slivers), then checked
-empty; the old candidate scan is only the fallback (`sphereScanFallbacks`, 0 on random clouds, `HelixWalkSpec`).
-Cospherical = within `1e-10 r`, NOT `epsilon` (at `1e-5` near-ties got tiled as clusters and tore the triangulation). EVERY result gets `looksValid` (each point a vertex, no
-facet in 3 tops, every boundary facet on the hull -- Euler characteristic is NOT enough: a partial contractible walk
-passes it); a failure goes to `repairByJitterRetriangulation` (jitter `1e-4` of the spacing, all points when the
-structural check fails; on the PROJECTED points). Exact grids are valid at the default epsilon; at `1e-9` a 3-D grid can fail to repair (raw walk returned).
+**Helix walk** (`alpha/HelixTriangulation.scala`, `WORKLOG-helix-exact-walk.md`): across each open facet the new vertex is the point
+beyond it with the smallest centre parameter `t`. Interval arithmetic decides (`Pencil`, bounds from QR residuals); unsettled
+candidates go to integers (`ExactPencil`, one Bareiss elimination a facet, O(d) a point, any dimension). Exact ties:
+the perturbation of `DelaunayPredicates` (largest index dominates). **Every comparison refers to that one perturbed point set**,
+so the result is valid on any input, order- and seed-independent, and equal to Bowyer-Watson's cell for cell up to 4-D: that
+equality is the test to keep (`AlphaCosphericalSpec`). Never decide a tie per facet or per cluster, never by a tolerance, and
+never bring back a repair by jitter: the old cluster tiling was invalid on every sphere cloud, and the repair hid it. No
+`epsilon` in the walk; it only decides the affine rank (`projectToAffineRank`). `requireValidTriangulation` has no effect
+(kept for the 0.7 series). `exactFacets` is 0 in general position (`HelixWalkSpec`).
 **Dispatch with a radius** (`AlphaShapes(points, maxRadius = r)`, the verb's and facade's `maxFiltrationValue`):
 `Default` = the triangulation without a radius, else `prefersDQP` (mean of `k^1.6`, k = neighbours within `2r`, 64
 samples, vs a fitted cost model in `dqpNeighbourThreshold`; d >= 6 always DQP). Triangulations are filtered (`RadiusLimitedAlphaShapes`), DQP truncated (`AlphaComplexDQPStream`, top dim `maxDimension + 1`); the
@@ -89,30 +87,19 @@ the memory; caps between 4 and d - 2 and n >= 100 unmeasured, `WORKLOG-dqp-degre
 (`PersistenceVerbSpec`); the facade's `complex=alpha` does the same except `engine=fast-alpha` (#215, `MatlabTabsSpec`).
 `WORKLOG-enclosing-radius.md`.
 
-**One root mechanism (near-cospherical clusters, order-dependent facet-pivot choices) produces two DIFFERENT
-outcomes — don't conflate, a naive set-diff can't tell them apart**:
-1. Order-dependent disagreement with DQP, **WONTFIX** (project lead) — the discarded side is reachable some
-   other way too, still a complete triangulation. Helix is not reliable ground truth for dim≥4 fuzzing on
-   degenerate input; `AlphaCrossValidationSpec`'s degenerate comparisons stay diagnostic (`unsafeCompare`/
-   `unsafeFuzzCompare`).
-2. Genuine incomplete triangulation (real topological hole), **fixed** where it was a bug: `handleCosphericalPoints`'s
-   facet-queue now iterates every vertex of the new simplex. Its greedy point-pull still has no empty-circumsphere check
-   (out of scope: symbolic perturbation), so `requireValidTriangulation`'s jitter-and-recompute also triggers on a
-   genuine void in the RAW output.
+**Helix and DQP disagree cell for cell on degenerate input, WONTFIX** (project lead): DQP keeps the spanned simplex. The barcodes
+agree; compare those. `AlphaCrossValidationSpec`'s degenerate cell comparisons stay diagnostic (`unsafeCompare`/`unsafeFuzzCompare`).
 
 **`FastAlphaHomologyEngine`**: `FastCubicalHomologyEngine`'s dual union-find on a `DelaunayAlphaShapes`' top simplices (BowyerWatson
-or Helix); any ambient dim>=2, never DQP (no adjacency). The "every facet has <=2 cofaces" precondition holds for BowyerWatson,
-NOT always for Helix: it is validated and throws `FastAlphaTriangulationException` rather than build a wrong dual graph. Facet
+or Helix); any ambient dim>=2, never DQP (no adjacency). The "every facet has <=2 cofaces" precondition holds for both;
+it is validated all the same (any `DelaunayAlphaShapes` is accepted), throwing `FastAlphaTriangulationException`. Facet
 dual-edge value comes from `HelixDelaunay.filtrationValue`, never a min over top simplices. At dim>=3 the cubical cohomology
 hybrid on `LimitedAlphaShapesStream`, capped by `maxDimension` (the dual graph only when the cap reaches `d - 1`;
-`persistentHomologyTopDegree` is the dual pass alone; `WORKLOG-fastalpha-degree-cap.md`). Wired as `engine="fast-alpha"`
-(project lead signed off on the measured exception rate). Representatives use `SignedUnionFind[C]`
+`persistentHomologyTopDegree` is the dual pass alone; `WORKLOG-fastalpha-degree-cap.md`). Wired as `engine="fast-alpha"`. Representatives use `SignedUnionFind[C]`
 (`WORKLOG-fast-cubical-representatives.md`, `WORKLOG-cubical-performance.md`). `WORKLOG-alpha-dual-unionfind.md`, `DESIGN-alpha-dual-unionfind.md`.
 
-**`HelixDelaunay(pts, seed, requireValidTriangulation = true)` repairs facet-multiplicity violations** (off by
-default): nudges near-tied vertices, re-runs the builder, recomputes circumspheres from the ORIGINAL coordinates. A facet-count
-self-check alone is insufficient, so `HelixDelaunay.interiorVoidVertices` (the full complex of a Delaunay hull is
-contractible: `H_{d-1}` must be trivial) also triggers it, on RAW input too. Not attempted d>=4. `DESIGN-helix-triangulation-repair.md`.
+**Validity checks** for a triangulation from anywhere: `HelixDelaunay.looksValid`, `badFacetsOf`, `interiorVoidVertices` (the full
+complex is contractible: `H_{d-1}` trivial). A facet count alone, or the Euler characteristic, misses cavities.
 
 **Degeneracy hazard**: cospherical `k` sites give a `(k-1)`-simplex (unit grid in R² → 3-simplices) — correct,
 not a bug; truncating at ambient dimension gives the wrong homotopy type.
@@ -126,8 +113,7 @@ which refuses `maxFiltrationValue` with a message pointing at `diagram.at(f)`.
 
 Everything shared between threads gives the same simplices, values to the bit and stream order as one thread (`ParallelAlphaSpec`
 compares each against `Parallel.sequentially`; check a change with `AlphaProfileDriver dump=` before and after, `sequential=true`
-for the reference). The Helix walk evaluates the next queued frontier cases (`evaluate`, pure in the points) in batches and takes
-them in queue order: never let `evaluate` read walk state (`validated`, `visitedFacets`, `queuedByFacet`), and keep a speculative
-failure swallowed (the walk re-evaluates the case when it reaches it). `FaceTable.facesOf` numbers faces by first occurrence, as
+for the reference). The Helix walk decides the next open facets (`beyond`, pure in the points) in batches and takes
+them in order: never let `beyond` read the walk's tables. `FaceTable.facesOf` numbers faces by first occurrence, as
 the sequential pass does; a face table made by it has no `add`. `DelaunayAlphaShapes.flatLayers` orders ties lexicographically
 (not colex like the VR layers) and is `None` with repeated points. BowyerWatson insertion stays sequential.

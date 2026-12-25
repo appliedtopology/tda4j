@@ -72,8 +72,8 @@ import scala.jdk.CollectionConverters.ListHasAsScala
   *     `draws` random clouds of the unit cube (the generator of `bench/sweep_alpha.py`, but Java's `SplittableRandom`,
   *     so the clouds are not the sweep's) build `HelixDelaunay` as `Persistence` does and count the clouds whose
   *     triangulation fails the checks the fast alpha engine relies on (a facet with other than one or two top cofaces,
-  *     an interior void, `looksValid`), those for which `requireValidTriangulation = true` throws, and those where the
-  *     walk fell back to its slow candidate search; one JSON line (`bench/sweep_alpha.py --validity`).
+  *     an interior void, `looksValid`), and those where the walk needed exact arithmetic for some facet; one JSON line
+  *     (`bench/sweep_alpha.py --validity`).
   *   - `facade=true` (tasks `vr`, `cubical`, `alpha`, `cech`; the engines and backends that
   *     `bench/workers/tda4j_js_worker.mjs` takes): the call the Scala.js worker makes, through
   *     `matlab.TDA4j.computeFromPoints` / `computeFromDistanceMatrix` / `computeFromCubicalImage` with the option
@@ -518,7 +518,7 @@ object PaperBenchmarkDriver:
     require(shape == "interior" || shape == "surface", s"shape=$shape (interior|surface)")
     val draws = opts.getOrElse("draws", "1000").toInt
     val seed0 = opts.getOrElse("seed0", "0").toLong
-    var invalid, repairThrew, fallbacks = 0
+    var invalid, exact = 0
     val start = System.nanoTime()
     for k <- 0 until draws do
       val rng = java.util.SplittableRandom(seed0 + k)
@@ -533,12 +533,10 @@ object PaperBenchmarkDriver:
         HelixDelaunay.interiorVoidVertices(tops, helix.ambientDimension).exists(_.nonEmpty) ||
         !HelixDelaunay.looksValid(tops, helix.points)
       if bad then invalid += 1
-      if helix.sphereScanFallbacks > 0 then fallbacks += 1
-      try HelixDelaunay(pts, seed = seed0 + k, requireValidTriangulation = true)
-      catch case _: RuntimeException => repairThrew += 1
+      if helix.exactFacets > 0 then exact += 1
     println(
       s"""{"tool":"tda4j","task":"helix-validity","shape":"$shape","d":$d,"n":$n,"draws":$draws,"invalid":$invalid,""" +
-        s""""repair_threw":$repairThrew,"fallback_draws":$fallbacks,"seconds":${(System.nanoTime() - start) / 1e9}}"""
+        s""""exact_draws":$exact,"seconds":${(System.nanoTime() - start) / 1e9}}"""
     )
 
   /** The cells of the complex a task reduces, by dimension: the stream is built as `Persistence` builds it and only
