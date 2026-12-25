@@ -47,6 +47,9 @@ Traps:
   code.
 - A job that passed its sbt step and fails only in "Post Setup sbt launcher" (`hashFiles(...) failed`) hit a race with a
   server left over from an sbt call without `--server`. It is a workflow problem, not a test failure.
+- `Error downloading ... (HTTP 429)` is Maven Central's rate limit, not a fault of the change: re-run the job later. The jobs
+  share a cache of what they download. A warning from "Report downloads" lists files that a job had to fetch all the same; once
+  the cache is filled on `scala`, add what fetches them to the resolve step of `.github/actions/setup-sbt`.
 
 **Binary compatibility.** A 0.Y series does not keep compatibility with the one before. Inside a series, a deliberate
 break is a commented `mimaBinaryIssueFilters` entry in `build.sbt` plus a line under Breaking; an accidental one is

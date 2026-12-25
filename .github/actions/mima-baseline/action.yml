@@ -23,6 +23,9 @@ runs:
         key: mima-baseline-${{ steps.release.outputs.tag }}
         restore-keys: |
           mima-baseline-
+    - name: Leave the restored files out of report-downloads
+      shell: bash
+      run: touch "$RUNNER_TEMP/setup-sbt-done"
     - name: Fetch the baseline
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
