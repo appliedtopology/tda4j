@@ -289,8 +289,8 @@
   <h2 class="h500"><a href="#7-fastalphahomologyengine--dual-union-find-for-alpha-complexes" class="anchor"></a>7. <code>FastAlphaHomologyEngine</code> — dual union-find for alpha complexes</h2>
   <p><code>FastAlphaHomologyEngine</code> applies the same dual-graph union-find strategy as <code>FastCubicalHomologyEngine</code> to a Delaunay triangulation (<code>BowyerWatsonDelaunay</code> or <code>HelixDelaunay</code>).</p>
   <p>It requires a full triangulation and is not compatible with the DQP alpha backends. As with the cubical engine, <code>H_0</code> and <code>H_{d-1}</code> use union-find and intermediate dimensions go to <code>CellularCohomologyEngine</code> (cycles by the involution). <code>maxDimension</code> caps the degrees: the cohomology engine then sees the stream only up to dimension <code>maxDimension + 1</code>, and the dual graph is walked only when the cap reaches <code>d - 1</code>. <code>persistentHomologyTopDegree</code> is that dual pass alone.</p>
-  <p>The dual construction assumes each facet has at most two cofaces. <code>BowyerWatsonDelaunay</code>'s exact predicates guarantee this. <code>HelixDelaunay</code> can violate it in rare degenerate configurations, so the engine validates the triangulation and throws <code>FastAlphaTriangulationException</code> rather than returning an invalid result.</p>
-  <p>See <a href="alpha-complex.html">Alpha complex</a> for backend limitations and triangulation repair.</p>
+  <p>The dual construction assumes each facet has at most two cofaces. <code>BowyerWatsonDelaunay</code> and <code>HelixDelaunay</code> guarantee this. The engine accepts any <code>DelaunayAlphaShapes</code>, so it still validates the triangulation, and throws <code>FastAlphaTriangulationException</code> rather than returning an invalid result.</p>
+  <p>See <a href="alpha-complex.html">Alpha complex</a> for the triangulations.</p>
  </section>
  <section id="8-velocech--cech-degrees-0-to-2-from-the-uncrowded-edges-and-triangles">
   <h2 class="h500"><a href="#8-velocech--cech-degrees-0-to-2-from-the-uncrowded-edges-and-triangles" class="anchor"></a>8. <code>Velocech</code> — Cech degrees 0 to 2 from the uncrowded edges and triangles</h2>
@@ -560,7 +560,7 @@
      <td><strong><code>FastCubicalHomologyEngine</code></strong> (what <code>engine="fast-cubical"</code> uses)</td>
     </tr>
     <tr>
-     <td>Fastest option for an alpha complex via a triangulation (<code>BowyerWatsonDelaunay</code> up to 4-D, <code>HelixDelaunay</code> any ambient dimension <code>&gt;= 2</code>; same hybrid shape as <code>FastCubicalHomologyEngine</code>; on Helix noticeably more likely to throw <code>FastAlphaTriangulationException</code> at higher ambient dimension/point count)</td>
+     <td>Fastest option for an alpha complex via a triangulation (<code>BowyerWatsonDelaunay</code> up to 4-D, <code>HelixDelaunay</code> any ambient dimension <code>&gt;= 2</code>; same hybrid shape as <code>FastCubicalHomologyEngine</code>)</td>
      <td><strong><code>FastAlphaHomologyEngine</code></strong> (what <code>engine="fast-alpha"</code> uses)</td>
     </tr>
    </tbody>

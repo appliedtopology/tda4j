@@ -229,6 +229,7 @@
    <li>Formatter output on files you did not otherwise touch goes in a commit of its own, "Format: ..., formatter output only".</li>
    <li><strong>Never skip, disable or loosen a test to get green.</strong> A spec that fails on the shared Scala.js code is a bug in the code.</li>
    <li>A job that passed its sbt step and fails only in "Post Setup sbt launcher" (<code>hashFiles(...) failed</code>) hit a race with a server left over from an sbt call without <code>--server</code>. It is a workflow problem, not a test failure.</li>
+   <li><code>Error downloading ... (HTTP 429)</code> is Maven Central's rate limit, not a fault of the change: re-run the job later. The jobs share a cache of what they download. A warning from "Report downloads" lists files that a job had to fetch all the same; once the cache is filled on <code>scala</code>, add what fetches them to the resolve step of <code>.github/actions/setup-sbt</code>.</li>
   </ul>
   <p><strong>Binary compatibility.</strong> A 0.Y series does not keep compatibility with the one before. Inside a series, a deliberate break is a commented <code>mimaBinaryIssueFilters</code> entry in <code>build.sbt</code> plus a line under Breaking; an accidental one is restored, not filtered.</p>
  </section>
